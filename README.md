@@ -1,5 +1,25 @@
 # SI-BMS | Sistem Informasi Terintegrasi Bala Melayu Senganan
-**Rilis 1.0 — Chapter 1–4 dalam satu repository.** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
+**Rilis 1.0.1 — Chapter 1–4 dalam satu repository (perbaikan deployment 23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
+
+## Perbaikan deployment 1.0.1 — baca ini terlebih dahulu
+Log 23 Desember 2026 menunjukkan "No build command specified. Skipping build step" dan "Could not resolve @supabase/supabase-js" di functions/api/submit.ts. Ketiadaan wrangler.toml bukan error; konfigurasi Pages melalui dashboard sudah cukup.
+
+**Jika GitHub dan Supabase sudah dibuat, jangan buat ulang.**
+1. Ekstrak isi ZIP rilis 1.0.1 dan commit/push ke repository si-bms yang sama. Pastikan package.json, package-lock.json, src/, functions/, public/ dan scripts/ berada di root; jangan upload ZIP sebagai satu file atau folder tambahan.
+2. Cloudflare Dashboard > Workers & Pages > si-bms > Settings > Build / Build configurations > Edit.
+   - Framework preset: React (Vite).
+   - Build command: `npm ci && npm run build:production`
+   - Build output directory: `dist` (bukan /, public, atau folder source).
+   - Root directory: kosong (root repo).
+   - Production branch: main (jika repository menggunakan branch lain, pilih branch aktual).
+   - Simpan. Jangan gunakan build command kosong.
+3. Settings > Variables and Secrets: tambahkan pada Production (dan Preview bila menguji preview): NODE_VERSION=22; VITE_SUPABASE_URL=https://[ref-project].supabase.co; VITE_SUPABASE_PUBLISHABLE_KEY atau VITE_SUPABASE_ANON_KEY (legacy). Masukkan nilai aktual dari dashboard Supabase, bukan contoh. Secret server bukan variabel VITE_.
+4. Deploy ulang commit terbaru. Log yang benar harus menunjukkan npm ci, build:production, TypeScript/Vite menghasilkan dist, dan bundling Functions berhasil. Apabila deployment berhenti di guard konfigurasi, periksa nama variabel; prefix VITE_ dan penggunaan key publikasional wajib.
+5. Setup Turnstile/runtime secrets mengikuti bagian 5 hanya apabila formulir publik akan dibuka. Tanpa itu formulir tetap ditutup.
+
+Perubahan kode: Pages Function menggunakan HTTP Data API Supabase langsung dengan fetch, tanpa import SDK di sisi Function. RPC submit_public tetap divalidasi oleh Turnstile, origin, consent, dan role server. Frontend tetap memakai SDK Supabase dan memerlukan npm ci/build. Penambahan guard Cloudflare mencegah website demo ter-publish jika konfigurasi Supabase kosong. Tidak ada perubahan pada UI, alur Chapter 1–4, atau schema database. Jangan menjalankan schema.sql lagi jika sudah terpasang.
+
+File perubahan dari 1.0.0: package.json, package-lock.json, scripts/check-production.mjs, functions/api/submit.ts, README.md, tests/submit-test.mjs. Seluruh file lain dipertahankan. Tidak perlu push ulang file lain jika melakukan update manual file per file.
 
 ## 1. Isi dan alur
 | Chapter | Hasil |
@@ -73,7 +93,7 @@ Ganti USERNAME dan nama repo. Jika menggunakan upload web GitHub, unggah seluruh
 
 ## 5. Cloudflare Pages — deployment dari repository
 - Buat Pages project melalui Workers & Pages, pilih GitHub dan repository tersebut. Gunakan **Pages (bukan hanya static upload)** karena proyek menyertakan folder functions.
-- Branch produksi `main`, preset React (Vite), root kosong (root repo), build command **`npm run build:production`**, output directory **`dist`**. Build produksi menolak konfigurasi Supabase yang kosong atau secret key yang jelas digunakan sebagai public key.
+- Branch produksi `main`, preset React (Vite), root kosong (root repo), build command **`npm ci && npm run build:production`**, output directory **`dist`**. Build produksi menolak konfigurasi Supabase yang kosong atau secret key yang jelas digunakan sebagai public key.
 - Pada Settings / Variables and Secrets untuk Production, set nilai build-time berikut. Preview juga harus diberi konfigurasi terpisah jika dipakai (disarankan proyek Supabase staging tersendiri).
 
 | Nama | Nilai | Jenis |
@@ -113,3 +133,12 @@ Schema, frontend, Pages Function, konfigurasi build dan Storage disiapkan, tetap
 
 ### Tes regresi yang dapat diulang
 `npm run test:schema` menjalankan SQL pada database PGlite lokal dengan stub role Auth dan Storage serta memeriksa anon/role, siklus unit, FK, token QR, snapshot LPJ dan pembatasan attachment. `npm run build` melakukan TypeScript check untuk frontend dan Pages Function. `python tests/ui-test.py SI_BMS_Pratinjau.html` dapat digunakan setelah memasang Python Playwright dan browser Chromium, serta menjalankan script preview; opsional BMS_CHROME adalah path executable Chromium. Simulasi browser telah lulus rangkaian pendaftaran, verifikasi, lampiran, cetak, LPJ, publikasi, role dan mobile 390px. Guard build produksi lulus uji konfigurasi kosong (ditolak) dan konfigurasi public contoh (kompilasi sukses; bukan koneksi server).
+
+### Validasi perbaikan deployment 1.0.1
+- Clean `npm ci`: lulus.
+- Build produksi dengan konfigurasi public contoh: lulus (tidak menghubungi proyek live).
+- Build Cloudflare tanpa konfigurasi public: ditolak dengan pesan yang jelas.
+- `npm run test:submit`: lulus (mock HTTP untuk CAPTCHA, consent, key server, RPC, dan respons gagal).
+- Wrangler 3.114.17 (versi log): kompilasi Functions lulus dari folder tanpa node_modules aplikasi.
+- `npm run test:schema`: lulus. Hash/isi schema.sql tidak berubah.
+- Belum menguji deployment live maupun koneksi Supabase milik pengguna.

@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 interface Env {
   SUPABASE_URL?: string;
   SUPABASE_SERVER_KEY?: string;
@@ -13,6 +12,27 @@ const json = (body: unknown, status: number) =>
       "cache-control": "no-store",
     },
   });
+// Compatible with Cloudflare Pages and Wrangler without an SDK dependency.
+function serverHeaders(key: string): Record<string, string> | null {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    apikey: key,
+  };
+  // New secret keys must be sent in apikey; legacy service_role JWTs
+  // also require Authorization. Reject frontend keys here.
+  if (key.startsWith("sb_secret_")) return headers;
+  try {
+    const parts = key.split(".");
+    if (parts.length !== 3) return null;
+    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = payload.padEnd(Math.ceil(payload.length / 4) * 4, "=");
+    if (JSON.parse(atob(padded)).role !== "service_role") return null;
+    headers.Authorization = "Bearer " + key;
+    return headers;
+  } catch {
+    return null;
+  }
+}
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (
     !env.SUPABASE_URL ||
@@ -21,11 +41,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     !env.TURNSTILE_HOSTNAME
   )
     return json({ error: "Layanan pengajuan belum dikonfigurasi." }, 503);
+  const projectUrl = env.SUPABASE_URL.replace(/\/+$/, "");
+  const headers = serverHeaders(env.SUPABASE_SERVER_KEY);
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(projectUrl) || !headers)
+    return json({ error: "Konfigurasi server pengajuan tidak valid." }, 503);
   if (request.headers.get("origin") !== new URL(request.url).origin)
     return json({ error: "Asal permintaan tidak valid." }, 403);
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return json({ error: "Format permintaan tidak valid." }, 415);
-  if(Number(request.headers.get("content-length")||0)>20000)return json({error:"Data terlalu besar."},413);
+  if (Number(request.headers.get("content-length") || 0) > 20000)
+    return json({ error: "Data terlalu besar." }, 413);
   try {
     const text = await request.text();
     if (text.length > 20000) return json({ error: "Data terlalu besar." }, 413);
@@ -62,6 +87,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       action: string;
     };
     if (
+      !captcha.ok ||
       !verdict.success ||
       verdict.action !== "bms_submit" ||
       verdict.hostname !== env.TURNSTILE_HOSTNAME
@@ -79,19 +105,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       if (typeof data[k] === "string")
         clean[k] = data[k].slice(0, k === "description" ? 4000 : 200);
     }
-    const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVER_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
+    // RPC is still protected by service_role grants and all validations
+    // in schema.sql; no key is exposed to the browser.
+    const rpc = await fetch(projectUrl + "/rest/v1/rpc/submit_public", {
+      method: "POST",
+      headers,
+      redirect: "error",
+      body: JSON.stringify({
+        p_kind: kind,
+        p_title: title.trim(),
+        p_data: clean,
+      }),
     });
-    const { error } = await db.rpc("submit_public", {
-      p_kind: kind,
-      p_title: title.trim(),
-      p_data: clean,
-    });
-    if (error) {
+    if (!rpc.ok) {
       return json(
         {
           error:
