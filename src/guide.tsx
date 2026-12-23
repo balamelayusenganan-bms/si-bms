@@ -62,7 +62,7 @@ const topics: Topic[] = [
     result:
       "Unit tersedia sebagai pilihan pada modul terkait; tidak perlu mengetik nama unit berulang.",
     caution:
-      "Gunakan struktur yang benar-benar tercantum dalam AD/ART atau keputusan organisasi. Jangan mengarang tingkatan.",
+      "Unit organisasi opsional. Jika hanya satu kepengurusan, kosongkan master atau buat satu unit Pusat tanpa unit induk. Pilih unit induk hanya untuk cabang/wilayah yang benar-benar ada sesuai keputusan organisasi.",
   },
   {
     group: "Persiapan",
@@ -183,11 +183,11 @@ const topics: Topic[] = [
       "Satu register penerimaan dan tindak lanjut bantuan, pendampingan, pengaduan dan aspirasi.",
     steps: [
       "Buka pengajuan dengan status Diterima; gunakan Filter jenis layanan untuk membedakan bantuan, pendampingan, pengaduan dan aspirasi. Apabila diterima secara langsung, gunakan Tambah aspirasi dan pilih Jenis layanan.",
-      "Periksa isi, kontak bila ada, dan tetapkan tindak lanjut sesuai kewenangan dan kapasitas organisasi. Jenis pengajuan disimpan sebagai kategori judul; gunakan pilihan Jenis layanan untuk memperbaiki kategorinya.",
-      "Perbarui status Diproses, Ditindaklanjuti atau Ditutup; catat tindak lanjut di kolom yang tersedia.",
+      "Nomor register terbit otomatis. Buka ikon Tindak lanjut layanan; pilih status dan penanggung jawab dari master Kepengurusan (opsional), tambahkan catatan baru lalu simpan. Bukti pendampingan disimpan melalui Lampiran privat.",
+      "Bagikan bukti nomor dan kode hanya ke pemohon yang sudah diverifikasi. Pemohon memantau status melalui Lacak pengajuan; salin pemberitahuan untuk pengiriman pesan manual. Gunakan Rekap layanan untuk CSV/cetak; tutup pengajuan alih-alih menghapus riwayat.",
     ],
     result:
-      "Riwayat penanganan tercatat di ruang pengelola, bukan di portal publik.",
+      "Satu register bernomor, histori status dan catatan internal, penanggung jawab, bukti privat, dan rekap otomatis. Portal pelacakan hanya menampilkan status melalui nomor dan kode rahasia.",
   },
   {
     group: "Operasional",

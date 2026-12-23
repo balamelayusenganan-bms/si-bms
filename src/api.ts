@@ -1,5 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import type {
+  ServiceReceipt,
+  ServiceCase,
+  ServiceEvent,
+  ServiceAssignee,
+  ServiceTracking,
+} from "./service-model";
+import { serviceStatuses } from "./service-model";
+import type {
   Entry,
   Profile,
   Role,
@@ -30,24 +38,31 @@ const check = (err: { message: string } | null) => {
 export async function getPublic(): Promise<Entry[]> {
   if (!supabase) {
     const rows = readLocal<Entry[]>("records", []);
-    return rows
-      .filter(isPublic)
-      .map((e) =>
-        publicFields({
-          ...e,
-          data: {
-            ...e.data,
-            unitName: rows.find((x) => x.id === e.data.unitId)?.title || "",
-          },
-        }),
-      );
+    return rows.filter(isPublic).map((e) =>
+      publicFields({
+        ...e,
+        data: {
+          ...e.data,
+          unitName: rows.find((x) => x.id === e.data.unitId)?.title || "",
+        },
+      }),
+    );
   }
   const { data, error } = await supabase.rpc("public_feed");
   check(error);
   return data || [];
 }
 export async function getRecords() {
-  if (!supabase) {const r=readLocal<Role|null>("role",null);return readLocal<Entry[]>("records",[]).filter(e=>r&&(modules[e.kind].roles.includes(r)||e.kind==="unit"||(r==="bendahara"&&e.kind==="program")));}
+  if (!supabase) {
+    const r = readLocal<Role | null>("role", null);
+    return readLocal<Entry[]>("records", []).filter(
+      (e) =>
+        r &&
+        (modules[e.kind].roles.includes(r) ||
+          e.kind === "unit" ||
+          (r === "bendahara" && e.kind === "program")),
+    );
+  }
   let rows: Entry[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase
@@ -63,9 +78,14 @@ export async function getRecords() {
   return rows;
 }
 export async function saveRecord(e: Entry) {
-  if(!e.title.trim())throw Error("Nama / judul wajib diisi.");
-  if(e.kind==="finance"&&(!/^[0-9]{1,15}$/.test(e.data.amount||"")||Number(e.data.amount)<=0))throw Error("Jumlah transaksi wajib lebih dari nol.");
-  if(e.kind==="program"&&!/^\d{4}$/.test(e.data.year||""))throw Error("Tahun program wajib 4 digit.");
+  if (!e.title.trim()) throw Error("Nama / judul wajib diisi.");
+  if (
+    e.kind === "finance" &&
+    (!/^[0-9]{1,15}$/.test(e.data.amount || "") || Number(e.data.amount) <= 0)
+  )
+    throw Error("Jumlah transaksi wajib lebih dari nol.");
+  if (e.kind === "program" && !/^\d{4}$/.test(e.data.year || ""))
+    throw Error("Tahun program wajib 4 digit.");
   if (!supabase) {
     const rows = readLocal<Entry[]>("records", []);
     const old = rows.find((x) => x.id === e.id);
@@ -102,21 +122,28 @@ export async function saveRecord(e: Entry) {
       } else e.verification_token = null;
     }
     writeLocal("records", [e, ...rows.filter((x) => x.id !== e.id)]);
+    if (e.kind === "aspiration") {
+      const c = ensureLocalCase(e);
+      if (old && old.status !== e.status) {
+        localServiceEvent(e.id, "status", e.status);
+        updateLocalCase(c, {});
+      }
+    }
     auditLocal(old ? "Perbarui" : "Tambah", e);
     return;
   }
-  const { error } = await supabase
-    .from("records")
-    .upsert({
-      id: e.id,
-      kind: e.kind,
-      title: e.title.trim(),
-      status: e.status,
-      data: e.data,
-    });
+  const { error } = await supabase.from("records").upsert({
+    id: e.id,
+    kind: e.kind,
+    title: e.title.trim(),
+    status: e.status,
+    data: e.data,
+  });
   check(error);
 }
 export async function deleteRecord(e: Entry) {
+  if (e.kind === "aspiration")
+    throw Error("Pengajuan memiliki riwayat register. Gunakan status Ditutup.");
   if (!supabase) {
     const rows = readLocal<Entry[]>("records", []);
     if (
@@ -178,14 +205,18 @@ export async function submitPublic(
     const p = await getProfile();
     if ((kind === "member" ? p.registrationOpen : p.aspirationOpen) !== "Ya")
       throw Error("Formulir sedang ditutup.");
-    return saveRecord(
-      entry(
-        kind,
-        title,
-        kind === "member" ? "Menunggu verifikasi" : "Diterima",
-        data,
-      ),
+    const e = entry(
+      kind,
+      title,
+      kind === "member" ? "Menunggu verifikasi" : "Diterima",
+      data,
     );
+    await saveRecord(e);
+    if (kind === "aspiration") {
+      const c = ensureLocalCase(e);
+      return { number: c.number, code: c.tracking_code } as ServiceReceipt;
+    }
+    return null;
   }
   const response = await fetch("/api/submit", {
     method: "POST",
@@ -197,6 +228,13 @@ export async function submitPublic(
     .catch(() => ({ error: "Layanan formulir belum dikonfigurasi." }));
   if (!response.ok || !result.ok)
     throw Error(result.error || "Pengajuan tidak dapat dikirim.");
+  if (
+    kind === "aspiration" &&
+    typeof result.receipt?.number === "string" &&
+    typeof result.receipt?.code === "string"
+  )
+    return result.receipt as ServiceReceipt;
+  return null;
 }
 export async function currentRole(): Promise<Role | null> {
   if (!supabase) return readLocal<Role | null>("role", null);
@@ -451,4 +489,215 @@ export async function uploadPublicImage(
     .upload(path, file, { upsert: false });
   check(error);
   return supabase.storage.from(publicBucket).getPublicUrl(path).data.publicUrl;
+}
+
+// Service monitoring. The simulated store is for demo only; real data is server/RLS controlled.
+type LocalCase = ServiceCase & { tracking_code: string };
+function localServiceEvent(
+  id: string,
+  event_type: ServiceEvent["event_type"],
+  status: string,
+  note = "",
+  assignee_name = "",
+) {
+  const events = readLocal<ServiceEvent[]>("service_events", []);
+  writeLocal("service_events", [
+    {
+      id: Math.max(0, ...events.map((e) => e.id)) + 1,
+      record_id: id,
+      event_type,
+      status,
+      note,
+      assignee_name,
+      created_at: new Date().toISOString(),
+    },
+    ...events,
+  ]);
+}
+function ensureLocalCase(e: Entry): LocalCase {
+  const cases = readLocal<LocalCase[]>("service_cases", []);
+  const found = cases.find((c) => c.record_id === e.id);
+  if (found) return found;
+  const seq = readLocal("service_seq", 0) + 1;
+  writeLocal("service_seq", seq);
+  const now = new Date().toISOString();
+  const c = {
+    record_id: e.id,
+    number:
+      "BMS-LAY-" +
+      new Date(e.created_at).getFullYear() +
+      "-" +
+      String(seq).padStart(6, "0"),
+    tracking_code: crypto.randomUUID(),
+    assignee_id: null,
+    created_at: e.created_at,
+    updated_at: now,
+  };
+  writeLocal("service_cases", [c, ...cases]);
+  localServiceEvent(e.id, "status", e.status);
+  return c;
+}
+function updateLocalCase(c: LocalCase, patch: Partial<LocalCase>) {
+  writeLocal(
+    "service_cases",
+    readLocal<LocalCase[]>("service_cases", []).map((x) =>
+      x.record_id === c.record_id
+        ? { ...x, ...patch, updated_at: new Date().toISOString() }
+        : x,
+    ),
+  );
+}
+function ensureServiceRole() {
+  const r = readLocal<Role | null>("role", null);
+  if (r !== "admin" && r !== "reviewer") throw Error("Akses ditolak");
+}
+export async function getServiceCases(): Promise<ServiceCase[]> {
+  if (!supabase) {
+    ensureServiceRole();
+    return readLocal<Entry[]>("records", [])
+      .filter((e) => e.kind === "aspiration")
+      .map((e) => {
+        const { tracking_code, ...c } = ensureLocalCase(e);
+        return c;
+      });
+  }
+  const all: ServiceCase[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase
+      .from("service_cases")
+      .select("record_id,number,assignee_id,created_at,updated_at")
+      .order("record_id")
+      .range(offset, offset + 499);
+    check(error);
+    all.push(...(data || []));
+    if ((data || []).length < 500) break;
+  }
+  return all;
+}
+export async function getServiceReceipt(id: string): Promise<ServiceReceipt> {
+  if (!supabase) {
+    ensureServiceRole();
+    const e = readLocal<Entry[]>("records", []).find(
+      (e) => e.id === id && e.kind === "aspiration",
+    );
+    if (!e) throw Error("Pengajuan tidak ditemukan");
+    const c = ensureLocalCase(e);
+    return { number: c.number, code: c.tracking_code };
+  }
+  const { data, error } = await supabase
+    .from("service_cases")
+    .select("number,tracking_code")
+    .eq("record_id", id)
+    .single();
+  check(error);
+  return { number: data!.number, code: data!.tracking_code };
+}
+export async function getServiceEvents(id: string): Promise<ServiceEvent[]> {
+  if (!supabase) {
+    ensureServiceRole();
+    return readLocal<ServiceEvent[]>("service_events", []).filter(
+      (e) => e.record_id === id,
+    );
+  }
+  const all: ServiceEvent[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase
+      .from("service_events")
+      .select("*")
+      .eq("record_id", id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + 499);
+    check(error);
+    all.push(...(data || []));
+    if ((data || []).length < 500) break;
+  }
+  return all;
+}
+export async function getServiceAssignees(): Promise<ServiceAssignee[]> {
+  if (!supabase) {
+    ensureServiceRole();
+    return readLocal<Entry[]>("records", [])
+      .filter((e) => e.kind === "board")
+      .map((e) => ({
+        id: e.id,
+        name: e.title,
+        position: e.data.position || "",
+        active: e.status === "Aktif",
+      }));
+  }
+  const { data, error } = await supabase.rpc("service_assignees_v130");
+  check(error);
+  return data || [];
+}
+export async function updateService(
+  id: string,
+  status: string,
+  assignee: string,
+  note: string,
+) {
+  if (!supabase) {
+    ensureServiceRole();
+    if (!serviceStatuses.includes(status) || note.trim().length > 4000)
+      throw Error("Isian tidak valid");
+    const e = readLocal<Entry[]>("records", []).find(
+      (e) => e.id === id && e.kind === "aspiration",
+    );
+    if (!e) throw Error("Pengajuan tidak ditemukan");
+    const c = ensureLocalCase(e);
+    const a = (await getServiceAssignees()).find((a) => a.id === assignee);
+    if (assignee && (!a || (!a.active && assignee !== c.assignee_id)))
+      throw Error("Penanggung jawab tidak valid");
+    if (status !== e.status) await saveRecord({ ...e, status });
+    if ((assignee || null) !== c.assignee_id) {
+      updateLocalCase(c, { assignee_id: assignee || null });
+      localServiceEvent(id, "assignment", status, "", a?.name || "");
+    }
+    if (note.trim()) {
+      localServiceEvent(id, "note", status, note.trim());
+      updateLocalCase(c, {});
+    }
+    return;
+  }
+  const { error } = await supabase.rpc("service_update_v130", {
+    p_id: id,
+    p_status: status,
+    p_assignee: assignee || null,
+    p_note: note,
+  });
+  check(error);
+}
+export async function trackService(
+  number: string,
+  code: string,
+): Promise<ServiceTracking | null> {
+  if (!supabase) {
+    const c = readLocal<LocalCase[]>("service_cases", []).find(
+      (c) =>
+        c.number === number.toUpperCase().trim() &&
+        c.tracking_code === code.toLowerCase().trim(),
+    );
+    if (!c) return null;
+    const e = readLocal<Entry[]>("records", []).find(
+      (e) => e.id === c.record_id && e.kind === "aspiration",
+    );
+    if (!e) return null;
+    const events = readLocal<ServiceEvent[]>("service_events", [])
+      .filter((x) => x.record_id === c.record_id && x.event_type === "status")
+      .map((x) => ({ status: x.status, created_at: x.created_at }))
+      .reverse();
+    return {
+      number: c.number,
+      status: e.status,
+      created_at: e.created_at,
+      status_at: events.at(-1)?.created_at || c.created_at,
+      events,
+    };
+  }
+  const { data, error } = await supabase.rpc("track_service_v130", {
+    p_number: number,
+    p_code: code,
+  });
+  check(error);
+  return data;
 }

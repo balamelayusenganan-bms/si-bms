@@ -10,7 +10,7 @@ const originalFetch = globalThis.fetch;
 let calls=[];
 let verdict={success:true,action:"bms_submit",hostname:"si-bms.pages.dev"};
 let rpcStatus=204;
-globalThis.fetch=async (url,init) => { calls.push({url,init}); if (url.includes("siteverify")) return Response.json(verdict); if (url==="https://example.supabase.co/rest/v1/rpc/submit_public") return new Response(null,{status:rpcStatus}); throw new Error("Unexpected URL"); };
+globalThis.fetch=async (url,init) => { calls.push({url,init}); if (url.includes("siteverify")) return Response.json(verdict); if (url==="https://example.supabase.co/rest/v1/rpc/submit_public") return new Response(null,{status:rpcStatus}); if (url==="https://example.supabase.co/rest/v1/rpc/submit_service_v130") return Response.json({number:"BMS-LAY-2026-000001",code:"00000000-0000-4000-8000-000000000099"}); throw new Error("Unexpected URL"); };
 try{
   assert.equal((await onRequestPost({request:request(),env:{}})).status,503);
   assert.equal((await onRequestPost({request:request(),env:{...env,SUPABASE_SERVER_KEY:"sb_publishable_test"}})).status,503);
@@ -31,6 +31,10 @@ try{
   calls=[];
   assert.equal((await onRequestPost({request:request(),env:{...env,SUPABASE_SERVER_KEY:jwt}})).status,200);
   assert.equal(calls[1].init.headers.Authorization,"Bearer "+jwt);
+  calls=[];
+  const serviceResult=await onRequestPost({request:request({kind:"aspiration",title:"[Pengaduan] Test",data:{consent:"Ya",description:"Test",unexpected:"secret"}}),env});
+  assert.equal(serviceResult.status,200);assert.equal((await serviceResult.json()).receipt.number,"BMS-LAY-2026-000001");assert.equal(serviceResult.headers.get("cache-control"),"no-store");
+  assert(calls[1].url.endsWith("submit_service_v130"));assert.equal(JSON.parse(calls[1].init.body).p_data.unexpected,undefined);assert.equal(JSON.parse(calls[1].init.body).p_kind,undefined);
   rpcStatus=403;
   assert.equal((await onRequestPost({request:request(),env})).status,400);
   console.log("PASS: configuration guard, consent, CAPTCHA, secret and legacy key headers, allowlisted fields, RPC rejection");

@@ -8,6 +8,7 @@ import {
   HelpCircle,
   MessageCircle,
   ShieldCheck,
+  Search,
   Smartphone,
   UserPlus,
   Users,
@@ -224,6 +225,9 @@ export function PublicGuide({
   return (
     <div className="public-guide">
       <div className="public-guide-jumps" aria-label="Langsung ke bagian">
+        <button className="btn primary" onClick={() => go("track")}>
+          <Search size={17} /> Lacak pengajuan
+        </button>
         <button
           className="btn secondary"
           onClick={() =>
@@ -388,9 +392,10 @@ export function PublicGuide({
             <li>
               <strong>Tindak lanjut</strong>
               <span>
-                Pengurus dapat menghubungi Anda bila kontak tersedia. Hubungi
-                sekretariat jika perlu menanyakan perkembangan; portal belum
-                memiliki pelacakan pengajuan secara mandiri.
+                Pengurus dapat menghubungi Anda bila kontak tersedia. Simpan
+                nomor dan kode akses yang tampil setelah pengiriman. Periksa
+                status melalui Lacak pengajuan; hubungi sekretariat bila perlu
+                penjelasan.
               </span>
             </li>
           </ol>
@@ -405,6 +410,17 @@ export function PublicGuide({
             Kontak resmi BMS <ArrowRight size={16} />
           </button>
         </div>
+      </section>
+      <section className="panel public-followup">
+        <h2>Sudah pernah mengajukan?</h2>
+        <p>
+          Masukkan nomor dan kode akses pada bukti penerimaan untuk melihat
+          status dan riwayat perubahan. Jangan membagikan kode kepada orang
+          lain.
+        </p>
+        <button className="btn primary" onClick={() => go("track")}>
+          <Search size={17} /> Lacak status pengajuan
+        </button>
       </section>
       <InstallPanel />
     </div>

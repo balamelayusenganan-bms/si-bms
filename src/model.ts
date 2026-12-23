@@ -165,7 +165,6 @@ export const modules: Record<Kind, Module> = {
       f("sender", "Nama pengirim"),
       f("contact", "Kontak"),
       f("description", "Isi aspirasi", "textarea", true),
-      f("followup", "Tindak lanjut", "textarea"),
     ],
   },
   letter: {

@@ -22,14 +22,45 @@ with sync_playwright() as p:
  assert page.locator('select[name=service]').input_value()=='bantuan'
  label('Judul pengajuan').fill('Permohonan simulasi');page.locator('input[name=contact]').fill('0851234567');label('Uraian pengajuan').fill('Bantuan simulasi untuk pengujian.')
  page.get_by_role('checkbox').check();button('Kirim pengajuan').click();page.get_by_text('Pengajuan diterima dan menunggu tindak lanjut pengurus.',exact=True).wait_for()
+ receipt_number=label('Nomor pengajuan').input_value();receipt_code=label('Kode akses rahasia').input_value()
+ assert receipt_number.startswith('BMS-LAY-') and len(receipt_code)==36
+ with page.expect_download() as receipt_download: button('Unduh bukti').click()
+ assert receipt_download.value.suggested_filename==receipt_number+'.txt'
+ page.get_by_role('button',name='Lacak pengajuan',exact=True).first.click()
+ label('Nomor pengajuan').fill(receipt_number);label('Kode akses rahasia').fill('00000000-0000-4000-8000-000000000099');button('Periksa status').click()
+ page.get_by_text('Nomor atau kode akses tidak cocok.',exact=False).wait_for()
+ label('Kode akses rahasia').fill(receipt_code);button('Periksa status').click();page.get_by_role('heading',name='Diterima',exact=True).wait_for()
+ assert page.get_by_text('Bantuan simulasi untuk pengujian.',exact=True).count()==0
  go('home')
  button('Pendaftaran anggota').click()
  label('Nama lengkap').fill('Anggota Simulasi');label('Kontak').fill('085000000');label('Domisili').fill('Wilayah uji')
  page.get_by_role('checkbox').check();button('Kirim pengajuan').click();page.get_by_text('Pengajuan diterima dan menunggu tindak lanjut pengurus.',exact=True).wait_for()
  button('Pengurus').click();button('Masuk sebagai admin demo').click();page.get_by_role('heading',name='Selamat datang, Admin utama.').wait_for()
  assert page.locator('.admin-footer .bms-tagline span').all_text_contents()==['Satu Tanah','Satu Darah','Satu Hati']
+ button('Kepengurusan').click();button('Tambah pengurus').click();label('Nama / judul').fill('Koordinator Simulasi');label('Jabatan').fill('Koordinator');save()
  button('Aspirasi masyarakat').click()
  page.get_by_text('[Permohonan bantuan] Permohonan simulasi',exact=True).wait_for()
+ page.get_by_text(receipt_number,exact=True).wait_for()
+ page.get_by_title('Tindak lanjut layanan',exact=True).click()
+ label('Status layanan').select_option('Diproses')
+ label('Penanggung jawab').select_option(label='Koordinator Simulasi — Koordinator')
+ label('Catatan tindak lanjut baru').fill('RAHASIA CATATAN UJI PERTAMA')
+ button('Simpan tindak lanjut').click();page.get_by_text('Tindak lanjut berhasil disimpan.',exact=True).wait_for()
+ page.get_by_text('RAHASIA CATATAN UJI PERTAMA',exact=True).wait_for()
+ label('Status layanan').select_option('Ditindaklanjuti');label('Catatan tindak lanjut baru').fill('RAHASIA CATATAN UJI KEDUA')
+ button('Simpan tindak lanjut').click();page.get_by_text('RAHASIA CATATAN UJI KEDUA',exact=True).wait_for()
+ assert page.get_by_text('RAHASIA CATATAN UJI PERTAMA',exact=True).count()==1
+ button('Tampilkan bukti privat').click();assert label('Kode akses rahasia').input_value()==receipt_code
+ page.locator('.service-case-modal footer').get_by_role('button',name='Tutup',exact=True).click()
+ with page.expect_download() as report_download: button('Rekap layanan (CSV)').click()
+ assert report_download.value.suggested_filename=='Rekap_Layanan_BMS.csv'
+ go('track');label('Nomor pengajuan').fill(receipt_number);label('Kode akses rahasia').fill(receipt_code);button('Periksa status').click()
+ page.get_by_role('heading',name='Ditindaklanjuti',exact=True).wait_for()
+ assert page.get_by_text('RAHASIA CATATAN UJI PERTAMA',exact=True).count()==0
+ assert page.get_by_text('Koordinator Simulasi',exact=True).count()==0
+ page.screenshot(path=str(Path(tempfile.gettempdir())/'bms-tracking-v130.png'),full_page=False)
+ go('admin/aspiration');page.get_by_text('[Permohonan bantuan] Permohonan simulasi',exact=True).wait_for()
+ page.screenshot(path=str(Path(tempfile.gettempdir())/'bms-monitor-v130.png'),full_page=False)
  page.get_by_label('Filter jenis layanan').select_option('pengaduan')
  assert page.get_by_text('[Permohonan bantuan] Permohonan simulasi',exact=True).count()==0
  page.get_by_label('Filter jenis layanan').select_option('bantuan')
@@ -88,4 +119,4 @@ with sync_playwright() as p:
  mob.screenshot(path=str(Path(tempfile.gettempdir())/'bms-guide-mobile.png'),full_page=False)
  go('admin/guide');page.get_by_role('heading',name='Menu tidak tersedia').wait_for()
  assert not errors,errors
- b.close();print('PASS UI: public guide, footer tagline, service submission, categorized service filter, admin guide, topic search, pending queue, duplicate warning, guide access control, registration, unit, member activation, KTA QR, verification, document snapshot, evidence, revocation, program/activity/finance LPJ, public feed, role routing, mobile.')
+ b.close();print('PASS UI: private receipt, wrong code rejected, private tracking, assignment, append-only notes, CSV report, public guide, footer tagline, service submission, categorized service filter, admin guide, topic search, pending queue, duplicate warning, guide access control, registration, unit, member activation, KTA QR, verification, document snapshot, evidence, revocation, program/activity/finance LPJ, public feed, role routing, mobile.')

@@ -58,6 +58,8 @@ import {
   getPrivateProfile,
   createOutput,
   supabase,
+  getServiceCases,
+  getServiceAssignees,
 } from "./api";
 import {
   Entry,
@@ -85,6 +87,18 @@ import {
   Captcha,
 } from "./extras";
 import { AdminGuide, RegistrationShare } from "./guide";
+import {
+  ReceiptCard,
+  TrackView,
+  ServiceSummary,
+  ServiceCaseModal,
+  exportServiceRegister,
+} from "./services";
+import type {
+  ServiceReceipt,
+  ServiceCase,
+  ServiceAssignee,
+} from "./service-model";
 import {
   PublicGuide,
   Tagline,
@@ -699,6 +713,13 @@ function App() {
                   );
                 })()}
               </PublicPage>
+            ) : page === "track" ? (
+              <PublicPage
+                title="Lacak pengajuan"
+                subtitle="Periksa perkembangan layanan dengan nomor pengajuan dan kode akses rahasia."
+              >
+                <TrackView />
+              </PublicPage>
             ) : page === "guide" ? (
               <PublicPage
                 title="Panduan & Layanan Masyarakat"
@@ -768,6 +789,7 @@ function App() {
                 <button onClick={() => go("aspiration")}>
                   Pengaduan & aspirasi
                 </button>
+                <button onClick={() => go("track")}>Lacak pengajuan</button>
                 <button onClick={() => go("contact")}>Kontak</button>
                 <button onClick={() => go("privacy")}>Privasi</button>
               </div>
@@ -869,6 +891,7 @@ function PublicForm({
   const [busy, SB] = useState(false),
     [err, SE] = useState(""),
     [done, SD] = useState(false);
+  const [receipt, setReceipt] = useState<ServiceReceipt | null>(null);
   const member = kind === "member";
   const [service, setService] = useState(initialService);
   const serviceType = services.find((s) => s.id === service);
@@ -888,6 +911,30 @@ function PublicForm({
           <p>Hubungi pengurus untuk informasi lebih lanjut.</p>
           <button className="btn secondary" onClick={() => go("contact")}>
             Kontak organisasi
+          </button>
+        </div>
+      </PublicPage>
+    );
+  if (!member && done)
+    return (
+      <PublicPage
+        title="Pengajuan diterima"
+        subtitle="Pengajuan Anda tercatat dan menunggu tindak lanjut."
+      >
+        <div className="panel form-panel">
+          <div className="success">
+            Pengajuan diterima dan menunggu tindak lanjut pengurus.
+          </div>
+          {receipt ? (
+            <ReceiptCard receipt={receipt} go={go} />
+          ) : (
+            <div className="notice">
+              Nomor belum ditampilkan. Hubungi pengurus; jangan kirim pengajuan
+              ulang.
+            </div>
+          )}
+          <button className="btn secondary" onClick={() => go("guide")}>
+            Kembali ke panduan & layanan
           </button>
         </div>
       </PublicPage>
@@ -927,7 +974,8 @@ function PublicForm({
           SB(true);
           SE("");
           try {
-            await submitPublic(kind, recordTitle, data, token);
+            const result = await submitPublic(kind, recordTitle, data, token);
+            setReceipt(result || null);
             SD(true);
             form.reset();
             setService(initialService);
@@ -1255,6 +1303,41 @@ function ModuleView({
     [err, SR] = useState(""),
     [refreshing, setRefreshing] = useState(false);
   const [serviceFilter, setServiceFilter] = useState("");
+  const [serviceCases, setServiceCases] = useState<ServiceCase[]>([]);
+  const [serviceAssignees, setServiceAssignees] = useState<ServiceAssignee[]>(
+    [],
+  );
+  const [serviceBusy, setServiceBusy] = useState(false);
+  const [serviceError, setServiceError] = useState("");
+  const [selectedService, setSelectedService] = useState<string | null>(null);
+  async function refreshService() {
+    if (kind !== "aspiration") return;
+    setServiceBusy(true);
+    setServiceError("");
+    try {
+      const [cases, assignees] = await Promise.all([
+        getServiceCases(),
+        getServiceAssignees(),
+      ]);
+      setServiceCases(cases);
+      setServiceAssignees(assignees);
+    } catch (e) {
+      setServiceError(
+        "Register layanan belum tersedia. Periksa migrasi 1.3.0 atau koneksi. " +
+          (e as Error).message,
+      );
+    } finally {
+      setServiceBusy(false);
+    }
+  }
+  useEffect(() => {
+    void refreshService();
+  }, [kind, records]);
+  const serviceById = new Map(serviceCases.map((c) => [c.record_id, c]));
+  const selectedEntry = records.find((e) => e.id === selectedService);
+  const selectedCase = selectedService
+    ? serviceById.get(selectedService)
+    : undefined;
   const memberRows = records.filter((e) => e.kind === "member");
   const potentialDuplicates =
     kind === "member" && editing
@@ -1292,7 +1375,18 @@ function ModuleView({
             .includes(q.trim().toLowerCase()) ||
           (!!q.trim() &&
             normalizeContact(e.data.contact).includes(normalizeContact(q)))
-        : e.title.toLowerCase().includes(q.toLowerCase())),
+        : kind === "aspiration"
+          ? [
+              e.title,
+              serviceById.get(e.id)?.number,
+              e.data.sender,
+              e.data.contact,
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase()
+              .includes(q.trim().toLowerCase())
+          : e.title.toLowerCase().includes(q.toLowerCase())),
   );
   const programs = records.filter((r) => r.kind === "program");
   const units = records.filter((r) => r.kind === "unit");
@@ -1384,7 +1478,33 @@ function ModuleView({
           <RegistrationShare profile={profile} go={go} compact />
         </section>
       )}
-      <div className="panel">
+      {kind === "unit" && (
+        <div className="notice unit-help">
+          <strong>Unit organisasi bersifat opsional.</strong> Jika BMS hanya
+          memiliki satu kepengurusan, boleh dikosongkan atau buat satu unit
+          Pusat. Unit induk hanya dipilih untuk cabang/wilayah di bawah unit
+          lain. Pusat tidak mempunyai unit induk.
+        </div>
+      )}
+      {kind === "aspiration" && (
+        <ServiceSummary
+          records={records.filter((e) => e.kind === "aspiration")}
+          filtered={rows}
+          cases={serviceCases}
+          assignees={serviceAssignees}
+          filter={filter}
+          selectFilter={SF}
+          refresh={async () => {
+            await onRefresh();
+            await refreshService();
+          }}
+          busy={serviceBusy}
+          error={serviceError}
+        />
+      )}
+      <div
+        className={"panel" + (kind === "aspiration" ? " service-register" : "")}
+      >
         <div className="filters">
           <label className="search">
             <Search size={17} />
@@ -1392,7 +1512,9 @@ function ModuleView({
               placeholder={
                 kind === "member"
                   ? "Cari nama, nomor anggota, kontak, domisili…"
-                  : "Cari nama atau judul…"
+                  : kind === "aspiration"
+                    ? "Cari judul, nomor register, kontak…"
+                    : "Cari nama atau judul…"
               }
               aria-label={kind === "member" ? "Cari anggota" : "Cari data"}
               value={q}
@@ -1424,7 +1546,14 @@ function ModuleView({
               <option value="uncategorized">Tanpa kategori (lama)</option>
             </select>
           )}
-          <button className="btn secondary" onClick={() => csv(rows, m.label)}>
+          <button
+            className="btn secondary"
+            onClick={() =>
+              kind === "aspiration"
+                ? exportServiceRegister(rows, serviceCases, serviceAssignees)
+                : csv(rows, m.label)
+            }
+          >
             <Download size={16} /> CSV
           </button>
         </div>
@@ -1444,31 +1573,52 @@ function ModuleView({
                 {rows.map((e) => (
                   <tr key={e.id}>
                     <td>
+                      {kind === "aspiration" && (
+                        <small className="service-number">
+                          {serviceById.get(e.id)?.number ||
+                            "Nomor belum tersedia"}
+                        </small>
+                      )}
                       <strong>{e.title}</strong>
                     </td>
                     <td>
                       <span className="pill">{e.status}</span>
                     </td>
                     <td>
-                      {kind === "finance"
-                        ? rupiah(Number(e.data.amount || 0))
-                        : kind === "member"
-                          ? e.member_number || e.data.domicile || "—"
-                          : e.data.unitId && kind === "unit"
-                            ? units.find((u) => u.id === e.data.unitId)
-                                ?.title || "—"
-                            : e.data.programId
-                              ? programs.find((p) => p.id === e.data.programId)
-                                  ?.title || "Program tidak tersedia"
-                              : e.data.category ||
-                                e.data.position ||
-                                e.data.number ||
-                                e.data.domicile ||
-                                "—"}
+                      {kind === "aspiration"
+                        ? serviceAssignees.find(
+                            (a) => a.id === serviceById.get(e.id)?.assignee_id,
+                          )?.name || "Belum ditugaskan"
+                        : kind === "finance"
+                          ? rupiah(Number(e.data.amount || 0))
+                          : kind === "member"
+                            ? e.member_number || e.data.domicile || "—"
+                            : e.data.unitId && kind === "unit"
+                              ? units.find((u) => u.id === e.data.unitId)
+                                  ?.title || "—"
+                              : e.data.programId
+                                ? programs.find(
+                                    (p) => p.id === e.data.programId,
+                                  )?.title || "Program tidak tersedia"
+                                : e.data.category ||
+                                  e.data.position ||
+                                  e.data.number ||
+                                  e.data.domicile ||
+                                  "—"}
                     </td>
                     <td>{readableDate(e.created_at)}</td>
                     <td>
                       <div className="actions">
+                        {kind === "aspiration" && (
+                          <button
+                            className="icon-btn"
+                            title="Tindak lanjut layanan"
+                            disabled={!serviceById.has(e.id)}
+                            onClick={() => setSelectedService(e.id)}
+                          >
+                            <ClipboardList size={17} />
+                          </button>
+                        )}
                         {kind === "member" &&
                           e.status === "Aktif" &&
                           e.verification_token && (
@@ -1507,20 +1657,22 @@ function ModuleView({
                         >
                           <Pencil size={16} />
                         </button>
-                        <button
-                          className="icon-btn danger"
-                          title="Hapus"
-                          onClick={async () => {
-                            if (!confirm("Hapus data ini?")) return;
-                            try {
-                              await onDelete(e);
-                            } catch (e) {
-                              SR((e as Error).message);
-                            }
-                          }}
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {kind !== "aspiration" && (
+                          <button
+                            className="icon-btn danger"
+                            title="Hapus"
+                            onClick={async () => {
+                              if (!confirm("Hapus data ini?")) return;
+                              try {
+                                await onDelete(e);
+                              } catch (e) {
+                                SR((e as Error).message);
+                              }
+                            }}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1542,6 +1694,18 @@ function ModuleView({
           </div>
         )}
       </div>
+      {selectedEntry && selectedCase && (
+        <ServiceCaseModal
+          entry={selectedEntry}
+          service={selectedCase}
+          assignees={serviceAssignees}
+          close={() => setSelectedService(null)}
+          onRefresh={async () => {
+            await onRefresh();
+            await refreshService();
+          }}
+        />
+      )}
       {attachment && (
         <AttachmentModal entry={attachment} onClose={() => SA(null)} />
       )}

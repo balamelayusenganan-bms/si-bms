@@ -107,16 +107,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
     // RPC is still protected by service_role grants and all validations
     // in schema.sql; no key is exposed to the browser.
-    const rpc = await fetch(projectUrl + "/rest/v1/rpc/submit_public", {
-      method: "POST",
-      headers,
-      redirect: "error",
-      body: JSON.stringify({
-        p_kind: kind,
-        p_title: title.trim(),
-        p_data: clean,
-      }),
-    });
+    const service = kind === "aspiration";
+    const rpc = await fetch(
+      projectUrl +
+        "/rest/v1/rpc/" +
+        (service ? "submit_service_v130" : "submit_public"),
+      {
+        method: "POST",
+        headers,
+        redirect: "error",
+        body: JSON.stringify({
+          ...(service ? {} : { p_kind: kind }),
+          p_title: title.trim(),
+          p_data: clean,
+        }),
+      },
+    );
     if (!rpc.ok) {
       return json(
         {
@@ -125,6 +131,25 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         },
         400,
       );
+    }
+    if (service) {
+      const receipt = (await rpc.json().catch(() => null)) as {
+        number?: string;
+        code?: string;
+      };
+      if (
+        typeof receipt?.number !== "string" ||
+        typeof receipt?.code !== "string"
+      ) {
+        return json(
+          {
+            error:
+              "Pengajuan mungkin telah diterima, tetapi nomor tidak dapat ditampilkan. Hubungi pengurus; jangan mengirim ulang.",
+          },
+          502,
+        );
+      }
+      return json({ ok: true, receipt }, 200);
     }
     return json({ ok: true }, 200);
   } catch {
