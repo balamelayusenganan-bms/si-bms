@@ -57,7 +57,7 @@ export function GovernanceSummary({
       <div className="heading-row">
         <div>
           <h2>Tata kelola AD/ART</h2>
-          <p className="muted">SI-BMS 2.0 · ringkasan sesuai hak akses Anda.</p>
+          <p className="muted">SI-BMS 2.1 · ringkasan sesuai hak akses Anda.</p>
         </div>
         <span className="pill">2026 / AD/ART</span>
       </div>
@@ -868,7 +868,7 @@ export function ApprovalActions({
 export function GovernanceGuide() {
   return (
     <section className="panel">
-      <h2>Panduan SI-BMS 2.0 berbasis AD/ART</h2>
+      <h2>Panduan SI-BMS 2.1 berbasis AD/ART</h2>
       <ol>
         <li>
           Konfirmasi profil, nomenklatur, keputusan dan batas nominal

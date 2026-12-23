@@ -1,6 +1,6 @@
 {
   "name": "si-bms",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,8 @@
     "build:production": "node scripts/check-production.mjs && npm run build",
     "test:schema": "node tests/schema-test.mjs",
     "test:submit": "node --experimental-strip-types tests/submit-test.mjs",
-    "test:v2": "node tests/schema-v2-test.mjs"
+    "test:v2": "node tests/schema-v2-test.mjs",
+    "test:v21": "node tests/schema-v21-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

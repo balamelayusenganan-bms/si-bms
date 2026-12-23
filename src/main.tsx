@@ -144,7 +144,22 @@ const iconMap: Record<Kind, LucideIcon> = {
   annual_report: ClipboardList,
 };
 const roles = roleLabels;
-const route = () => location.hash.slice(1) || "home";
+import {
+  AdminMemberHub,
+  ActivationView,
+  RecoveryView,
+  BalaPortal,
+} from "./member-portal";
+const route = () => {
+  const h = location.hash.slice(1);
+  const flow = new URLSearchParams(location.search).get("bms_flow");
+  if (h && !h.includes("access_token=") && !h.includes("error=")) return h;
+  return flow === "recovery"
+    ? "reset"
+    : flow === "activate"
+      ? "activate"
+      : "home";
+};
 function App() {
   const [page, S] = useState(route),
     [mobile, SM] = useState(false),
@@ -165,7 +180,10 @@ function App() {
     null,
   );
   const go = (p: string) => {
+    if (new URLSearchParams(location.search).has("bms_flow"))
+      history.replaceState(null, "", location.pathname + location.hash);
     location.hash = p;
+    S(p);
     SM(false);
   };
   useEffect(() => {
@@ -401,6 +419,13 @@ function App() {
       )}
       {!ready ? (
         <div className="loading">Memuat portal…</div>
+      ) : admin && role === "bala" ? (
+        <BalaPortal
+          profile={profile}
+          published={published}
+          go={go}
+          logout={logout}
+        />
       ) : admin && role ? (
         <div className="workspace">
           <aside className={"side " + (mobile ? "open" : "")}>
@@ -465,7 +490,7 @@ function App() {
                   })}
                 </React.Fragment>
               ))}
-            <div className="section-label">SISTEM · SI-BMS 2.0</div>
+            <div className="section-label">SISTEM · SI-BMS 2.1</div>
             {role !== "bala" && (
               <button
                 className={
@@ -493,6 +518,14 @@ function App() {
             )}
             {role === "admin" && (
               <>
+                <button
+                  className={
+                    "side-item " + (current === "accounts" ? "active" : "")
+                  }
+                  onClick={() => go("admin/accounts")}
+                >
+                  <Users /> Akun & layanan Bala
+                </button>
                 <button
                   className={
                     "side-item " + (current === "guide" ? "active" : "")
@@ -542,24 +575,26 @@ function App() {
                 <Menu />
               </button>
               <div>
-                <small>SI-BMS 2.0 / Tata kelola AD/ART</small>
+                <small>SI-BMS 2.1 / Tata kelola AD/ART</small>
                 <strong>
-                  {current === "governance"
-                    ? "Pusat tata kelola"
-                    : current === "dashboard"
-                      ? "Dashboard"
-                      : current === "report"
-                        ? "Laporan"
-                        : current === "outputs"
-                          ? "Dokumen otomatis"
-                          : current === "guide"
-                            ? "Panduan Admin"
-                            : current === "settings"
-                              ? "Profil website"
-                              : current === "audit"
-                                ? "Riwayat aktivitas"
-                                : modules[current as Kind]?.label ||
-                                  "Dashboard"}
+                  {current === "accounts"
+                    ? "Akun & layanan Bala"
+                    : current === "governance"
+                      ? "Pusat tata kelola"
+                      : current === "dashboard"
+                        ? "Dashboard"
+                        : current === "report"
+                          ? "Laporan"
+                          : current === "outputs"
+                            ? "Dokumen otomatis"
+                            : current === "guide"
+                              ? "Panduan Admin"
+                              : current === "settings"
+                                ? "Profil website"
+                                : current === "audit"
+                                  ? "Riwayat aktivitas"
+                                  : modules[current as Kind]?.label ||
+                                    "Dashboard"}
                 </strong>
               </div>
               <span className="role">
@@ -590,7 +625,13 @@ function App() {
                   )}
                 </div>
               )}
-              {current === "dashboard" ? (
+              {current === "accounts" && role === "admin" ? (
+                <AdminMemberHub
+                  records={records}
+                  refresh={() => reload()}
+                  go={go}
+                />
+              ) : current === "dashboard" ? (
                 <Dashboard
                   records={records.filter((e) => allowed(e.kind))}
                   role={role}
@@ -613,6 +654,21 @@ function App() {
                 />
               ) : current === "guide" && role === "admin" ? (
                 <>
+                  <div className="panel">
+                    <h2>SI-BMS 2.1 — Aktivasi Bala</h2>
+                    <p>
+                      Impor pengurus → tautkan ke Bala atau buat calon →
+                      verifikasi AD/ART di Keanggotaan → terbitkan undangan
+                      aktivasi privat setelah konfigurasi email siap. Koreksi
+                      profil diproses dari Akun & layanan Bala.
+                    </p>
+                    <button
+                      className="btn primary"
+                      onClick={() => go("admin/accounts")}
+                    >
+                      Buka Akun & layanan Bala
+                    </button>
+                  </div>
                   <GovernanceGuide />
                   <AdminGuide profile={profile} records={records} go={go} />
                 </>
@@ -965,6 +1021,14 @@ function App() {
               >
                 <TrackView />
               </PublicPage>
+            ) : page === "activate" || page.startsWith("activate/") ? (
+              <ActivationView
+                token={page.split("/")[1] || ""}
+                go={go}
+                onLogin={logged}
+              />
+            ) : page === "forgot" || page === "reset" ? (
+              <RecoveryView key={page} reset={page === "reset"} go={go} />
             ) : page === "guide" ? (
               <PublicPage
                 title="Panduan & Layanan Masyarakat"
@@ -1016,7 +1080,7 @@ function App() {
                 </div>
               </PublicPage>
             ) : (
-              <Login onLogin={logged} />
+              <Login onLogin={logged} go={go} />
             )}
           </main>
           <footer className="footer">
@@ -1407,7 +1471,13 @@ function PublicForm({
     </PublicPage>
   );
 }
-function Login({ onLogin }: { onLogin: (r: Role) => Promise<void> }) {
+function Login({
+  onLogin,
+  go,
+}: {
+  onLogin: (r: Role) => Promise<void>;
+  go: (s: string) => void;
+}) {
   const [error, SE] = useState(""),
     [busy, SB] = useState(false);
   return (
@@ -1472,6 +1542,24 @@ function Login({ onLogin }: { onLogin: (r: Role) => Promise<void> }) {
           {busy ? "Memproses…" : demo ? "Masuk mode demo" : "Masuk"}{" "}
           <LogIn size={17} />
         </button>
+        {!demo && (
+          <div className="mp-actions">
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => go("forgot")}
+            >
+              Lupa kata sandi
+            </button>
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => go("activate")}
+            >
+              Aktivasi dengan undangan
+            </button>
+          </div>
+        )}
       </form>
     </PublicPage>
   );

@@ -159,7 +159,7 @@ export const modules: Record<Kind, Module> = {
     fields: [
       f("position", "Jabatan", "text", true),
       fieldCode,
-      f("memberId", "Relasi anggota terverifikasi", "member"),
+      f("memberId", "Relasi data Bala (periksa status)", "member"),
       f("term", "Periode berturut-turut", "select", false, ["1", "2"]),
       f("appointment", "Nomor SK / keputusan pengangkatan"),
       f("appointmentType", "Jenis pengangkatan", "select", false, [

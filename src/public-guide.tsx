@@ -418,6 +418,24 @@ export function PublicGuide({
         </div>
       </section>
       <section className="panel public-followup">
+        <h2>Sudah menjadi Bala?</h2>
+        <p>
+          Jika nama Anda telah didata melalui kepengurusan, tanyakan status
+          verifikasi kepada admin; tidak perlu mengisi pendaftaran ulang apabila
+          data sudah terhubung. Bala aktif dapat menerima undangan privat untuk
+          akun pribadi. Setelah membuat kata sandi sendiri dan mengonfirmasi
+          email, buka kembali undangan untuk menghubungkan akun.
+        </p>
+        <div className="guide-actions">
+          <button className="btn primary" onClick={() => go("login")}>
+            Masuk SI-BMS
+          </button>
+          <button className="btn secondary" onClick={() => go("activate")}>
+            Aktivasi dengan undangan
+          </button>
+        </div>
+      </section>
+      <section className="panel public-followup">
         <h2>Sudah pernah mengajukan?</h2>
         <p>
           Masukkan nomor dan kode akses pada bukti penerimaan untuk melihat

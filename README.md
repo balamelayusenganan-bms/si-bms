@@ -1,8 +1,58 @@
-# SI-BMS 2.0 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.1 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+
+Rilis 2.1.0 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+
+## Mulai di sini: pengguna SI-BMS 2.0 yang sudah beroperasi
+
+1. Buat cadangan basis data, Storage, dan catat commit/deployment 2.0. Uji dahulu di proyek terpisah bila memungkinkan.
+2. **Supabase SQL Editor → New query → jalankan seluruh isi `supabase/migration_2_1_0.sql`**. Hanya bila versi 2.0 sudah terpasang. Jangan menjalankan schema.sql, jangan hapus data/akun. Migrasi transaksi, tambahan; eksekusi ulang telah diuji secara lokal. Bila SQL error, hentikan dan minta bantuan.
+3. Ekstrak paket ke root repository lama, commit dan push sekali. Cloudflare Pages harus memakai konfigurasi sebelumnya (npm run build, dist). Tidak ada environment variable/secret Cloudflare baru; jangan masukkan .env atau data anggota ke Git.
+4. Buka si-bms.pages.dev dan hard refresh jika masih melihat versi lama. Login Admin Utama → Akun & layanan Bala. Undangan awalnya dijeda. Data website, pendaftaran dan layanan masyarakat lama serta QR lama tetap ada.
+5. Impor CSV kepengurusan dari paket 2.0 melalui menu Kepengurusan. CSV terpisah jangan diunggah ke GitHub. Lakukan pratinjau, cek ejaan, jabatan, masa bakti, SK dan kemungkinan rangkap jabatan. Dokumen mencatat 53 jabatan, bukan daftar 69 nama; jangan membuat 69 akun otomatis.
+6. Akun & layanan Bala → Hubungkan pengurus hasil impor. Pilih satu data jabatan. Bila sudah terdaftar, pilih data Bala yang sama (tidak membuat anggota baru). Bila belum, isi kontak, domisili, email opsional; buat calon Bala berstatus Menunggu verifikasi. Sistem menolak kemungkinan duplikat nama/kontak/email pada alur ini; periksa identitas dan tautkan yang benar. Untuk nama yang memang sama, gunakan pendataan manual terverifikasi sebagai pengecualian. Beberapa jabatan orang yang sama dapat ditautkan ke satu Bala.
+7. Keanggotaan → calon Bala → cek syarat AD/ART, jenis Bala, dasar persetujuan dan unit bila relevan. Ubah ke Aktif hanya setelah memenuhi syarat. Nomor dan QR KTA dibuat oleh database. Hubungan dengan jabatan tidak mengubah status jabatan, tidak mengaktifkan akun, dan tidak dengan sendirinya mempublikasikan profil.
+8. Sosialisasikan ke internal. Akun pengurus per bidang, Ketua, Bendahara, dll. belum perlu dibuat. Peran 2.0 tetap tersedia untuk pengembangan selanjutnya; persetujuan oleh pejabat yang diwajibkan AD/ART tidak otomatis dialihkan ke Admin Utama.
+
+## Pengaktifan portal Bala (konfigurasi sekali, bukan membuat akun satu per satu)
+
+- Supabase → Authentication: izinkan email/password signup, **Confirm email ON**, minimum kata sandi yang sesuai (UI aktivasi minimal 10 karakter).
+- Authentication → URL Configuration: Site URL `https://si-bms.pages.dev`; Redirect URLs tambahkan `https://si-bms.pages.dev/?bms_flow=activate` dan `https://si-bms.pages.dev/?bms_flow=recovery`. Jika domain berbeda, sesuaikan dengan domain produksi. Uji link email pada domain yang sebenarnya. Jangan gunakan wildcard domain lain.
+- **Custom SMTP**: layanan SMTP bawaan Supabase terbatas pada email anggota tim proyek dan bukan untuk produksi. Konfigurasikan penyedia email SMTP milik organisasi dan alamat pengirim terverifikasi; uji konfirmasi email dan lupa kata sandi menggunakan alamat uji. Tidak perlu menyimpan SMTP key di GitHub atau Cloudflare.
+- Referensi: https://supabase.com/docs/guides/auth/auth-smtp ; https://supabase.com/docs/guides/auth/redirect-urls.
+- Setelah pengujian email, Admin → Akun & layanan Bala → Buka undangan. Pilih Bala aktif bernomor, masukkan alamat email miliknya yang sudah dikonfirmasi secara terpisah, buat tautan, salin dan kirim secara pribadi. Jangan kirim di grup umum. Undangan satu kali, berlaku 7 hari, tersimpan dalam database hanya hash; dapat dicabut. Undangan baru menggantikan undangan sebelumnya yang belum dipakai.
+- Bala membuka tautan, membuat kata sandi sendiri, mengonfirmasi email, membuka kembali tautan privat, masuk dan menautkan akun. Jika sesi konfirmasi sudah aktif, klik Hubungkan akun Bala. Akun pribadi yang sudah terhubung tidak diundang ulang; gunakan Lupa kata sandi. Pendaftaran Auth tanpa undangan tidak memberikan hak akses organisasi.
+- Akun Bala dengan status tidak aktif tidak dapat membuka profil/KTA/fitur privat. Admin teknis Supabase tetap memiliki kewenangan teknis di database, sehingga jaga kerahasiaan akses.
+- Bila email belum siap, tetap gunakan admin dan pendataan; tunda pengiriman undangan.
+- Pemberitahuan bersifat informasi dalam portal, bukan WhatsApp otomatis/push sistem.
+
+## Portal pribadi Bala
+
+Masuk SI-BMS → Ringkasan, Profil & koreksi, KTA digital (tampilan/cetak PDF dan unduh PNG), Iuran sukarela tercatat atas relasi anggota sendiri, Kegiatan publik, Ringkasan laporan disetujui dan dibagikan, Layanan masyarakat dan pengaduan internal rahasia. Data KTA dan profil berasal dari sumber yang sama. Koreksi nama/kontak/domisili/email kontak masuk antrean admin, tidak mengubah email akun, nomor/status keanggotaan. KTA PNG menggunakan kartu hitam emas dengan QR dan informasi tekstual; logo resmi tampil pada kartu cetak/PDF. Pembaruan profil/antrean berkala saat tab aktif. Pengaduan internal hanya tersedia jika ada akun penerima sesuai AD/ART; jangan alihkan ke admin umum. Layanan publik menggunakan bukti penerimaan dan kode pelacakan seperti sebelumnya.
+
+## Checklist uji produksi setelah push (gunakan data fiktif atau data yang diizinkan)
+
+- [ ] Login Admin Utama, cek versi, data sebelumnya dan pengajuan lama.
+- [ ] Impor contoh kepengurusan atau data sah, pilih tautkan existing Bala, pastikan tidak duplikat.
+- [ ] Buat calon dari jabatan belum terhubung, status Menunggu verifikasi, tidak ada KTA sebelum aktif.
+- [ ] Setelah verifikasi, aktifkan; cek QR dan nomor KTA.
+- [ ] Setelah SMTP siap, kirim undangan privat ke email uji. Konfirmasi, buka lagi undangan, aktivasi dan login.
+- [ ] Verifikasi portal hanya menampilkan data sendiri; cek koreksi profil sampai admin menyetujui/menolak; cek nomor KTA tetap.
+- [ ] Uji cetak/PNG KTA, riwayat iuran, kegiatan, laporan yang dibagikan, layanan publik, lacak pengajuan.
+- [ ] Uji logout, password recovery, undangan dicabut, akses keanggotaan tidak aktif dan akun admin.
+- [ ] Tunda pengaduan internal bila tidak ada akun pihak berwenang; gunakan jalur pribadi. Sosialisasikan tanpa membagikan kata sandi.
+- [ ] Uji ponsel (iPhone/Android), PWA, koneksi produksi dan email nyata.
+
+Pengujian lokal paket: `npm run build`, `npm run test:v21`, `npm run test:v2`, `npm run test:submit`. Pengujian PGlite menyimulasikan PostgreSQL/Auth dan bukan bukti email/hosting produksi. Browser lokal tidak tersedia untuk uji visual end-to-end saat rilis ini. Pengujian langsung produksi dilakukan setelah push.
+
+Untuk instalasi baru pada proyek kosong saja: schema.sql → migration_1_3_0.sql → migration_2_0_0.sql → migration_2_1_0.sql. Pengguna 2.0 yang sudah berjalan hanya menjalankan migrasi 2.1.
+
+---
+
+# Referensi rilis SI-BMS 2.0 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
 Rilis 2.0.0 | React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Identitas hitam dan kuning emas dipertahankan.
 
-## PENTING — Pengguna SI-BMS yang sudah berjalan
+## Arsip tahap 2.0 — jangan ulangi instruksi migrasi ini jika 2.0 sudah terpasang
 
 **JANGAN menjalankan schema.sql ulang. JANGAN menghapus database, tabel, akun, storage, secret atau proyek.** Migrasi 2.0 bersifat tambahan, mengubah aturan akses dan status, mempertahankan data 1.x. Anda tetap memakai GitHub, Supabase, Cloudflare dan Turnstile yang sama.
 
@@ -33,7 +83,7 @@ Jalankan supabase/schema.sql, kemudian migration_1_3_0.sql, lalu migration_2_0_0
 - Dokumen pengurus tidak memuat tanggal awal/akhir tiap jabatan atau daftar anggota pendiri yang lengkap. Impor bersifat draf nonaktif; periksa nama yang mirip, ejaan dan jabatan sebelum publikasi.
 - Draf AD/ART tidak otomatis dipublikasikan atau mengklaim legalitas. Pengurus perlu memastikan versi yang disahkan.
 - Peran aplikasi merupakan rancangan kontrol digital, bukan pengganti mandat organisasi. Admin teknis tidak diberi akses pengaduan internal di aplikasi; pengelola database Supabase secara teknis tetap dapat mengakses database, sehingga harus terikat kebijakan kerahasiaan.
-- Akun Bala dibuat setelah verifikasi, bukan self-signup Auth terbuka. Koreksi data anggota melalui Sekretariat. Pemungutan suara bukan e-voting; tidak ada tanda tangan elektronik resmi.
+- Pada 2.1 akun aplikasi Bala diberikan setelah verifikasi keanggotaan, undangan privat, dan verifikasi email. Auth signup saja tidak memberikan hak akses. Koreksi data anggota melalui persetujuan Admin Utama. Pemungutan suara bukan e-voting; tidak ada tanda tangan elektronik resmi.
 - Demo hanya simulasi lokal. Pengujian database menggunakan PostgreSQL PGlite, Auth dan Storage disimulasikan. Build dan SQL tidak membuktikan koneksi produksi Anda; uji setelah deploy. Pengujian Playwright disediakan, tetapi pada sesi pembuatan ini Chromium lokal tidak dapat dijalankan karena executable belum tersedia.
 
 ## Pengujian
@@ -48,7 +98,7 @@ Jalankan supabase/schema.sql, kemudian migration_1_3_0.sql, lalu migration_2_0_0
 
 # Arsip petunjuk rilis 1.x (untuk referensi konfigurasi saja)
 
-**Instruksi migrasi rilis 2.0 di bagian atas selalu diutamakan.** Petunjuk yang menyebut tidak ada migrasi baru hanya berlaku pada rilis lama.
+**Instruksi migrasi rilis 2.1 di bagian paling atas selalu diutamakan.** Petunjuk yang menyebut tidak ada migrasi baru hanya berlaku pada rilis lama.
 
 # SI-BMS | Sistem Informasi Terintegrasi Bala Melayu Senganan
 **Rilis 1.3.4 — Pembaruan otomatis antrean pendaftaran dan layanan (23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
