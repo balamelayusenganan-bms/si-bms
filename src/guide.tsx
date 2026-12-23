@@ -1,0 +1,597 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Copy,
+  ExternalLink,
+  FileText,
+  Globe,
+  Link2,
+  Search,
+  Settings,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { captchaSiteKey, demo } from "./api";
+import type { Entry, Profile } from "./model";
+
+type Group = "Persiapan" | "Keanggotaan" | "Operasional" | "Laporan & keamanan";
+type Topic = {
+  group: Group;
+  title: string;
+  menu: string;
+  route: string;
+  summary: string;
+  steps: string[];
+  result: string;
+  caution?: string;
+};
+const topics: Topic[] = [
+  {
+    group: "Persiapan",
+    title: "Lengkapi identitas resmi",
+    menu: "Profil website",
+    route: "admin/settings",
+    summary: "Atur informasi resmi dan identitas visual portal BMS.",
+    steps: [
+      "Buka Profil website, isi slogan, sejarah, visi, misi, alamat sekretariat, kontak, dan legalitas.",
+      "Unggah logo resmi atau isi URL logo; atur warna utama dan warna aksen.",
+      "Masukkan ringkasan AD/ART yang boleh dibaca publik. Simpan dokumen lengkap yang bersifat internal di Arsip digital.",
+      "Isi nama dan jabatan penandatangan serta tempat penerbitan dokumen internal. Klik Simpan profil, lalu periksa Lihat website.",
+    ],
+    result:
+      "Identitas portal diperbarui; identitas penandatangan digunakan pada draf dokumen selanjutnya.",
+    caution:
+      "Pastikan data resmi telah disetujui. Logo/foto publik dapat diakses sejak diunggah.",
+  },
+  {
+    group: "Persiapan",
+    title: "Susun unit dan wilayah",
+    menu: "Unit organisasi",
+    route: "admin/unit",
+    summary:
+      "Buat satu master unit agar anggota, pengurus dan program menggunakan referensi yang sama.",
+    steps: [
+      "Klik Tambah unit, isi nama unit, tingkat/jenis dan kode jika tersedia.",
+      "Buat unit induk terlebih dahulu (misalnya pusat); untuk cabang pilih Unit induk yang benar.",
+      "Pilih status Aktif dan simpan. Gunakan status Nonaktif ketika unit tidak lagi dipakai.",
+    ],
+    result:
+      "Unit tersedia sebagai pilihan pada modul terkait; tidak perlu mengetik nama unit berulang.",
+    caution:
+      "Gunakan struktur yang benar-benar tercantum dalam AD/ART atau keputusan organisasi. Jangan mengarang tingkatan.",
+  },
+  {
+    group: "Persiapan",
+    title: "Tetapkan kepengurusan",
+    menu: "Kepengurusan",
+    route: "admin/board",
+    summary: "Catat pengurus, jabatan, unit dan masa bakti.",
+    steps: [
+      "Klik Tambah pengurus, isi nama, jabatan, unit dan masa bakti berdasarkan SK.",
+      "Pilih status Aktif. Pilih Ya pada Tampilkan nama & jabatan di portal publik hanya jika boleh dipublikasikan.",
+      "Simpan, lalu gunakan Lampiran jika perlu mengarsipkan bukti SK. Periksa halaman Profil website.",
+    ],
+    result:
+      "Struktur pengurus tercatat; nama dan jabatan yang dipilih dapat tampil di portal.",
+  },
+  {
+    group: "Keanggotaan",
+    title: "Aktifkan pendaftaran mandiri",
+    menu: "Profil website",
+    route: "admin/settings",
+    summary:
+      "Calon anggota mengisi sendiri, admin memverifikasi satu daftar terpusat.",
+    steps: [
+      "Selesaikan kebijakan privasi pengajuan dan pengaturan Cloudflare Turnstile terlebih dahulu. Panduan pengaturan server ada pada topik Keamanan formulir publik.",
+      "Buka Profil website; isi kebijakan privasi, ubah Buka formulir pendaftaran menjadi Ya dan simpan.",
+      "Uji formulir publik dengan data simulasi. Pastikan pengajuan muncul sebagai Menunggu verifikasi.",
+      "Bagikan URL formulir melalui WhatsApp, QR tautan atau kanal resmi BMS setelah uji berhasil.",
+    ],
+    result:
+      "Pengajuan langsung masuk Keanggotaan; calon anggota tidak perlu akun pengurus.",
+    caution:
+      "Jangan membuka formulir sebelum keamanan dan kebijakan privasi diselesaikan. Jangan membagikan data pendaftar.",
+  },
+  {
+    group: "Keanggotaan",
+    title: "Bantu calon anggota yang tidak bisa mengisi sendiri",
+    menu: "Keanggotaan",
+    route: "admin/member",
+    summary:
+      "Pendaftaran dibantu tetap masuk database yang sama; tidak perlu daftar Excel terpisah.",
+    steps: [
+      "Konfirmasi persetujuan calon anggota atas penggunaan datanya.",
+      "Cari nama dan nomor kontak terlebih dahulu untuk menghindari input ganda.",
+      "Klik Tambah anggota, isi nama lengkap, kontak, email bila ada, domisili dan unit bila telah diketahui.",
+      "Simpan dengan status Menunggu verifikasi. Admin/Verifikator memeriksa dan mengaktifkan melalui alur yang sama.",
+    ],
+    result:
+      "Calon anggota tercatat tanpa harus memiliki HP atau mengisi formulir sendiri.",
+  },
+  {
+    group: "Keanggotaan",
+    title: "Verifikasi dan terbitkan KTA",
+    menu: "Keanggotaan",
+    route: "admin/member/pending",
+    summary: "Tinjau satu antrean untuk pengajuan mandiri maupun yang dibantu.",
+    steps: [
+      "Buka antrean Menunggu verifikasi, lalu klik ikon Edit pada calon anggota.",
+      "Cocokkan nama, kontak, domisili, kesesuaian syarat AD/ART dan unit. Periksa kemungkinan data ganda; hubungi calon anggota bila perlu.",
+      "Jika belum lengkap, biarkan Menunggu verifikasi. Pilih Ditolak apabila tidak memenuhi syarat menurut ketentuan organisasi. Catat alasan internal pada uraian.",
+      "Jika memenuhi syarat, pilih Aktif dan simpan. Nomor anggota dan token verifikasi diterbitkan otomatis.",
+      "Buka ikon Cetak KTA pada anggota aktif, pilih Cetak / PDF; uji pindai QR sebelum menyerahkan kartu.",
+    ],
+    result:
+      "KTA digital bernomor unik; QR memeriksa status anggota. Nonaktif atau Ditolak mencabut token QR lama.",
+    caution:
+      "Persetujuan akhir dilakukan petugas, bukan otomatis. Peringatan duplikasi hanya membantu pemeriksaan; kontak bersama tidak selalu berarti data ganda.",
+  },
+  {
+    group: "Operasional",
+    title: "Rencanakan program kerja",
+    menu: "Program kerja",
+    route: "admin/program",
+    summary: "Program menjadi induk bagi kegiatan, transaksi, arsip dan LPJ.",
+    steps: [
+      "Klik Tambah program, isi tahun, penanggung jawab, target/indikator, anggaran dan unit.",
+      "Simpan sebagai Rencana. Ubah status sesuai perkembangan: Berjalan, Selesai atau Ditunda.",
+      "Saat menginput kegiatan, transaksi dan arsip, pilih Program kerja terkait yang sama.",
+    ],
+    result:
+      "Data program terhubung, dan draf LPJ dapat menarik kegiatan serta transaksi terkait.",
+  },
+  {
+    group: "Operasional",
+    title: "Catat kegiatan dan agenda",
+    menu: "Kegiatan",
+    route: "admin/activity",
+    summary:
+      "Kelola agenda, pelaksanaan dan capaian tanpa mencatat ulang di portal.",
+    steps: [
+      "Klik Tambah kegiatan, pilih Program kerja terkait, kategori, tanggal, lokasi, penanggung jawab dan uraian.",
+      "Isi hasil/capaian ketika kegiatan selesai dan perbarui status.",
+      "Unggah foto publik jika diizinkan; pilih Tampilkan di portal publik = Ya untuk status Terjadwal/Selesai, atau pilih Dipublikasikan.",
+      "Simpan, lalu cek agenda/galeri. Arsipkan bukti privat dengan ikon Lampiran.",
+    ],
+    result:
+      "Data kegiatan masuk monitoring, publikasi sesuai pengaturan, dan draf laporan kegiatan.",
+  },
+  {
+    group: "Operasional",
+    title: "Terbitkan berita, adat dan budaya",
+    menu: "Publikasi",
+    route: "admin/article",
+    summary: "Satu pengisian artikel untuk berita dan kanal budaya.",
+    steps: [
+      "Klik Tambah artikel, isi judul, kategori (Berita, Adat dan budaya, atau Pengumuman), tanggal dan isi.",
+      "Tambahkan foto yang memang boleh dipublikasikan.",
+      "Simpan Draf untuk penelaahan; setelah disetujui ubah status menjadi Dipublikasikan.",
+      "Periksa portal publik. Kembalikan ke Draf jika perlu perbaikan.",
+    ],
+    result: "Artikel muncul pada kanal publik yang sesuai.",
+  },
+  {
+    group: "Operasional",
+    title: "Tangani aspirasi masyarakat",
+    menu: "Aspirasi masyarakat",
+    route: "admin/aspiration",
+    summary: "Satu register penerimaan dan tindak lanjut masukan.",
+    steps: [
+      "Buka pengajuan dengan status Diterima; apabila masukan diterima secara langsung, gunakan Tambah aspirasi.",
+      "Periksa isi, kontak bila ada, dan tetapkan tindak lanjut.",
+      "Perbarui status Diproses, Ditindaklanjuti atau Ditutup; catat tindak lanjut di kolom yang tersedia.",
+    ],
+    result:
+      "Riwayat penanganan tercatat di ruang pengelola, bukan di portal publik.",
+  },
+  {
+    group: "Operasional",
+    title: "Kelola surat dan notulen rapat",
+    menu: "Surat-menyurat",
+    route: "admin/letter",
+    summary: "Catat register surat masuk/keluar dan hasil rapat.",
+    steps: [
+      "Di Surat-menyurat, pilih Tambah surat; isi jenis, nomor resmi sesuai tata naskah, tanggal, asal/tujuan dan uraian.",
+      "Simpan sebagai Draf atau Tercatat. Unggah scan/bukti melalui Lampiran jika diperlukan.",
+      "Di Rapat, pilih Tambah rapat; isi tanggal, tempat, daftar peserta dan notulen/keputusan. Ubah status sesuai pelaksanaan.",
+      "Klik ikon Buat dokumen otomatis pada rekaman terkait jika memerlukan draf atau lembar administrasi.",
+    ],
+    result: "Surat dan rapat terarsip; draf dokumen dapat dicetak.",
+    caution:
+      "Nomor register internal bukan nomor surat resmi. Draf harus diverifikasi dan disahkan pihak berwenang.",
+  },
+  {
+    group: "Operasional",
+    title: "Catat pemasukan dan pengeluaran",
+    menu: "Keuangan",
+    route: "admin/finance",
+    summary: "Hubungkan transaksi dengan program agar rekap dan LPJ konsisten.",
+    steps: [
+      "Klik Tambah transaksi, pilih Penerimaan atau Pengeluaran; isi jumlah Rupiah, tanggal dan nomor bukti.",
+      "Pilih Program kerja terkait jika transaksi berkaitan dengan program.",
+      "Periksa kelengkapan bukti; ubah status Tercatat setelah dikonfirmasi. Simpan dan unggah lampiran privat.",
+      "Cek rekap pemasukan, pengeluaran dan saldo tercatat pada menu Laporan.",
+    ],
+    result:
+      "Rekap dihitung dari transaksi tercatat. Data transaksi terkait dipakai pada draf LPJ program.",
+    caution:
+      "Bukan pengganti pembukuan akuntansi formal; lakukan rekonsiliasi dan verifikasi berkala.",
+  },
+  {
+    group: "Operasional",
+    title: "Inventaris dan arsip digital",
+    menu: "Arsip digital",
+    route: "admin/document",
+    summary:
+      "Simpan register aset serta dokumen dan bukti yang dapat ditelusuri.",
+    steps: [
+      "Di Inventaris, isi kode aset, jumlah, lokasi, penanggung jawab dan kondisi; perbarui status ketika kondisi berubah.",
+      "Di Arsip digital, pilih Tambah arsip, jenis dokumen, nomor, tanggal, program terkait dan uraian.",
+      "Simpan rekaman dahulu, lalu gunakan ikon Lampiran untuk unggah PDF/foto/Office yang diizinkan.",
+      "Gunakan status Diarsipkan apabila dokumen sudah tidak aktif. Lampiran privat tidak ditampilkan di portal.",
+    ],
+    result: "Bukti dan register administrasi tersimpan pada rekaman sumber.",
+  },
+  {
+    group: "Laporan & keamanan",
+    title: "Buat dokumen otomatis dan LPJ",
+    menu: "Dokumen otomatis",
+    route: "admin/outputs",
+    summary:
+      "Gunakan data yang sudah diinput; tidak perlu mengulang isi laporan.",
+    steps: [
+      "Buka modul sumber (anggota aktif, surat, rapat, kegiatan, keuangan atau program).",
+      "Klik ikon printer Buat dokumen otomatis. Konfirmasi pembuatan draf baru.",
+      "Periksa data, identitas penandatangan dan nomor register. Cetak/PDF setelah ditinjau.",
+      "Buka Dokumen otomatis untuk melihat draf tersimpan. Bila sumber berubah, buat draf baru karena draf lama adalah snapshot.",
+    ],
+    result:
+      "Draf surat keterangan anggota, lembar administrasi surat, notulen, laporan kegiatan, bukti transaksi dan LPJ program.",
+    caution:
+      "Draf LPJ hanya untuk Admin utama; dokumen belum sah sampai diperiksa dan disahkan.",
+  },
+  {
+    group: "Laporan & keamanan",
+    title: "Laporan, audit dan pemeliharaan",
+    menu: "Laporan",
+    route: "admin/report",
+    summary: "Gunakan rekap dan jejak aktivitas untuk monitoring organisasi.",
+    steps: [
+      "Buka Laporan; pilih tahun jika diperlukan, lalu cek total per modul dan rekap kas tercatat.",
+      "Klik Ekspor rekap untuk mengunduh CSV sesuai filter. Jangan sebarkan file yang berisi data pribadi.",
+      "Buka Riwayat aktivitas untuk melihat jejak operasi rekaman dan pembuatan draf.",
+      "Lakukan backup database dan penyimpanan secara berkala; periksa akses akun pengurus dan cabut yang tidak lagi bertugas.",
+    ],
+    result:
+      "Rekap dan bukti aktivitas tersedia untuk pengawasan internal, dengan batas audit sesuai versi sistem.",
+  },
+  {
+    group: "Laporan & keamanan",
+    title: "Keamanan formulir publik",
+    menu: "Profil website",
+    route: "admin/settings",
+    summary: "Atur layanan CAPTCHA sebelum membuka pendaftaran dan aspirasi.",
+    steps: [
+      "Di dashboard Cloudflare, buat widget Turnstile untuk hostname website SI-BMS yang aktif.",
+      "Pada Pages > Settings > Variables and Secrets, isi VITE_TURNSTILE_SITE_KEY, SUPABASE_URL, SUPABASE_SERVER_KEY (secret server), TURNSTILE_SECRET_KEY (secret), dan TURNSTILE_HOSTNAME (hostname tanpa https://). Gunakan nilai dari akun organisasi.",
+      "Deploy ulang agar konfigurasi baru digunakan. Pastikan kebijakan privasi sudah diisi di Profil website.",
+      "Nyalakan masing-masing formulir sesuai kebutuhan, lakukan uji pengajuan dengan data simulasi, lalu periksa daftar internal.",
+      "Jika uji gagal, tutup kembali formulir dan periksa log Pages Functions. Jangan menghapus database atau menjalankan schema ulang.",
+    ],
+    result:
+      "Formulir hanya menerima pengajuan setelah CAPTCHA server, persetujuan, validasi dan aturan pembatasan database terpenuhi.",
+    caution:
+      "Jangan memasukkan secret server pada variabel VITE_, source code, GitHub, atau chat. Hak akses akun pengurus diatur pada Supabase Auth dan app_users.",
+  },
+];
+const groups = [
+  "Semua",
+  "Persiapan",
+  "Keanggotaan",
+  "Operasional",
+  "Laporan & keamanan",
+] as const;
+type GroupFilter = (typeof groups)[number];
+
+export function RegistrationShare({
+  profile,
+  go,
+  compact = false,
+}: {
+  profile: Profile;
+  go: (path: string) => void;
+  compact?: boolean;
+}) {
+  const [copyStatus, setCopyStatus] = useState("");
+  const url =
+    typeof window !== "undefined"
+      ? window.location.origin + window.location.pathname + "#register"
+      : "";
+  const open =
+    profile.registrationOpen === "Ya" && (demo || !!profile.privacy.trim());
+  const configured = demo || !!captchaSiteKey;
+  async function copy() {
+    if (demo) {
+      setCopyStatus(
+        "Pratinjau lokal: tautan ini belum dapat dibagikan kepada masyarakat.",
+      );
+      return;
+    }
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(url);
+      setCopyStatus(
+        "Tautan disalin. Uji formulir terlebih dahulu sebelum membagikannya.",
+      );
+    } catch {
+      setCopyStatus(
+        "Tidak dapat menyalin otomatis. Salin alamat formulir dari kolom di atas secara manual.",
+      );
+    }
+  }
+  return (
+    <div className={"guide-share" + (compact ? " compact" : "")}>
+      <div className="guide-share-top">
+        <div>
+          <strong>
+            <Link2 size={17} /> Tautan pendaftaran anggota
+          </strong>
+          <p>
+            {!open
+              ? "Formulir ditutup melalui pengaturan atau kebijakan privasi belum diisi."
+              : !configured
+                ? "Formulir diatur terbuka, tetapi site key Turnstile belum tersedia."
+                : "Formulir diatur terbuka. Uji pengajuan sebelum membagikan tautan."}
+          </p>
+        </div>
+        <span
+          className={
+            "guide-status " + (open && configured ? "ready" : "closed")
+          }
+        >
+          {open ? "Diatur terbuka" : "Ditutup"}
+        </span>
+      </div>
+      {!demo && (
+        <input
+          className="guide-link-input"
+          aria-label="Alamat formulir pendaftaran"
+          value={url}
+          readOnly
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+      <div className="guide-actions">
+        {!demo && (
+          <button className="btn secondary" onClick={copy}>
+            <Copy size={16} /> Salin tautan
+          </button>
+        )}
+        <button className="btn secondary" onClick={() => go("register")}>
+          <ExternalLink size={16} /> Buka formulir
+        </button>
+      </div>
+      {copyStatus && (
+        <p className="guide-copy-status" role="status">
+          {copyStatus}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function AdminGuide({
+  profile,
+  records,
+  go,
+}: {
+  profile: Profile;
+  records: Entry[];
+  go: (path: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<GroupFilter>("Semua");
+  const pending = records.filter(
+    (e) => e.kind === "member" && e.status === "Menunggu verifikasi",
+  ).length;
+  const filtered = useMemo(
+    () =>
+      topics.filter(
+        (t) =>
+          (group === "Semua" || t.group === group) &&
+          (!query.trim() ||
+            [t.title, t.menu, t.summary, t.result, t.caution || "", ...t.steps]
+              .join(" ")
+              .toLocaleLowerCase("id")
+              .includes(query.trim().toLocaleLowerCase("id"))),
+      ),
+    [group, query],
+  );
+  return (
+    <div className="admin-guide">
+      <div className="guide-hero">
+        <div>
+          <span className="kicker">
+            <BookOpen size={17} /> Pusat bantuan pengurus
+          </span>
+          <h1>Panduan Admin SI-BMS</h1>
+          <p>
+            Pelajari urutan pengelolaan organisasi, dari identitas dan
+            keanggotaan sampai laporan dan bukti digital.
+          </p>
+        </div>
+        <button className="btn secondary" onClick={() => go("admin/dashboard")}>
+          Kembali ke dashboard <ArrowRight size={16} />
+        </button>
+      </div>
+      <section className="guide-start">
+        <h2>Mulai dari sini</h2>
+        <div className="guide-start-grid">
+          <button onClick={() => go("admin/settings")}>
+            <span className="guide-icon">
+              <Settings size={22} />
+            </span>
+            <span>
+              <strong>Lengkapi profil resmi</strong>
+              <small>Logo, AD/ART, kontak dan identitas</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
+          <button onClick={() => go("admin/unit")}>
+            <span className="guide-icon">
+              <Users size={22} />
+            </span>
+            <span>
+              <strong>Atur unit organisasi</strong>
+              <small>Master pusat, cabang dan wilayah</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
+          <button onClick={() => go("admin/member/pending")}>
+            <span className="guide-icon">
+              <ClipboardCheck size={22} />
+            </span>
+            <span>
+              <strong>Verifikasi calon anggota</strong>
+              <small>{pending} menunggu verifikasi</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
+        </div>
+      </section>
+      <section className="panel guide-membership">
+        <div className="guide-section-heading">
+          <div>
+            <span className="kicker">Keanggotaan</span>
+            <h2>Satu daftar, dua jalur pendaftaran</h2>
+            <p>
+              Utamakan pendaftaran mandiri; bantu pendaftaran jika calon anggota
+              tidak bisa mengisi sendiri.
+            </p>
+          </div>
+        </div>
+        <div className="guide-flow">
+          <div className="guide-flow-in">
+            <div>
+              <UserPlus size={19} />
+              <strong>Mandiri</strong>
+              <small>Calon anggota mengisi melalui portal.</small>
+            </div>
+            <div>
+              <Users size={19} />
+              <strong>Dibantu pengurus</strong>
+              <small>Admin mengisi atas persetujuan calon anggota.</small>
+            </div>
+          </div>
+          <span className="guide-flow-arrow">
+            <ArrowRight size={20} />
+          </span>
+          <div className="guide-flow-step">
+            <ClipboardCheck size={21} />
+            <strong>Menunggu verifikasi</strong>
+            <small>Periksa syarat dan duplikasi.</small>
+          </div>
+          <span className="guide-flow-arrow">
+            <ArrowRight size={20} />
+          </span>
+          <div className="guide-flow-step active">
+            <CheckCircle2 size={21} />
+            <strong>Aktif · KTA</strong>
+            <small>Nomor dan QR terbit otomatis.</small>
+          </div>
+        </div>
+        <div className="guide-actions">
+          <button
+            className="btn primary"
+            onClick={() => go("admin/member/pending")}
+          >
+            <ClipboardCheck size={17} /> Antrean verifikasi ({pending})
+          </button>
+          <button className="btn secondary" onClick={() => go("admin/member")}>
+            Input anggota dibantu <ArrowRight size={16} />
+          </button>
+        </div>
+        <RegistrationShare profile={profile} go={go} />
+      </section>
+      <section className="guide-topics">
+        <div className="heading-row">
+          <div>
+            <h2>Petunjuk per modul</h2>
+            <p>Cari topik atau pilih tahapan kerja.</p>
+          </div>
+        </div>
+        <label className="search guide-search">
+          <Search size={18} />
+          <input
+            aria-label="Cari panduan"
+            placeholder="Cari: KTA, arsip, LPJ, profil…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <div className="guide-tabs" role="group" aria-label="Kategori panduan">
+          {groups.map((g) => (
+            <button
+              type="button"
+              key={g}
+              aria-pressed={group === g}
+              className={group === g ? "selected" : ""}
+              onClick={() => setGroup(g)}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+        <p className="guide-count" aria-live="polite">
+          {filtered.length} topik
+        </p>
+        {filtered.length ? (
+          <div className="guide-topic-grid">
+            {filtered.map((t) => (
+              <article className="panel guide-topic" key={t.title}>
+                <div className="guide-topic-meta">
+                  <span>{t.group}</span>
+                  <span className="guide-menu-label">{t.menu}</span>
+                </div>
+                <h3>{t.title}</h3>
+                <p>{t.summary}</p>
+                <ol>
+                  {t.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <div className="guide-result">
+                  <CheckCircle2 size={18} />
+                  <div>
+                    <strong>Hasil</strong>
+                    <p>{t.result}</p>
+                  </div>
+                </div>
+                {t.caution && (
+                  <div className="guide-caution">
+                    <ShieldCheck size={17} />
+                    <span>{t.caution}</span>
+                  </div>
+                )}
+                <button
+                  className="btn secondary guide-topic-button"
+                  onClick={() => go(t.route)}
+                >
+                  Buka {t.menu} <ArrowRight size={16} />
+                </button>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="empty">
+            Tidak ada topik yang cocok. Ubah kata kunci atau pilih Semua.
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

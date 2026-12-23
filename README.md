@@ -1,11 +1,18 @@
 # SI-BMS | Sistem Informasi Terintegrasi Bala Melayu Senganan
-**Rilis 1.0.1 — Chapter 1–4 dalam satu repository (perbaikan deployment 23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
+**Rilis 1.1.0 — Chapter 1–4 dalam satu repository (Panduan Admin dan penyempurnaan keanggotaan, 23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
 
-## Perbaikan deployment 1.0.1 — baca ini terlebih dahulu
+## Pembaruan 1.1.0 — Panduan Admin dan keanggotaan
+- Menu **Panduan Admin** pada kelompok Sistem (Admin utama) berisi 16 topik, pencarian, kategori, langkah per modul, tautan langsung ke menu, dan alur keanggotaan.
+- Gunakan dua jalur pendataan: **calon anggota mengisi formulir publik sendiri** atau **admin/verifikator membantu memasukkan data** dengan persetujuan calon anggota. Keduanya berada dalam satu modul; status awal Menunggu verifikasi, kemudian petugas memeriksa dan menentukan status. Nomor anggota/KTA QR terbit menurut alur sebelumnya.
+- Antrean verifikasi, tombol muat ulang, pencarian nama/nomor/kontak/email/domisili, peringatan kemiripan kontak/email (tidak memblokir; periksa manual), dan tautan berbagi formulir tersedia pada Keanggotaan.
+- Pendaftaran publik tetap memerlukan konfigurasi Turnstile pada server dan kebijakan privasi; lakukan uji sebelum membagikan tautan. Tidak ada akun login tambahan untuk calon anggota, atau pemberitahuan WhatsApp otomatis.
+- **Untuk instalasi yang sudah berhasil:** tidak ada migrasi database, perubahan RLS, atau Pages Function. Jangan jalankan schema.sql kembali, jangan membuat ulang proyek Supabase. Ekstrak paket ini dan ganti file perubahan saja pada repo yang sama: `src/guide.tsx` (baru), `src/main.tsx`, `src/styles.css`, `package.json`, `package-lock.json`, `README.md`, dan `tests/ui-test.py`. Commit/push, tunggu deployment, login lalu buka Panduan Admin. Pertahankan konfigurasi Cloudflare yang sudah berhasil.
+
+## Riwayat perbaikan deployment 1.0.1 — untuk referensi
 Log 23 Desember 2026 menunjukkan "No build command specified. Skipping build step" dan "Could not resolve @supabase/supabase-js" di functions/api/submit.ts. Ketiadaan wrangler.toml bukan error; konfigurasi Pages melalui dashboard sudah cukup.
 
 **Jika GitHub dan Supabase sudah dibuat, jangan buat ulang.**
-1. Ekstrak isi ZIP rilis 1.0.1 dan commit/push ke repository si-bms yang sama. Pastikan package.json, package-lock.json, src/, functions/, public/ dan scripts/ berada di root; jangan upload ZIP sebagai satu file atau folder tambahan.
+1. Ekstrak isi ZIP rilis terbaru dan commit/push ke repository si-bms yang sama. Pastikan package.json, package-lock.json, src/, functions/, public/ dan scripts/ berada di root; jangan upload ZIP sebagai satu file atau folder tambahan.
 2. Cloudflare Dashboard > Workers & Pages > si-bms > Settings > Build / Build configurations > Edit.
    - Framework preset: React (Vite).
    - Build command: `npm ci && npm run build:production`

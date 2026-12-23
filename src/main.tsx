@@ -38,6 +38,8 @@ import {
   Paperclip,
   Printer,
   ImageIcon,
+  BookOpenCheck,
+  RefreshCw,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -82,6 +84,7 @@ import {
   UploadImage,
   Captcha,
 } from "./extras";
+import { AdminGuide, RegistrationShare } from "./guide";
 const iconMap: Record<Kind, LucideIcon> = {
   member: Users,
   board: Landmark,
@@ -284,6 +287,14 @@ function App() {
               <>
                 <button
                   className={
+                    "side-item " + (current === "guide" ? "active" : "")
+                  }
+                  onClick={() => go("admin/guide")}
+                >
+                  <BookOpenCheck /> Panduan Admin
+                </button>
+                <button
+                  className={
                     "side-item " + (current === "settings" ? "active" : "")
                   }
                   onClick={() => go("admin/settings")}
@@ -331,11 +342,13 @@ function App() {
                       ? "Laporan"
                       : current === "outputs"
                         ? "Dokumen otomatis"
-                        : current === "settings"
-                          ? "Profil website"
-                          : current === "audit"
-                            ? "Riwayat aktivitas"
-                            : modules[current as Kind]?.label || "Dashboard"}
+                        : current === "guide"
+                          ? "Panduan Admin"
+                          : current === "settings"
+                            ? "Profil website"
+                            : current === "audit"
+                              ? "Riwayat aktivitas"
+                              : modules[current as Kind]?.label || "Dashboard"}
                 </strong>
               </div>
               <span className="role">
@@ -357,6 +370,8 @@ function App() {
                   records={records.filter((e) => allowed(e.kind))}
                   role={role}
                 />
+              ) : current === "guide" && role === "admin" ? (
+                <AdminGuide profile={profile} records={records} go={go} />
               ) : current === "settings" && role === "admin" ? (
                 <SettingsView
                   profile={profile}
@@ -371,8 +386,15 @@ function App() {
               ) : kinds.includes(current as Kind) &&
                 allowed(current as Kind) ? (
                 <ModuleView
-                  key={current}
+                  key={page}
                   kind={current as Kind}
+                  initialFilter={
+                    current === "member" && page.split("/")[2] === "pending"
+                      ? "Menunggu verifikasi"
+                      : ""
+                  }
+                  go={go}
+                  onRefresh={async () => reload()}
                   role={role}
                   profile={profile}
                   records={records}
@@ -1097,7 +1119,19 @@ function Dashboard({
     </>
   );
 }
+function normalizeContact(value?: string) {
+  const v = (value || "").trim().toLowerCase();
+  if (/^[+\d().\s-]+$/.test(v)) {
+    let digits = v.replace(/\D/g, "");
+    if (digits.startsWith("62")) digits = "0" + digits.slice(2);
+    if (digits.length >= 7) return digits;
+  }
+  return v;
+}
 function ModuleView({
+  initialFilter,
+  onRefresh,
+  go,
   role,
   profile,
   kind,
@@ -1105,6 +1139,9 @@ function ModuleView({
   onSave,
   onDelete,
 }: {
+  initialFilter: string;
+  onRefresh: () => Promise<void>;
+  go: (path: string) => void;
   role: Role;
   profile: Profile;
   kind: Kind;
@@ -1114,15 +1151,44 @@ function ModuleView({
 }) {
   const m = modules[kind];
   const [q, SQ] = useState(""),
-    [filter, SF] = useState(""),
+    [filter, SF] = useState(initialFilter),
     [editing, SE] = useState<Entry | null>(null),
     [busy, SB] = useState(false),
-    [err, SR] = useState("");
+    [err, SR] = useState(""),
+    [refreshing, setRefreshing] = useState(false);
+  const memberRows = records.filter((e) => e.kind === "member");
+  const potentialDuplicates =
+    kind === "member" && editing
+      ? memberRows.filter(
+          (e) =>
+            e.id !== editing.id &&
+            ((!!normalizeContact(editing.data.contact) &&
+              normalizeContact(e.data.contact) ===
+                normalizeContact(editing.data.contact)) ||
+              (!!editing.data.email?.trim() &&
+                e.data.email?.trim().toLowerCase() ===
+                  editing.data.email.trim().toLowerCase())),
+        )
+      : [];
   const rows = records.filter(
     (e) =>
       e.kind === kind &&
       (!filter || e.status === filter) &&
-      e.title.toLowerCase().includes(q.toLowerCase()),
+      (kind === "member"
+        ? [
+            e.title,
+            e.member_number,
+            e.data.contact,
+            e.data.email,
+            e.data.domicile,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .includes(q.trim().toLowerCase()) ||
+          (!!q.trim() &&
+            normalizeContact(e.data.contact).includes(normalizeContact(q)))
+        : e.title.toLowerCase().includes(q.toLowerCase())),
   );
   const programs = records.filter((r) => r.kind === "program");
   const units = records.filter((r) => r.kind === "unit");
@@ -1161,12 +1227,70 @@ function ModuleView({
         </button>
       </div>
       {err && !editing && <div className="error">{err}</div>}
+      {kind === "member" && (
+        <section className="panel member-queue">
+          <div className="member-queue-top">
+            <div>
+              <h2>Antrean verifikasi</h2>
+              <p>
+                Pengajuan mandiri dan input dibantu berada dalam satu daftar.
+                Muat ulang untuk mengambil pengajuan terbaru.
+              </p>
+            </div>
+            <div className="guide-actions">
+              <button
+                className="btn primary"
+                onClick={() => {
+                  SQ("");
+                  SF("Menunggu verifikasi");
+                }}
+              >
+                <ClipboardList size={17} /> Menunggu verifikasi (
+                {
+                  memberRows.filter((e) => e.status === "Menunggu verifikasi")
+                    .length
+                }
+                )
+              </button>
+              <button
+                className="btn secondary"
+                onClick={() => {
+                  SQ("");
+                  SF("");
+                }}
+              >
+                Semua anggota
+              </button>
+              <button
+                className="btn secondary"
+                disabled={refreshing}
+                onClick={async () => {
+                  setRefreshing(true);
+                  try {
+                    await onRefresh();
+                  } finally {
+                    setRefreshing(false);
+                  }
+                }}
+              >
+                <RefreshCw size={16} /> {refreshing ? "Memuat…" : "Muat ulang"}
+              </button>
+            </div>
+          </div>
+          <RegistrationShare profile={profile} go={go} compact />
+        </section>
+      )}
       <div className="panel">
         <div className="filters">
           <label className="search">
             <Search size={17} />
             <input
-              placeholder="Cari nama atau judul…"
+              placeholder={
+                kind === "member"
+                  ? "Cari nama, nomor anggota, kontak, domisili…"
+                  : "Cari nama atau judul…"
+              }
+              aria-label={kind === "member" ? "Cari anggota" : "Cari data"}
               value={q}
               onChange={(e) => SQ(e.target.value)}
             />
@@ -1365,6 +1489,15 @@ function ModuleView({
                   ))}
                 </select>
               </label>
+              {kind === "member" && potentialDuplicates.length > 0 && (
+                <div className="notice">
+                  <strong>Kemungkinan data ganda.</strong> Kontak atau email
+                  cocok dengan {potentialDuplicates.length} rekaman anggota
+                  lain. Periksa dan konfirmasi identitas sebelum disetujui.
+                  Kontak yang dipakai bersama tidak selalu berarti anggota
+                  ganda.
+                </div>
+              )}
               {kind === "member" && editing.status === "Aktif" && (
                 <div className="notice">
                   Nomor anggota dan token KTA dibuat otomatis saat disimpan.

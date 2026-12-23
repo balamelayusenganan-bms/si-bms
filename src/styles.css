@@ -1231,3 +1231,58 @@ td strong {
  body:has(.print-modal) .print-modal,body:has(.print-modal) .print-sheet{position:static!important;overflow:visible}
  body:has(.print-modal) .print-container{background:white;border-radius:0}
 }
+
+/* Panduan Admin dan antrean keanggotaan (v1.1.0) */
+.admin-guide{max-width:1180px;margin:0 auto;display:grid;gap:24px;min-width:0}
+.guide-hero{background:linear-gradient(115deg,var(--green),color-mix(in srgb,var(--green),#000 24%));color:white;padding:27px 28px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.guide-hero h1{color:white;font-size:clamp(25px,3.2vw,36px);margin:8px 0}
+.guide-hero .kicker{display:flex;align-items:center;gap:7px;color:var(--gold);font-size:11px;letter-spacing:1.3px}
+.guide-hero p{color:#e7efe9;max-width:630px;line-height:1.55;margin:0}
+.guide-hero .btn{white-space:nowrap;flex-shrink:0}
+.guide-start h2,.guide-topics h2,.guide-membership h2{font-size:22px;color:var(--deep);margin:0 0 12px}
+.guide-start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.guide-start-grid button{background:white;border:1px solid var(--line);border-radius:10px;padding:15px;text-align:left;display:flex;align-items:center;gap:11px;cursor:pointer;color:var(--deep);min-width:0}
+.guide-start-grid button:hover{border-color:var(--green);background:#f8fbf8}
+.guide-start-grid button>span:nth-child(2){flex:1;min-width:0}
+.guide-start-grid button>svg{flex:none;color:var(--green)}
+.guide-start-grid strong,.guide-start-grid small{display:block;line-height:1.4}
+.guide-start-grid strong{font-size:14px}.guide-start-grid small{font-size:12px;color:var(--muted);margin-top:3px}
+.guide-icon{display:grid;place-items:center;border-radius:9px;background:#e7eee4;color:var(--green);width:44px;height:44px;flex:none}
+.guide-membership{padding:22px!important;margin:0!important}
+.guide-section-heading p,.guide-topics .heading-row p,.member-queue p{margin:5px 0;color:var(--muted);line-height:1.5}
+.guide-flow{display:grid;grid-template-columns:minmax(0,1.3fr) 26px minmax(0,1fr) 26px minmax(0,1fr);gap:9px;align-items:center;margin:20px 0}
+.guide-flow-in{display:grid;gap:8px}.guide-flow-in>div,.guide-flow-step{border:1px solid #dbe4d8;border-radius:8px;background:#f6f8f4;padding:12px;display:grid;gap:5px;min-width:0;color:var(--deep)}
+.guide-flow-step.active{background:#e6f2e6;border-color:#bfd8bd}.guide-flow-in svg,.guide-flow-step svg{color:var(--green)}.guide-flow strong{font-size:13px}.guide-flow small{color:var(--muted);font-size:12px;line-height:1.4}
+.guide-flow-arrow{display:flex;justify-content:center;color:#77927c}
+.guide-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.guide-actions .btn{white-space:normal}
+.guide-share{border:1px solid var(--line);border-radius:9px;background:#f9faf7;padding:15px;display:grid;gap:10px;margin-top:18px}
+.guide-share.compact{margin-top:13px}
+.guide-share-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.guide-share-top strong{display:flex;align-items:center;gap:7px;color:var(--deep);font-size:14px}
+.guide-share-top p,.guide-copy-status{font-size:12px;line-height:1.5;margin:4px 0 0;color:var(--muted)}
+.guide-status{font-size:11px;font-weight:700;border-radius:20px;padding:5px 9px;white-space:nowrap}
+.guide-status.ready{color:#24613b;background:#e0efe2}.guide-status.closed{color:#805922;background:#f5ebd6}
+.guide-link-input{width:100%;padding:10px 11px;border:1px solid #d9e2d8;border-radius:7px;background:white;color:var(--deep);font-size:13px;min-width:0}
+.guide-topics .heading-row{margin-bottom:13px}
+.guide-search{max-width:600px;background:white}
+.guide-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 6px}
+.guide-tabs button{background:white;border:1px solid var(--line);border-radius:20px;padding:9px 13px;color:var(--deep);font-weight:650;font-size:13px;cursor:pointer}
+.guide-tabs button.selected{background:var(--green);color:white;border-color:var(--green)}
+.guide-count{color:var(--muted);font-size:12px;margin:10px 0}
+.guide-topic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:start}
+.guide-topic{display:flex;flex-direction:column;gap:11px;min-width:0;padding:20px!important;margin:0!important}
+.guide-topic-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}
+.guide-topic-meta>span:first-child{font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--green)}
+.guide-menu-label{padding:4px 7px;background:#eef1ec;border-radius:4px}
+.guide-topic h3{font-size:18px;line-height:1.35;color:var(--deep);margin:0}
+.guide-topic p{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
+.guide-topic ol{padding-left:19px;margin:0;display:flex;flex-direction:column;gap:7px}
+.guide-topic li{color:var(--text);font-size:13px;line-height:1.55;padding-left:3px}
+.guide-topic li::marker{font-weight:700;color:var(--green)}
+.guide-result{display:flex;gap:9px;align-items:flex-start;background:#edf5ea;border-radius:8px;padding:11px;font-size:13px;color:#245d38;margin-top:2px}
+.guide-result svg,.guide-caution svg{flex:none;margin-top:2px}.guide-result p{color:#31533a!important;margin-top:3px}
+.guide-caution{display:flex;align-items:flex-start;gap:8px;color:#725021;background:#fcf6e8;border:1px solid #eddcbb;border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+.guide-topic-button{align-self:flex-start;margin-top:3px}
+.member-queue{margin-bottom:16px!important}.member-queue-top{display:flex;flex-direction:column;gap:11px}.member-queue h2{font-size:19px;color:var(--deep);margin:0}
+@media(max-width:1100px){.guide-start-grid{grid-template-columns:1fr}.guide-start-grid button{padding:11px 14px}.guide-hero{flex-wrap:wrap}.guide-topic-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.admin-guide{gap:18px}.guide-hero{padding:19px}.guide-hero h1{font-size:25px}.guide-hero p{font-size:13px}.guide-membership{padding:15px!important}.guide-flow{grid-template-columns:1fr;gap:8px}.guide-flow-in{grid-template-columns:repeat(2,minmax(0,1fr))}.guide-flow-arrow{transform:rotate(90deg);height:20px}.guide-share-top{flex-wrap:wrap}.guide-topic{padding:15px!important}.guide-tabs{gap:6px}.guide-tabs button{font-size:12px;padding:7px 9px}}
