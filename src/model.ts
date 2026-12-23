@@ -432,6 +432,9 @@ export const publicFields = (e: Entry): Entry => ({
 export function normalizeMarwahProfile(p: Profile): Profile {
   return {
     ...p,
+    privacy: typeof p.privacy === "string" ? p.privacy : "",
+    registrationOpen: p.registrationOpen === "Ya" ? "Ya" : "Tidak",
+    aspirationOpen: p.aspirationOpen === "Ya" ? "Ya" : "Tidak",
     primary:
       typeof p.primary !== "string" ||
       !/^#[a-f0-9]{6}$/i.test(p.primary) ||

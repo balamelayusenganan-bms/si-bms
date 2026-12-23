@@ -87,7 +87,7 @@ const topics: Topic[] = [
       "Calon anggota mengisi sendiri, admin memverifikasi satu daftar terpusat.",
     steps: [
       "Selesaikan kebijakan privasi pengajuan dan pengaturan Cloudflare Turnstile terlebih dahulu. Panduan pengaturan server ada pada topik Keamanan formulir publik.",
-      "Buka Profil website; isi kebijakan privasi, ubah Buka formulir pendaftaran menjadi Ya dan simpan.",
+      "Buka Profil website; isi kebijakan privasi, ubah Buka formulir pendaftaran atau Buka formulir pengaduan & layanan menjadi Ya sesuai kebutuhan, lalu klik Simpan profil. Periksa popup hasil penyimpanan.",
       "Uji formulir publik dengan data simulasi. Pastikan pengajuan muncul sebagai Menunggu verifikasi.",
       "Bagikan URL formulir melalui WhatsApp, QR tautan atau kanal resmi BMS setelah uji berhasil.",
     ],

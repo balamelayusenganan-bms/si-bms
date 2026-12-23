@@ -1,7 +1,26 @@
 # SI-BMS | Sistem Informasi Terintegrasi Bala Melayu Senganan
-**Rilis 1.3.1 — Marwah BMS Hitam dan Kuning Emas (23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
+**Rilis 1.3.2 — Perbaikan Simpan profil dan status formulir publik (23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
 
-## Pembaruan 1.3.1 — Identitas visual Marwah BMS
+## Pembaruan 1.3.2 — Simpan profil dan pembukaan formulir
+- Jika salah satu formulir disetel Ya, kebijakan privasi yang telah disetujui organisasi wajib diisi. Petunjuk muncul di dekat pilihan, dan popup kegagalan mengarahkan fokus ke kolom kebijakan. Pilihan yang belum disimpan tetap tersedia untuk diperbaiki.
+- Popup sukses hanya tampil setelah database mengembalikan baris profil yang diperbarui; RLS/akses, jaringan dan kegagalan lain menghasilkan popup kesalahan yang dapat ditindaklanjuti. Data profil yang terkonfirmasi langsung ditampilkan tanpa bergantung pada pemuatan ulang modul lain.
+- Panel Formulir publik menampilkan status tersimpan pendaftaran, pengaduan, kebijakan privasi, dan keberadaan site key. Pengaturan keamanan server tetap perlu uji kirim. Dua status pembukaan ditampilkan terpisah. Jika site key Turnstile belum tersedia, popup mengingatkan bahwa pengaturan tersimpan tetapi pengiriman belum siap; site key saja tidak membuktikan kesiapan secret/server. Lakukan uji pengiriman sebelum membuka layanan kepada masyarakat.
+- Tidak ada perubahan schema, migrasi, RLS atau konfigurasi backend. Jika versi 1.3.0 sudah terpasang, cukup commit/push file paket terbaru ke repo yang sama. Setelah deploy, login Admin utama, lengkapi kebijakan privasi, pilih Ya, simpan, lalu refresh dan cek status kedua formulir.
+- Uji lokal produksi simulasi (bukan database langsung): build seperti petunjuk pengujian PWA, kemudian jalankan `BMS_CHROME=/path/to/chromium python tests/profile-save-test.py`.
+ 
+### Hasil pengujian lokal rilis 1.3.2
+| Pengujian | Hasil |
+|---|---|
+| Build TypeScript/Vite demo dan produksi simulasi | Lulus |
+| Profil, popup, validasi privasi, kegagalan akses/server, pemeriksaan status setelah refresh, pengaturan terpisah | Lulus |
+| 12 modul pengelolaan: keanggotaan, kepengurusan, program, kegiatan, publikasi, layanan, surat, rapat, keuangan, inventaris, unit, arsip | Lulus (alur utama) |
+| Portal publik: beranda, profil, budaya, berita, kegiatan, galeri, kontak, kebijakan privasi, panduan, daftar anggota, 5 jenis layanan, pelacakan, verifikasi KTA | Lulus (demo dengan data fiktif) |
+| Dokumen otomatis, ekspor CSV, lampiran, audit, pembatasan peran, SQL schema/migrasi dan endpoint pengajuan | Lulus (simulasi lokal) |
+| PWA, tampilan desktop/mobile, tema hitam emas dan cache statis offline | Lulus |
+ 
+Jalankan `tests/ui-test.py`, `tests/modules-test.py`, dan `tests/theme-test.py` setelah build demo serta `node scripts/preview.mjs`; jalankan `tests/profile-save-test.py` dan `tests/pwa-test.py` setelah build produksi mock; jalankan `npm run test:schema` serta `npm run test:submit`. Pengujian ini tidak memakai database atau secret produksi. Uji akhir pada deployment aktual tetap diperlukan untuk memverifikasi konfigurasi Turnstile, jaringan, Supabase Auth/Storage, RLS dan penerimaan data publik lintas perangkat. Jangan memasukkan data pribadi nyata untuk uji awal.
+ 
+## Riwayat pembaruan 1.3.1 — Identitas visual Marwah BMS
 - Tema utama **Hitam #111111**, aksen **Kuning Emas #D4AF37**, hitam gelap #080808, latar gading #FAF9F5. Header publik/pengelola, sidebar, tombol utama, hero, footer, KTA dan ornamen disesuaikan; teks tetap kontras. Warna hijau status sukses dan merah kesalahan tetap sebagai indikator fungsi, bukan identitas utama.
 - Pengaturan profil lama yang masih memakai warna bawaan #164B3C dan #D5B46E otomatis ditampilkan sebagai hitam/emas pada pembacaan profil. Nilai pilihan khusus selain warna bawaan dipertahankan agar pengaturan lain tidak diubah diam-diam. Pada Profil website, tombol **Gunakan warna BMS** mengisi preset; klik Simpan profil untuk menyimpannya ke database.
 - Ikon monogram PWA, manifest, tema browser, serta halaman offline diubah menjadi hitam dan emas. Ikon PWA yang sudah dipasang mungkin memerlukan waktu untuk diperbarui oleh browser; tutup/buka kembali atau pasang ulang bila masih memakai ikon lama.

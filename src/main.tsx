@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
@@ -40,10 +40,12 @@ import {
   ImageIcon,
   BookOpenCheck,
   RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
   demo,
+  captchaSiteKey,
   getPublic,
   getRecords,
   getProfile,
@@ -399,10 +401,11 @@ function App() {
               ) : current === "settings" && role === "admin" ? (
                 <SettingsView
                   profile={profile}
+                  onGuide={() => go("admin/guide")}
                   onSave={async (p) => {
-                    await saveProfile(p);
-                    await reload();
-                    notify("Profil berhasil diperbarui");
+                    const saved = await saveProfile(p);
+                    SP(saved);
+                    return saved;
                   }}
                 />
               ) : current === "audit" && role === "admin" ? (
@@ -900,12 +903,12 @@ function PublicForm({
     [captchaId, C] = useState(0);
   if (
     (member ? profile.registrationOpen : profile.aspirationOpen) !== "Ya" ||
-    (!demo && !profile.privacy.trim())
+    (!demo && (!profile.privacy.trim() || !captchaSiteKey))
   )
     return (
       <PublicPage
         title={member ? "Pendaftaran anggota" : "Layanan masyarakat"}
-        subtitle="Formulir sedang ditutup"
+        subtitle="Formulir online belum tersedia"
       >
         <div className="empty">
           <p>Hubungi pengurus untuk informasi lebih lanjut.</p>
@@ -2038,30 +2041,86 @@ function Report({ records, role }: { records: Entry[]; role: Role }) {
 function SettingsView({
   profile,
   onSave,
+  onGuide,
 }: {
   profile: Profile;
-  onSave: (p: Profile) => Promise<void>;
+  onSave: (p: Profile) => Promise<Profile>;
+  onGuide: () => void;
 }) {
   const [p, SP] = useState(profile),
     [busy, SB] = useState(false),
-    [err, SE] = useState("");
+    [err, SE] = useState(""),
+    [feedback, SF] = useState<{
+      success: boolean;
+      message: string;
+      privacy?: boolean;
+    } | null>(null);
+  const popup = useRef<HTMLDialogElement>(null);
+  const privacyField = useRef<HTMLTextAreaElement>(null);
+  const submit = useRef<HTMLButtonElement>(null);
+  const opensForm = p.registrationOpen === "Ya" || p.aspirationOpen === "Ya";
+  const needsPrivacy = opensForm && !p.privacy.trim();
+
+  useEffect(() => {
+    if (feedback && popup.current && !popup.current.open)
+      popup.current.showModal();
+  }, [feedback]);
+
+  const closeFeedback = () => {
+    const focusPrivacy = feedback?.privacy;
+    popup.current?.close();
+    SF(null);
+    requestAnimationFrame(() => {
+      if (focusPrivacy) {
+        privacyField.current?.focus();
+        privacyField.current?.scrollIntoView({
+          block: "center",
+          behavior: "smooth",
+        });
+      } else submit.current?.focus({ preventScroll: true });
+    });
+  };
+
   return (
     <form
       className="panel form-panel settings"
       onSubmit={async (e) => {
         e.preventDefault();
-        SB(true);
+        if (busy) return;
         SE("");
+        if (needsPrivacy) {
+          const message =
+            "Isi Kebijakan privasi dan pengelolaan data terlebih dahulu. Pilihan Ya belum disimpan. Setelah kebijakan diisi, klik Simpan profil kembali.";
+          SE(message);
+          SF({ success: false, message, privacy: true });
+          return;
+        }
+        SB(true);
         try {
-          if (
-            !demo &&
-            (p.registrationOpen === "Ya" || p.aspirationOpen === "Ya") &&
-            !p.privacy.trim()
-          )
-            throw Error("Isi kebijakan privasi sebelum membuka formulir.");
-          await onSave(p);
+          const saved = await onSave(p);
+          SP(saved);
+          const message =
+            "Pendaftaran anggota: " +
+            (saved.registrationOpen === "Ya" ? "Dibuka" : "Ditutup") +
+            ". Pengaduan & layanan masyarakat: " +
+            (saved.aspirationOpen === "Ya" ? "Dibuka" : "Ditutup") +
+            "." +
+            (!demo &&
+            !captchaSiteKey &&
+            (saved.registrationOpen === "Ya" || saved.aspirationOpen === "Ya")
+              ? " Site key Turnstile belum tersedia, sehingga pengiriman formulir belum dapat dilakukan. Lengkapi konfigurasi keamanan formulir sebelum membagikan tautan."
+              : !demo &&
+                  (saved.registrationOpen === "Ya" ||
+                    saved.aspirationOpen === "Ya")
+                ? " Uji pengiriman formulir di portal publik sebelum membagikan tautan."
+                : "");
+          SF({ success: true, message });
         } catch (e) {
-          SE((e as Error).message);
+          const message =
+            (e instanceof Error ? e.message : "Terjadi kesalahan.") +
+            " Perubahan tetap ada di formulir ini. Coba simpan kembali setelah masalah diatasi.";
+          SE(message);
+          SF({ success: false, message });
         } finally {
           SB(false);
         }
@@ -2069,90 +2128,221 @@ function SettingsView({
     >
       <h1>Profil website</h1>
       <p>
-        Isikan identitas resmi. Perubahan langsung tampil pada portal publik.
+        Isikan identitas resmi. Perubahan langsung tampil pada portal publik
+        setelah berhasil disimpan.
       </p>
-      {err && <div className="error">{err}</div>}
-      <div className="marwah-setting">
-        <span className="marwah-swatches">
-          <i style={{ background: "#111111" }} />
-          <i style={{ background: "#d4af37" }} />
-        </span>
-        <div>
-          <strong>Marwah BMS — Hitam & Kuning Emas</strong>
-          <small>Hitam #111111 · Kuning Emas #D4AF37</small>
+      <fieldset disabled={busy} className="settings-fields">
+        <div className="marwah-setting">
+          <span className="marwah-swatches">
+            <i style={{ background: "#111111" }} />
+            <i style={{ background: "#d4af37" }} />
+          </span>
+          <div>
+            <strong>Marwah BMS — Hitam & Kuning Emas</strong>
+            <small>Hitam #111111 · Kuning Emas #D4AF37</small>
+          </div>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() => SP({ ...p, primary: "#111111", gold: "#d4af37" })}
+          >
+            Gunakan warna BMS
+          </button>
         </div>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={() => SP({ ...p, primary: "#111111", gold: "#d4af37" })}
-        >
-          Gunakan warna BMS
-        </button>
-      </div>
-      {(
-        Object.entries({
-          tagline: "Slogan",
-          about: "Profil / sejarah organisasi",
-          vision: "Visi",
-          mission: "Misi",
-          address: "Alamat sekretariat",
-          contact: "Kontak resmi",
-          logo: "URL logo resmi",
-          legal: "Legalitas / informasi dasar organisasi",
-          adart: "Ringkasan AD/ART yang boleh dipublikasikan",
-          privacy: "Kebijakan privasi dan pengelolaan data",
-          signatory: "Nama pejabat penandatangan draf (internal)",
-          position: "Jabatan penandatangan (internal)",
-          place: "Tempat penerbitan dokumen (internal)",
-          primary: "Warna utama",
-          gold: "Warna aksen",
-          registrationOpen: "Buka formulir pendaftaran",
-          aspirationOpen: "Buka formulir aspirasi",
-        }) as [keyof Profile, string][]
-      ).map(([key, label]) => (
-        <label key={key}>
-          {label}
-          {[
-            "about",
-            "vision",
-            "mission",
-            "address",
-            "legal",
-            "adart",
-            "privacy",
-          ].includes(key) ? (
-            <textarea
-              value={p[key]}
-              rows={4}
-              onChange={(e) => SP({ ...p, [key]: e.target.value })}
-            />
-          ) : ["registrationOpen", "aspirationOpen"].includes(key) ? (
-            <select
-              aria-label={label}
-              value={p[key]}
-              onChange={(e) => SP({ ...p, [key]: e.target.value })}
-            >
-              <option>Tidak</option>
-              <option>Ya</option>
-            </select>
-          ) : (
-            <input
-              type={["primary", "gold"].includes(key) ? "color" : "text"}
-              value={p[key]}
-              onChange={(e) => SP({ ...p, [key]: e.target.value })}
-            />
-          )}
-          {key === "logo" && (
-            <UploadImage
-              folder="logo"
-              onChange={(url) => SP((old) => ({ ...old, logo: url }))}
-            />
-          )}
-        </label>
-      ))}
-      <button className="btn primary" disabled={busy}>
+        {(
+          Object.entries({
+            tagline: "Slogan",
+            about: "Profil / sejarah organisasi",
+            vision: "Visi",
+            mission: "Misi",
+            address: "Alamat sekretariat",
+            contact: "Kontak resmi",
+            logo: "URL logo resmi",
+            legal: "Legalitas / informasi dasar organisasi",
+            adart: "Ringkasan AD/ART yang boleh dipublikasikan",
+            privacy: "Kebijakan privasi dan pengelolaan data",
+            signatory: "Nama pejabat penandatangan draf (internal)",
+            position: "Jabatan penandatangan (internal)",
+            place: "Tempat penerbitan dokumen (internal)",
+            primary: "Warna utama",
+            gold: "Warna aksen",
+          }) as [keyof Profile, string][]
+        ).map(([key, label]) => (
+          <label key={key}>
+            {label}
+            {[
+              "about",
+              "vision",
+              "mission",
+              "address",
+              "legal",
+              "adart",
+              "privacy",
+            ].includes(key) ? (
+              <textarea
+                ref={key === "privacy" ? privacyField : undefined}
+                aria-label={label}
+                aria-invalid={
+                  key === "privacy" && needsPrivacy ? true : undefined
+                }
+                aria-describedby={
+                  key === "privacy" ? "privacy-help" : undefined
+                }
+                value={p[key]}
+                rows={4}
+                onChange={(e) => SP({ ...p, [key]: e.target.value })}
+              />
+            ) : (
+              <input
+                type={["primary", "gold"].includes(key) ? "color" : "text"}
+                value={p[key]}
+                onChange={(e) => SP({ ...p, [key]: e.target.value })}
+              />
+            )}
+            {key === "privacy" && (
+              <small id="privacy-help" className="muted">
+                Wajib diisi sebelum membuka salah satu formulir. Jelaskan data
+                yang dikumpulkan, tujuan penggunaan, siapa yang boleh mengakses,
+                penyimpanan, serta kontak pengurus untuk pertanyaan atau
+                permintaan terkait data. Gunakan kebijakan yang telah disetujui
+                organisasi.
+              </small>
+            )}
+            {key === "logo" && (
+              <UploadImage
+                folder="logo"
+                onChange={(url) => SP((old) => ({ ...old, logo: url }))}
+              />
+            )}
+          </label>
+        ))}
+        <section className="settings-form-access">
+          <h2>Formulir publik</h2>
+          <p className="muted">
+            Atur pembukaan pendaftaran dan pengaduan secara terpisah.
+          </p>
+          <dl
+            className="settings-readiness"
+            aria-label="Status pengaturan tersimpan"
+          >
+            <div>
+              <dt>Pendaftaran tersimpan</dt>
+              <dd>{profile.registrationOpen === "Ya" ? "Ya" : "Tidak"}</dd>
+            </div>
+            <div>
+              <dt>Pengaduan & layanan tersimpan</dt>
+              <dd>{profile.aspirationOpen === "Ya" ? "Ya" : "Tidak"}</dd>
+            </div>
+            <div>
+              <dt>Kebijakan privasi tersimpan</dt>
+              <dd>{profile.privacy.trim() ? "Sudah diisi" : "Belum diisi"}</dd>
+            </div>
+            <div>
+              <dt>Site key Turnstile</dt>
+              <dd>
+                {demo
+                  ? "Mode pratinjau"
+                  : captchaSiteKey
+                    ? "Terdeteksi"
+                    : "Belum tersedia"}
+              </dd>
+            </div>
+          </dl>
+          <button type="button" className="text-btn" onClick={onGuide}>
+            <BookOpenCheck size={16} /> Panduan pengaktifan formulir
+          </button>
+          {(
+            [
+              ["registrationOpen", "Buka formulir pendaftaran"],
+              ["aspirationOpen", "Buka formulir pengaduan & layanan"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <select
+                aria-label={label}
+                value={p[key]}
+                onChange={(e) => SP({ ...p, [key]: e.target.value })}
+              >
+                <option>Tidak</option>
+                <option>Ya</option>
+              </select>
+            </label>
+          ))}
+          {needsPrivacy ? (
+            <div className="notice">
+              Kebijakan privasi belum diisi. Pilihan Ya belum dapat disimpan.{" "}
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => privacyField.current?.focus()}
+              >
+                Isi kebijakan privasi
+              </button>
+            </div>
+          ) : opensForm && !demo && !captchaSiteKey ? (
+            <div className="notice">
+              Site key Turnstile belum tersedia. Pengaturan dapat disimpan,
+              tetapi pengiriman formulir memerlukan konfigurasi keamanan.
+            </div>
+          ) : opensForm ? (
+            <div className="notice">
+              Kebijakan privasi tersedia. Simpan profil, lalu uji formulir di
+              portal publik.
+            </div>
+          ) : null}
+        </section>
+      </fieldset>
+      {err && (
+        <div className="error" role="alert">
+          {err}
+        </div>
+      )}
+      <button
+        ref={submit}
+        type="submit"
+        className="btn primary"
+        disabled={busy}
+      >
         {busy ? "Menyimpan…" : "Simpan profil"}
       </button>
+      {feedback && (
+        <dialog
+          ref={popup}
+          className="profile-feedback"
+          aria-labelledby="profile-feedback-title"
+          onCancel={(e) => {
+            e.preventDefault();
+            closeFeedback();
+          }}
+        >
+          <div
+            className={
+              feedback.success ? "feedback-icon ok" : "feedback-icon failed"
+            }
+          >
+            {feedback.success ? (
+              <CheckCircle2 size={28} />
+            ) : (
+              <AlertCircle size={28} />
+            )}
+          </div>
+          <h2 id="profile-feedback-title">
+            {feedback.success
+              ? "Profil berhasil diperbarui"
+              : "Profil belum tersimpan"}
+          </h2>
+          <p>{feedback.message}</p>
+          <button
+            type="button"
+            className="btn primary"
+            autoFocus
+            onClick={closeFeedback}
+          >
+            {feedback.privacy ? "Isi kebijakan privasi" : "OK"}
+          </button>
+        </dialog>
+      )}
     </form>
   );
 }

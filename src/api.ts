@@ -185,16 +185,30 @@ export async function getPrivateProfile(): Promise<Profile> {
   check(error);
   return normalizeMarwahProfile({ ...initialProfile, ...data?.data });
 }
-export async function saveProfile(profile: Profile) {
+export async function saveProfile(profile: Profile): Promise<Profile> {
+  if (
+    (profile.registrationOpen === "Ya" || profile.aspirationOpen === "Ya") &&
+    !profile.privacy.trim()
+  )
+    throw Error("Isi kebijakan privasi sebelum membuka formulir.");
   if (!supabase) {
     writeLocal("profile", profile);
-    return;
+    return normalizeMarwahProfile(profile);
   }
-  const { error } = await supabase
+  // Request the saved row: an UPDATE blocked by RLS can otherwise return
+  // without an error while changing zero rows.
+  const { data, error } = await supabase
     .from("organization")
     .update({ data: profile })
-    .eq("id", 1);
+    .eq("id", 1)
+    .select("data")
+    .maybeSingle();
   check(error);
+  if (!data?.data)
+    throw Error(
+      "Profil tidak tersimpan. Periksa akses Admin utama atau masuk kembali, lalu coba lagi.",
+    );
+  return normalizeMarwahProfile({ ...initialProfile, ...data.data });
 }
 export async function submitPublic(
   kind: "member" | "aspiration",

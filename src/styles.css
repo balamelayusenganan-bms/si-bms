@@ -1350,3 +1350,26 @@ td strong {
 .marwah-swatches{display:flex;align-items:center;gap:4px}.marwah-swatches i{display:block;width:32px;height:32px;border-radius:5px;border:1px solid #0002}
 @media(max-width:900px){.public-header nav.open{background:var(--green);border-bottom:1px solid var(--gold)}.public-header nav button{white-space:normal;color:#eeeae0}.public-header nav button.selected{color:var(--gold)}}
 @media print{.desk-header,.admin-footer{display:none!important}.kta{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* 1.3.2 — inline form readiness and accessible save result popup */
+.settings-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 15px; }
+.settings-form-access { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: #faf9f5; min-width: 0; }
+.settings-form-access h2 { font-size: 18px; }
+.settings-form-access .notice .text-btn { display: inline; font-weight: 700; text-decoration: underline; }
+.settings textarea[aria-invalid="true"] { border-color: #b53838; }
+.profile-feedback { width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 24px; border: 1px solid #e6dbbc; border-radius: 14px; box-shadow: 0 12px 42px #0005; color: var(--deep); background: #fff; margin: auto; }
+.profile-feedback::backdrop { background: #080808a0; }
+.profile-feedback[open] { display: flex; flex-direction: column; align-items: flex-start; gap: 13px; }
+.profile-feedback .feedback-icon { display: inline-flex; padding: 10px; border-radius: 50%; }
+.profile-feedback .feedback-icon.ok { background: #e5f4e9; color: #1f6a40; }
+.profile-feedback .feedback-icon.failed { background: #fce7e6; color: #a02126; }
+.profile-feedback h2 { font-size: 21px; margin: 0; }
+.profile-feedback p { font-size: 14px; line-height: 1.6; margin: 0; overflow-wrap: anywhere; }
+.profile-feedback > .btn { align-self: flex-end; }
+
+.settings-readiness { display:grid; margin:0; padding:0 12px; border:1px solid var(--line); border-radius:7px; background:white; font-size:13px; }
+.settings-readiness > div { display:flex; justify-content:space-between; gap:12px; padding:10px 0; align-items:center; }
+.settings-readiness > div + div { border-top:1px solid var(--line); }
+.settings-readiness dt { color:var(--muted); }
+.settings-readiness dd { margin:0; font-weight:700; text-align:right; }
+.settings-form-access > .text-btn { justify-self:start; }

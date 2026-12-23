@@ -29,6 +29,7 @@ with sync_playwright() as p:
  page.reload();page.get_by_label("Warna utama",exact=True).wait_for()
  assert page.get_by_label("Warna utama",exact=True).input_value()=="#333333"
  page.get_by_role("button",name="Gunakan warna BMS",exact=True).click()
+ page.get_by_label("Kebijakan privasi dan pengelolaan data",exact=True).fill("Kebijakan simulasi, tidak berlaku untuk data nyata.")
  page.get_by_role("button",name="Simpan profil",exact=True).click()
  page.get_by_text("Profil berhasil diperbarui",exact=True).wait_for()
  saved=page.evaluate("JSON.parse(localStorage.getItem('bms_v1_profile'))")
