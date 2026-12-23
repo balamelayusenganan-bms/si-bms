@@ -9,7 +9,7 @@ create table public.organization (
  id smallint primary key check(id=1),
  data jsonb not null default '{}'::jsonb check(jsonb_typeof(data)='object' and octet_length(data::text)<120000)
 );
-insert into public.organization values(1,'{"tagline":"Merawat identitas, memperkuat kebersamaan.","about":"","vision":"","mission":"","address":"","contact":"","logo":"","legal":"","adart":"","privacy":"","signatory":"","position":"","place":"","registrationOpen":"Tidak","aspirationOpen":"Tidak","primary":"#164b3c","gold":"#d5b46e"}');
+insert into public.organization values(1,'{"tagline":"Merawat identitas, memperkuat kebersamaan.","about":"","vision":"","mission":"","address":"","contact":"","logo":"","legal":"","adart":"","privacy":"","signatory":"","position":"","place":"","registrationOpen":"Tidak","aspirationOpen":"Tidak","primary":"#111111","gold":"#d4af37"}');
 create sequence public.member_seq; create sequence public.document_seq;
 create table public.records (
  id uuid primary key default gen_random_uuid(),

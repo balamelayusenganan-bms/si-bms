@@ -248,7 +248,14 @@ export const modules: Record<Kind, Module> = {
     roles: editorial,
     fields: [
       f("number", "Nomor dokumen"),
-      f("type","Jenis arsip","select",false,["AD/ART","SK","Surat","Bukti kegiatan","Laporan","Lainnya"]),
+      f("type", "Jenis arsip", "select", false, [
+        "AD/ART",
+        "SK",
+        "Surat",
+        "Bukti kegiatan",
+        "Laporan",
+        "Lainnya",
+      ]),
       date,
       relate,
       f("url", "Tautan dokumen"),
@@ -292,8 +299,8 @@ export const initialProfile: Profile = {
   place: "",
   registrationOpen: "Tidak",
   aspirationOpen: "Tidak",
-  primary: "#164b3c",
-  gold: "#d5b46e",
+  primary: "#111111",
+  gold: "#d4af37",
 };
 export const rupiah = (n: number) =>
   new Intl.NumberFormat("id-ID", {
@@ -301,7 +308,13 @@ export const rupiah = (n: number) =>
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(n);
-export function readableDate(v?:string){if(!v)return "—";const d=new Date(v.length===10?v+"T00:00:00":v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("id-ID",{dateStyle:"medium"}).format(d);}
+export function readableDate(v?: string) {
+  if (!v) return "—";
+  const d = new Date(v.length === 10 ? v + "T00:00:00" : v);
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(d);
+}
 export function isPublic(e: Entry) {
   return (
     (e.kind === "article" && e.status === "Dipublikasikan") ||
@@ -414,3 +427,22 @@ export const publicFields = (e: Entry): Entry => ({
     ),
   ),
 });
+
+// New marwah colors: legacy default values are upgraded at read time, without a database write.
+export function normalizeMarwahProfile(p: Profile): Profile {
+  return {
+    ...p,
+    primary:
+      typeof p.primary !== "string" ||
+      !/^#[a-f0-9]{6}$/i.test(p.primary) ||
+      p.primary.toLowerCase() === "#164b3c"
+        ? "#111111"
+        : p.primary,
+    gold:
+      typeof p.gold !== "string" ||
+      !/^#[a-f0-9]{6}$/i.test(p.gold) ||
+      p.gold.toLowerCase() === "#d5b46e"
+        ? "#d4af37"
+        : p.gold,
+  };
+}

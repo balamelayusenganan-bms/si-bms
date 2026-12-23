@@ -17,6 +17,7 @@ import type {
 } from "./model";
 import {
   initialProfile,
+  normalizeMarwahProfile,
   modules,
   isPublic,
   publicFields,
@@ -164,15 +165,15 @@ export async function deleteRecord(e: Entry) {
 }
 export async function getProfile(): Promise<Profile> {
   if (!supabase)
-    return {
+    return normalizeMarwahProfile({
       ...initialProfile,
       registrationOpen: "Ya",
       aspirationOpen: "Ya",
       ...readLocal("profile", {}),
-    };
+    });
   const { data, error } = await supabase.rpc("public_profile");
   check(error);
-  return { ...initialProfile, ...data };
+  return normalizeMarwahProfile({ ...initialProfile, ...data });
 }
 export async function getPrivateProfile(): Promise<Profile> {
   if (!supabase) return getProfile();
@@ -182,7 +183,7 @@ export async function getPrivateProfile(): Promise<Profile> {
     .eq("id", 1)
     .single();
   check(error);
-  return { ...initialProfile, ...data?.data };
+  return normalizeMarwahProfile({ ...initialProfile, ...data?.data });
 }
 export async function saveProfile(profile: Profile) {
   if (!supabase) {

@@ -181,11 +181,11 @@ function App() {
   useEffect(() => {
     document.documentElement.style.setProperty(
       "--green",
-      /^#[a-f0-9]{6}$/i.test(profile.primary) ? profile.primary : "#164b3c",
+      /^#[a-f0-9]{6}$/i.test(profile.primary) ? profile.primary : "#111111",
     );
     document.documentElement.style.setProperty(
       "--gold",
-      /^#[a-f0-9]{6}$/i.test(profile.gold) ? profile.gold : "#d5b46e",
+      /^#[a-f0-9]{6}$/i.test(profile.gold) ? profile.gold : "#d4af37",
     );
   }, [profile.primary, profile.gold]);
   useEffect(() => {
@@ -2072,6 +2072,23 @@ function SettingsView({
         Isikan identitas resmi. Perubahan langsung tampil pada portal publik.
       </p>
       {err && <div className="error">{err}</div>}
+      <div className="marwah-setting">
+        <span className="marwah-swatches">
+          <i style={{ background: "#111111" }} />
+          <i style={{ background: "#d4af37" }} />
+        </span>
+        <div>
+          <strong>Marwah BMS — Hitam & Kuning Emas</strong>
+          <small>Hitam #111111 · Kuning Emas #D4AF37</small>
+        </div>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={() => SP({ ...p, primary: "#111111", gold: "#d4af37" })}
+        >
+          Gunakan warna BMS
+        </button>
+      </div>
       {(
         Object.entries({
           tagline: "Slogan",

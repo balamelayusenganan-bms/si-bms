@@ -1,7 +1,13 @@
 # SI-BMS | Sistem Informasi Terintegrasi Bala Melayu Senganan
-**Rilis 1.3.0 — Monitoring dan tindak lanjut layanan masyarakat (23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
+**Rilis 1.3.1 — Marwah BMS Hitam dan Kuning Emas (23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
 
-## Pembaruan 1.3.0 — WAJIB migrasi tambahan sebelum push
+## Pembaruan 1.3.1 — Identitas visual Marwah BMS
+- Tema utama **Hitam #111111**, aksen **Kuning Emas #D4AF37**, hitam gelap #080808, latar gading #FAF9F5. Header publik/pengelola, sidebar, tombol utama, hero, footer, KTA dan ornamen disesuaikan; teks tetap kontras. Warna hijau status sukses dan merah kesalahan tetap sebagai indikator fungsi, bukan identitas utama.
+- Pengaturan profil lama yang masih memakai warna bawaan #164B3C dan #D5B46E otomatis ditampilkan sebagai hitam/emas pada pembacaan profil. Nilai pilihan khusus selain warna bawaan dipertahankan agar pengaturan lain tidak diubah diam-diam. Pada Profil website, tombol **Gunakan warna BMS** mengisi preset; klik Simpan profil untuk menyimpannya ke database.
+- Ikon monogram PWA, manifest, tema browser, serta halaman offline diubah menjadi hitam dan emas. Ikon PWA yang sudah dipasang mungkin memerlukan waktu untuk diperbarui oleh browser; tutup/buka kembali atau pasang ulang bila masih memakai ikon lama.
+- **Bila rilis 1.3.0 sudah diterapkan, tidak ada migrasi SQL baru.** Ekstrak paket ke repo yang sama, commit/push, tunggu Cloudflare. Jangan jalankan schema atau migrasi ulang. Jika belum pernah menjalankan migrasi 1.3.0, ikuti langkah versi 1.3.0 di bawah. Semua fungsi dan struktur layanan dipertahankan.
+
+## Riwayat pembaruan 1.3.0 — WAJIB migrasi tambahan sebelum push
 **Untuk pengguna SI-BMS yang telah berhasil online:** backup database (dan lakukan pengujian migrasi pada salinan/staging jika memungkinkan), lalu di Supabase > SQL Editor > New query, tempel seluruh isi `supabase/migration_1_3_0.sql` dan Run. Jangan jalankan ulang `supabase/schema.sql`. Migrasi bersifat transaksional, dapat dijalankan ulang dengan aman, hanya menambahkan register/riwayat layanan serta RPC dan trigger baru. Pengajuan lama diberi nomor dan status saat migrasi, bukan riwayat fiktif; data inti tetap. Setelah transaksi berhasil, ekstrak paket ke repo yang sama dan commit/push. Konfigurasi Supabase/Cloudflare tetap, tanpa secret tambahan. Untuk instalasi baru, jalankan schema.sql lalu migration_1_3_0.sql secara berurutan sebelum membuka formulir.
 - Nomor pengajuan server `BMS-LAY-YYYY-000001` unik dan kode akses UUID acak. Pengajuan lama/input dibantu mendapatkan nomor otomatis. Setelah submit publik, simpan/unduh bukti nomor dan kode rahasia.
 - **Lacak pengajuan** (`/#track`) memerlukan nomor + kode; hanya menampilkan status dan perubahan status, bukan identitas, isi, penanggung jawab, atau lampiran. Kode tidak dikirim dalam URL dan tidak disimpan halaman pelacakan. Simpan bukti dengan aman.
@@ -63,7 +69,7 @@ File perubahan dari 1.0.0: package.json, package-lock.json, scripts/check-produc
 - Surat, rapat, kegiatan, transaksi dan anggota aktif → draf otomatis dari data yang sudah dicatat. Sekali buat snapshot, dapat dibuka kembali dari register. Perubahan sumber tidak menimpa snapshot lama.
 - Bukti fisik/scan diunggah pada rekaman yang terkait → tersimpan privat, tautan unduh sementara sesuai peran.
 
-Logo, slogan, warna, lingkup wilayah, nama pengurus, AD/ART dan tata penomoran resmi belum diterima. Monogram BMS/hijau-emas adalah desain sementara. Tidak ada data pengurus atau identitas kelembagaan rekaan. Isikan melalui dashboard setelah instalasi. Untuk AD/ART utuh yang privat: buat rekaman Arsip digital jenis AD/ART, simpan, kemudian klik Lampiran dan unggah PDF. Isikan hanya ringkasan yang ingin diumumkan pada Profil website.
+Logo, slogan, lingkup wilayah, nama pengurus, AD/ART dan tata penomoran resmi belum diterima. Tema Hitam dan Kuning Emas mengikuti identitas BMS; monogram tetap desain sementara sampai logo resmi diberikan. Tidak ada data pengurus atau identitas kelembagaan rekaan. Isikan melalui dashboard setelah instalasi. Untuk AD/ART utuh yang privat: buat rekaman Arsip digital jenis AD/ART, simpan, kemudian klik Lampiran dan unggah PDF. Isikan hanya ringkasan yang ingin diumumkan pada Profil website.
 
 ## 2. Uji lokal (opsional, tanpa akun)
 - Node.js 22 LTS dan npm. Dari folder yang berisi package.json:
