@@ -12,10 +12,35 @@ with sync_playwright() as p:
  def label(name): return page.get_by_label(name,exact=True)
  def save(): button('Simpan data').click();page.locator('.modal').wait_for(state='hidden')
  page.goto(url);page.get_by_role('heading',name='Bala Melayu Senganan.').wait_for()
+ assert page.locator('.footer .bms-tagline span').all_text_contents()==['Satu Tanah','Satu Darah','Satu Hati']
+ page.locator('.public-header').get_by_role('button',name='Panduan & layanan',exact=True).click()
+ page.get_by_role('heading',name='Panduan & Layanan Masyarakat').wait_for()
+ assert page.locator('.public-service-card').count()==5
+ page.get_by_role('heading',name='Pasang SI-BMS di perangkat').wait_for()
+ page.screenshot(path=str(Path(tempfile.gettempdir())/'bms-public-guide.png'),full_page=False)
+ button('Ajukan bantuan').click();page.get_by_role('heading',name='Layanan masyarakat').wait_for()
+ assert page.locator('select[name=service]').input_value()=='bantuan'
+ label('Judul pengajuan').fill('Permohonan simulasi');page.locator('input[name=contact]').fill('0851234567');label('Uraian pengajuan').fill('Bantuan simulasi untuk pengujian.')
+ page.get_by_role('checkbox').check();button('Kirim pengajuan').click();page.get_by_text('Pengajuan diterima dan menunggu tindak lanjut pengurus.',exact=True).wait_for()
+ go('home')
  button('Pendaftaran anggota').click()
  label('Nama lengkap').fill('Anggota Simulasi');label('Kontak').fill('085000000');label('Domisili').fill('Wilayah uji')
- page.get_by_role('checkbox').check();button('Kirim pengajuan').click();page.get_by_text('Pengajuan diterima',exact=False).wait_for()
+ page.get_by_role('checkbox').check();button('Kirim pengajuan').click();page.get_by_text('Pengajuan diterima dan menunggu tindak lanjut pengurus.',exact=True).wait_for()
  button('Pengurus').click();button('Masuk sebagai admin demo').click();page.get_by_role('heading',name='Selamat datang, Admin utama.').wait_for()
+ assert page.locator('.admin-footer .bms-tagline span').all_text_contents()==['Satu Tanah','Satu Darah','Satu Hati']
+ button('Aspirasi masyarakat').click()
+ page.get_by_text('[Permohonan bantuan] Permohonan simulasi',exact=True).wait_for()
+ page.get_by_label('Filter jenis layanan').select_option('pengaduan')
+ assert page.get_by_text('[Permohonan bantuan] Permohonan simulasi',exact=True).count()==0
+ page.get_by_label('Filter jenis layanan').select_option('bantuan')
+ page.get_by_text('[Permohonan bantuan] Permohonan simulasi',exact=True).wait_for()
+ button('Tambah aspirasi').click();page.get_by_label('Jenis layanan',exact=True).select_option('pendampingan');label('Nama / judul').fill('Input dibantu');label('Isi aspirasi').fill('Simulasi pendampingan');save()
+ page.get_by_label('Filter jenis layanan').select_option('pendampingan')
+ page.get_by_text('[Permohonan pendampingan] Input dibantu',exact=True).wait_for()
+ page.get_by_title('Edit',exact=True).click()
+ assert page.get_by_label('Jenis layanan',exact=True).input_value()=='pendampingan'
+ assert label('Nama / judul').input_value()=='Input dibantu'
+ button('Batal').click()
  button('Panduan Admin').click();page.get_by_role('heading',name='Panduan Admin SI-BMS').wait_for()
  assert page.locator('.guide-topic').count()==16
  page.get_by_label('Cari panduan').fill('Turnstile');assert page.locator('.guide-topic').count()>=1
@@ -54,10 +79,13 @@ with sync_playwright() as p:
  go('admin/member');page.get_by_role('heading',name='Menu tidak tersedia').wait_for()
  mob=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1);mob.goto(url);mob.get_by_role('heading',name='Bala Melayu Senganan.').wait_for()
  assert mob.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+ mob.goto(url+'#guide');mob.get_by_role('heading',name='Panduan & Layanan Masyarakat').wait_for()
+ assert mob.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+ mob.screenshot(path=str(Path(tempfile.gettempdir())/'bms-public-mobile.png'),full_page=False)
  mob.get_by_role('button',name='Pengurus',exact=True).click();mob.get_by_role('button',name='Masuk sebagai admin demo').click()
  mob.goto(url+'#admin/guide');mob.get_by_role('heading',name='Panduan Admin SI-BMS').wait_for()
  assert mob.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
  mob.screenshot(path=str(Path(tempfile.gettempdir())/'bms-guide-mobile.png'),full_page=False)
  go('admin/guide');page.get_by_role('heading',name='Menu tidak tersedia').wait_for()
  assert not errors,errors
- b.close();print('PASS UI: admin guide, topic search, pending queue, duplicate warning, guide access control, registration, unit, member activation, KTA QR, verification, document snapshot, evidence, revocation, program/activity/finance LPJ, public feed, role routing, mobile.')
+ b.close();print('PASS UI: public guide, footer tagline, service submission, categorized service filter, admin guide, topic search, pending queue, duplicate warning, guide access control, registration, unit, member activation, KTA QR, verification, document snapshot, evidence, revocation, program/activity/finance LPJ, public feed, role routing, mobile.')

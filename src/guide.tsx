@@ -179,10 +179,11 @@ const topics: Topic[] = [
     title: "Tangani aspirasi masyarakat",
     menu: "Aspirasi masyarakat",
     route: "admin/aspiration",
-    summary: "Satu register penerimaan dan tindak lanjut masukan.",
+    summary:
+      "Satu register penerimaan dan tindak lanjut bantuan, pendampingan, pengaduan dan aspirasi.",
     steps: [
-      "Buka pengajuan dengan status Diterima; apabila masukan diterima secara langsung, gunakan Tambah aspirasi.",
-      "Periksa isi, kontak bila ada, dan tetapkan tindak lanjut.",
+      "Buka pengajuan dengan status Diterima; gunakan Filter jenis layanan untuk membedakan bantuan, pendampingan, pengaduan dan aspirasi. Apabila diterima secara langsung, gunakan Tambah aspirasi dan pilih Jenis layanan.",
+      "Periksa isi, kontak bila ada, dan tetapkan tindak lanjut sesuai kewenangan dan kapasitas organisasi. Jenis pengajuan disimpan sebagai kategori judul; gunakan pilihan Jenis layanan untuk memperbaiki kategorinya.",
       "Perbarui status Diproses, Ditindaklanjuti atau Ditutup; catat tindak lanjut di kolom yang tersedia.",
     ],
     result:

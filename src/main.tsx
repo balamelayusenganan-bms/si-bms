@@ -85,6 +85,15 @@ import {
   Captcha,
 } from "./extras";
 import { AdminGuide, RegistrationShare } from "./guide";
+import {
+  PublicGuide,
+  Tagline,
+  services,
+  serviceFromRoute,
+  serviceFromTitle,
+  serviceTitleBody,
+  withService,
+} from "./public-guide";
 const iconMap: Record<Kind, LucideIcon> = {
   member: Users,
   board: Landmark,
@@ -222,6 +231,7 @@ function App() {
     ["agenda", "Kegiatan"],
     ["gallery", "Galeri"],
     ["contact", "Kontak"],
+    ["guide", "Panduan & layanan"],
   ];
   return (
     <>
@@ -416,6 +426,13 @@ function App() {
                 </div>
               )}
             </div>
+            <footer className="admin-footer">
+              <span>© {new Date().getFullYear()} Bala Melayu Senganan</span>
+              <Tagline />
+              <button className="text-btn" onClick={() => go("guide")}>
+                Panduan publik <ArrowRight size={15} />
+              </button>
+            </footer>
           </main>
         </div>
       ) : (
@@ -517,13 +534,13 @@ function App() {
                     </span>
                     <ArrowUpRight />
                   </button>
-                  <button onClick={() => go("aspiration")}>
+                  <button onClick={() => go("guide")}>
                     <span className="quick-icon">
                       <HandHeart />
                     </span>
                     <span>
-                      <strong>Aspirasi masyarakat</strong>
-                      <small>Sampaikan masukan Anda</small>
+                      <strong>Panduan & layanan masyarakat</strong>
+                      <small>Bantuan, pendampingan dan pengaduan</small>
                     </span>
                     <ArrowUpRight />
                   </button>
@@ -549,14 +566,12 @@ function App() {
                   <div>
                     <h2>Terhubung dengan BMS</h2>
                     <p>
-                      Daftarkan diri atau sampaikan aspirasi kepada pengurus.
+                      Daftar anggota, ajukan bantuan atau sampaikan pengaduan
+                      kepada pengurus.
                     </p>
                   </div>
-                  <button
-                    className="btn primary"
-                    onClick={() => go("register")}
-                  >
-                    Daftar anggota <ArrowRight size={17} />
+                  <button className="btn primary" onClick={() => go("guide")}>
+                    Panduan & layanan <ArrowRight size={17} />
                   </button>
                 </section>
               </>
@@ -684,11 +699,22 @@ function App() {
                   );
                 })()}
               </PublicPage>
-            ) : page === "register" || page === "aspiration" ? (
+            ) : page === "guide" ? (
+              <PublicPage
+                title="Panduan & Layanan Masyarakat"
+                subtitle="Pendaftaran anggota, bantuan, pendampingan dan pengaduan."
+              >
+                <PublicGuide profile={profile} go={go} />
+              </PublicPage>
+            ) : page === "register" ||
+              page === "aspiration" ||
+              !!serviceFromRoute(page) ? (
               <PublicForm
                 key={page}
                 profile={profile}
                 kind={page === "register" ? "member" : "aspiration"}
+                initialService={serviceFromRoute(page)?.id || ""}
+                go={go}
                 onSuccess={async () => {
                   await reload();
                   notify("Pengajuan berhasil disimpan");
@@ -718,11 +744,8 @@ function App() {
                   <p className="preserve">
                     {profile.contact || "Kontak resmi belum diterbitkan."}
                   </p>
-                  <button
-                    className="btn primary"
-                    onClick={() => go("aspiration")}
-                  >
-                    Sampaikan aspirasi
+                  <button className="btn primary" onClick={() => go("guide")}>
+                    Panduan & layanan masyarakat
                   </button>
                 </div>
               </PublicPage>
@@ -737,13 +760,19 @@ function App() {
               </button>
               <p>Portal informasi dan manajemen organisasi.</p>
             </div>
-            <div className="footer-links">
-              <button onClick={() => go("profile")}>Profil</button>
-              <button onClick={() => go("aspiration")}>Aspirasi</button>
-              <button onClick={() => go("contact")}>Kontak</button>
-              <button onClick={() => go("privacy")}>Privasi</button>
+            <Tagline />
+            <div className="footer-end">
+              <div className="footer-links">
+                <button onClick={() => go("profile")}>Profil</button>
+                <button onClick={() => go("guide")}>Panduan publik</button>
+                <button onClick={() => go("aspiration")}>
+                  Pengaduan & aspirasi
+                </button>
+                <button onClick={() => go("contact")}>Kontak</button>
+                <button onClick={() => go("privacy")}>Privasi</button>
+              </div>
+              <div>© {new Date().getFullYear()} Bala Melayu Senganan</div>
             </div>
-            <div>© {new Date().getFullYear()} Bala Melayu Senganan</div>
           </footer>
         </>
       )}
@@ -827,16 +856,23 @@ function PublicCards({
 function PublicForm({
   profile,
   kind,
+  initialService,
+  go,
   onSuccess,
 }: {
   profile: Profile;
   kind: "member" | "aspiration";
+  initialService: string;
+  go: (s: string) => void;
   onSuccess: () => Promise<void>;
 }) {
   const [busy, SB] = useState(false),
     [err, SE] = useState(""),
     [done, SD] = useState(false);
   const member = kind === "member";
+  const [service, setService] = useState(initialService);
+  const serviceType = services.find((s) => s.id === service);
+  const needsContact = service === "bantuan" || service === "pendampingan";
   const [token, T] = useState(""),
     [captchaId, C] = useState(0);
   if (
@@ -845,21 +881,24 @@ function PublicForm({
   )
     return (
       <PublicPage
-        title={member ? "Pendaftaran anggota" : "Aspirasi masyarakat"}
+        title={member ? "Pendaftaran anggota" : "Layanan masyarakat"}
         subtitle="Formulir sedang ditutup"
       >
         <div className="empty">
-          Hubungi pengurus untuk informasi lebih lanjut.
+          <p>Hubungi pengurus untuk informasi lebih lanjut.</p>
+          <button className="btn secondary" onClick={() => go("contact")}>
+            Kontak organisasi
+          </button>
         </div>
       </PublicPage>
     );
   return (
     <PublicPage
-      title={member ? "Pendaftaran anggota" : "Aspirasi masyarakat"}
+      title={member ? "Pendaftaran anggota" : "Layanan masyarakat"}
       subtitle={
         member
           ? "Ajukan pendaftaran untuk ditinjau oleh pengurus."
-          : "Sampaikan masukan kepada organisasi."
+          : "Ajukan bantuan, pendampingan, pengaduan, atau aspirasi."
       }
     >
       <form
@@ -871,14 +910,27 @@ function PublicForm({
             string,
             string
           >;
-          const { title, ...data } = values;
+          const { title, service: selectedService, ...data } = values;
+          const selected = services.find((s) => s.id === selectedService);
+          if (!title.trim()) {
+            SE("Isi nama atau judul terlebih dahulu.");
+            return;
+          }
+          if (!member && !selected) {
+            SE("Pilih jenis pengajuan terlebih dahulu.");
+            return;
+          }
+          const recordTitle = member
+            ? title
+            : "[" + selected!.label + "] " + title.trim();
           data.consent = "Ya";
           SB(true);
           SE("");
           try {
-            await submitPublic(kind, title, data, token);
+            await submitPublic(kind, recordTitle, data, token);
             SD(true);
             form.reset();
+            setService(initialService);
             await onSuccess();
           } catch (e) {
             SE((e as Error).message);
@@ -889,16 +941,47 @@ function PublicForm({
           }
         }}
       >
-        <h2>{member ? "Data calon anggota" : "Form aspirasi"}</h2>
+        <button type="button" className="text-btn" onClick={() => go("guide")}>
+          <BookOpen size={16} /> Panduan & layanan masyarakat
+        </button>
+        <h2>{member ? "Data calon anggota" : "Form pengajuan layanan"}</h2>
+        {!member && (
+          <div className="notice">
+            Pengajuan ini akan ditinjau secara internal. Bantuan atau
+            pendampingan akan ditinjau sesuai kapasitas dan kewenangan
+            organisasi. Bukan layanan darurat.
+          </div>
+        )}
         {done && (
           <div className="success">
             Pengajuan diterima dan menunggu tindak lanjut pengurus.
           </div>
         )}
         {err && <div className="error">{err}</div>}
+        {!member && (
+          <label>
+            Jenis pengajuan
+            <select
+              name="service"
+              required
+              value={service}
+              onChange={(e) => setService(e.target.value)}
+            >
+              <option value="">Pilih jenis pengajuan</option>
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            {serviceType && (
+              <small className="muted">{serviceType.description}</small>
+            )}
+          </label>
+        )}
         <label>
-          {member ? "Nama lengkap" : "Judul aspirasi"}
-          <input name="title" required maxLength={160} />
+          {member ? "Nama lengkap" : "Judul pengajuan"}
+          <input name="title" required maxLength={member ? 160 : 120} />
         </label>
         {!member && (
           <label>
@@ -907,8 +990,18 @@ function PublicForm({
           </label>
         )}
         <label>
-          Kontak{!member ? " (opsional)" : ""}
-          <input name="contact" required={member} maxLength={100} />
+          Kontak{!member && !needsContact ? " (opsional)" : ""}
+          <input
+            name="contact"
+            required={member || needsContact}
+            maxLength={100}
+          />
+          {!member && (
+            <small className="muted">
+              Gunakan nomor atau kontak aktif agar pengurus dapat menghubungi
+              Anda.
+            </small>
+          )}
         </label>
         {member && (
           <>
@@ -923,10 +1016,15 @@ function PublicForm({
           </>
         )}
         <label>
-          {member ? "Alasan bergabung (opsional)" : "Isi aspirasi"}
+          {member ? "Alasan bergabung (opsional)" : "Uraian pengajuan"}
           <textarea
             name="description"
             rows={5}
+            placeholder={
+              member
+                ? undefined
+                : "Jelaskan kebutuhan, lokasi bila relevan, dan informasi yang diperlukan untuk tindak lanjut."
+            }
             required={!member}
             maxLength={4000}
           />
@@ -1156,6 +1254,7 @@ function ModuleView({
     [busy, SB] = useState(false),
     [err, SR] = useState(""),
     [refreshing, setRefreshing] = useState(false);
+  const [serviceFilter, setServiceFilter] = useState("");
   const memberRows = records.filter((e) => e.kind === "member");
   const potentialDuplicates =
     kind === "member" && editing
@@ -1174,6 +1273,11 @@ function ModuleView({
     (e) =>
       e.kind === kind &&
       (!filter || e.status === filter) &&
+      (kind !== "aspiration" ||
+        !serviceFilter ||
+        (serviceFilter === "uncategorized"
+          ? !serviceFromTitle(e.title)
+          : serviceFromTitle(e.title)?.id === serviceFilter)) &&
       (kind === "member"
         ? [
             e.title,
@@ -1305,6 +1409,21 @@ function ModuleView({
               <option key={s}>{s}</option>
             ))}
           </select>
+          {kind === "aspiration" && (
+            <select
+              aria-label="Filter jenis layanan"
+              value={serviceFilter}
+              onChange={(e) => setServiceFilter(e.target.value)}
+            >
+              <option value="">Semua jenis layanan</option>
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+              <option value="uncategorized">Tanpa kategori (lama)</option>
+            </select>
+          )}
           <button className="btn secondary" onClick={() => csv(rows, m.label)}>
             <Download size={16} /> CSV
           </button>
@@ -1441,6 +1560,16 @@ function ModuleView({
             className="modal"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (
+                kind === "aspiration" &&
+                (!serviceTitleBody(editing.title).trim() ||
+                  editing.title.length > 160)
+              ) {
+                SR(
+                  "Isi judul dan pastikan panjang judul termasuk kategori tidak melebihi 160 karakter.",
+                );
+                return;
+              }
               SB(true);
               SR("");
               try {
@@ -1468,13 +1597,57 @@ function ModuleView({
             </header>
             {err && <div className="error">{err}</div>}
             <div className="modal-fields">
+              {kind === "aspiration" && (
+                <label>
+                  Jenis layanan
+                  <select
+                    aria-label="Jenis layanan"
+                    value={serviceFromTitle(editing.title)?.id || ""}
+                    onChange={(e) =>
+                      SE({
+                        ...editing,
+                        title: withService(
+                          e.target.value,
+                          serviceTitleBody(editing.title),
+                        ),
+                      })
+                    }
+                  >
+                    <option value="">Tanpa kategori</option>
+                    {services.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label>
                 Nama / judul
                 <input
-                  value={editing.title}
-                  onChange={(e) => SE({ ...editing, title: e.target.value })}
+                  value={
+                    kind === "aspiration"
+                      ? serviceTitleBody(editing.title)
+                      : editing.title
+                  }
+                  onChange={(e) =>
+                    SE({
+                      ...editing,
+                      title:
+                        kind === "aspiration"
+                          ? withService(
+                              serviceFromTitle(editing.title)?.id || "",
+                              e.target.value,
+                            )
+                          : e.target.value,
+                    })
+                  }
                   required
-                  maxLength={160}
+                  maxLength={
+                    kind === "aspiration" && serviceFromTitle(editing.title)
+                      ? 120
+                      : 160
+                  }
                 />
               </label>
               <label>
@@ -1846,3 +2019,17 @@ function AuditView() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
+// Register only on the operational HTTPS site (including localhost production tests).
+if (
+  !demo &&
+  window.isSecureContext &&
+  "serviceWorker" in navigator &&
+  /^https?:$/.test(location.protocol)
+) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .catch((err) => console.warn("PWA tidak dapat diaktifkan:", err));
+  });
+}
