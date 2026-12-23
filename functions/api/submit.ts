@@ -1,5 +1,10 @@
 interface Env {
   SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  SUPABASE_SECRET_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
   SUPABASE_SERVER_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_HOSTNAME?: string;
@@ -20,7 +25,8 @@ function serverHeaders(key: string): Record<string, string> | null {
   };
   // New secret keys must be sent in apikey; legacy service_role JWTs
   // also require Authorization. Reject frontend keys here.
-  if (key.startsWith("sb_secret_")) return headers;
+  if (key.startsWith("sb_secret_") && key.length > "sb_secret_".length)
+    return headers;
   try {
     const parts = key.split(".");
     if (parts.length !== 3) return null;
@@ -33,18 +39,124 @@ function serverHeaders(key: string): Record<string, string> | null {
     return null;
   }
 }
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+// Runtime only. Reuse the public project URL when the duplicate runtime URL
+// was not configured. Never substitute a public API key for a server secret.
+const defaultHostname = "si-bms.pages.dev";
+const config = (env: Env, request: Request) => {
+  const clean = (s?: string) => (typeof s === "string" ? s.trim() : "");
+  const url = clean(env.SUPABASE_URL).replace(/\/+$/, "");
+  const publicUrl = clean(env.VITE_SUPABASE_URL).replace(/\/+$/, "");
+  const projectUrl = url || publicUrl;
+  const serverKey =
+    clean(env.SUPABASE_SERVER_KEY) ||
+    clean(env.SUPABASE_SECRET_KEY) ||
+    clean(env.SUPABASE_SERVICE_ROLE_KEY);
+  const secret = clean(env.TURNSTILE_SECRET_KEY);
+  const hostname =
+    clean(env.TURNSTILE_HOSTNAME).toLowerCase() || defaultHostname;
+  const headers = serverHeaders(serverKey);
+  const validUrl = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(projectUrl);
+  const checks = [
+    {
+      name: "SUPABASE_URL",
+      ok: validUrl && (!url || !publicUrl || url === publicUrl),
+      detail: !projectUrl
+        ? "Belum tersedia; isi URL proyek Supabase."
+        : !validUrl
+          ? "Format URL tidak valid."
+          : url && publicUrl && url !== publicUrl
+            ? "Tidak sama dengan VITE_SUPABASE_URL."
+            : url
+              ? "Terdeteksi."
+              : "Menggunakan VITE_SUPABASE_URL.",
+    },
+    {
+      name: "SUPABASE_SERVER_KEY",
+      ok: Boolean(headers),
+      detail: !serverKey
+        ? "Belum tersedia; tambahkan sebagai Secret."
+        : !headers
+          ? "Bukan secret key atau service_role yang valid."
+          : "Format kunci server terdeteksi.",
+    },
+    {
+      name: "TURNSTILE_SECRET_KEY",
+      ok: Boolean(secret),
+      detail: secret
+        ? "Terdeteksi."
+        : "Belum tersedia; tambahkan Secret Turnstile.",
+    },
+    {
+      name: "TURNSTILE_HOSTNAME",
+      ok: hostname === new URL(request.url).hostname,
+      detail:
+        hostname !== new URL(request.url).hostname
+          ? "Tidak sesuai domain deployment ini."
+          : clean(env.TURNSTILE_HOSTNAME)
+            ? "Sesuai domain."
+            : "Menggunakan domain resmi SI-BMS.",
+    },
+  ];
+  return {
+    projectUrl,
+    headers,
+    secret,
+    hostname,
+    checks,
+    ready: checks.every((c) => c.ok),
+    validUrl,
+    publicUrl,
+  };
+};
+// Public preflight discloses only readiness. Admin details require the real
+// Supabase authenticated user's role, checked with the public key under RLS.
+export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+  const cfg = config(env, request);
+  const result = { ready: cfg.ready };
+  const bearer = request.headers.get("authorization");
+  const publicKey = (
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    env.VITE_SUPABASE_ANON_KEY ||
+    ""
+  ).trim();
+  const authUrl = cfg.publicUrl || cfg.projectUrl;
   if (
-    !env.SUPABASE_URL ||
-    !env.SUPABASE_SERVER_KEY ||
-    !env.TURNSTILE_SECRET_KEY ||
-    !env.TURNSTILE_HOSTNAME
-  )
-    return json({ error: "Layanan pengajuan belum dikonfigurasi." }, 503);
-  const projectUrl = env.SUPABASE_URL.replace(/\/+$/, "");
-  const headers = serverHeaders(env.SUPABASE_SERVER_KEY);
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(projectUrl) || !headers)
-    return json({ error: "Konfigurasi server pengajuan tidak valid." }, 503);
+    bearer?.startsWith("Bearer ") &&
+    bearer.length < 8192 &&
+    /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(authUrl) &&
+    publicKey &&
+    !serverHeaders(publicKey)
+  ) {
+    try {
+      const role = await fetch(authUrl + "/rest/v1/rpc/current_bms_role", {
+        method: "POST",
+        headers: {
+          apikey: publicKey,
+          Authorization: bearer,
+          "content-type": "application/json",
+        },
+        body: "{}",
+        redirect: "error",
+      });
+      if (role.ok && (await role.json()) === "admin")
+        return json({ ...result, checks: cfg.checks }, 200);
+    } catch {
+      /* Never reveal configuration details on failed authorization. */
+    }
+  }
+  return json(result, 200);
+};
+export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  const { ready, projectUrl, headers, secret, hostname } = config(env, request);
+  if (!ready || !headers)
+    return json(
+      {
+        error:
+          "Layanan pengajuan belum siap. Hubungi pengurus; data Anda belum dikirim.",
+        code: "CONFIG_NOT_READY",
+      },
+      503,
+    );
   if (request.headers.get("origin") !== new URL(request.url).origin)
     return json({ error: "Asal permintaan tidak valid." }, 403);
   if (!request.headers.get("content-type")?.startsWith("application/json"))
@@ -75,7 +187,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          secret: env.TURNSTILE_SECRET_KEY,
+          secret,
           response: token,
           remoteip: request.headers.get("CF-Connecting-IP") || undefined,
         }),
@@ -85,12 +197,27 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       success: boolean;
       hostname: string;
       action: string;
+      "error-codes"?: string[];
     };
+    if (
+      Array.isArray(verdict["error-codes"]) &&
+      verdict["error-codes"].includes(
+        "invalid-input-secret",
+      )
+    )
+      return json(
+        {
+          error:
+            "Konfigurasi verifikasi keamanan server tidak sesuai. Hubungi pengurus.",
+          code: "CAPTCHA_CONFIG",
+        },
+        503,
+      );
     if (
       !captcha.ok ||
       !verdict.success ||
       verdict.action !== "bms_submit" ||
-      verdict.hostname !== env.TURNSTILE_HOSTNAME
+      verdict.hostname !== hostname
     )
       return json(
         { error: "Verifikasi keamanan tidak berhasil. Coba lagi." },
@@ -124,6 +251,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       },
     );
     if (!rpc.ok) {
+      if ([401, 403, 404].includes(rpc.status))
+        return json(
+          {
+            error:
+              "Server pengajuan belum dapat mengakses layanan penyimpanan. Hubungi pengurus.",
+            code: "DATABASE_UNAVAILABLE",
+          },
+          503,
+        );
       return json(
         {
           error:

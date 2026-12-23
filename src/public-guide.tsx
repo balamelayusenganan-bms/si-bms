@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { captchaSiteKey, demo } from "./api";
 import type { Profile } from "./model";
+import { useSubmissionReadiness } from "./submission-readiness";
 
 export const services = [
   {
@@ -220,8 +221,13 @@ export function PublicGuide({
   profile: Profile;
   go: (s: string) => void;
 }) {
-  const registration = available(profile, true),
-    submissions = available(profile, false);
+  const readiness = useSubmissionReadiness(
+    false,
+    Boolean(available(profile, true) || available(profile, false)),
+  );
+  const serverReady = demo || readiness.result?.ready === true;
+  const registration = available(profile, true) && serverReady,
+    submissions = available(profile, false) && serverReady;
   return (
     <div className="public-guide">
       <div className="public-guide-jumps" aria-label="Langsung ke bagian">

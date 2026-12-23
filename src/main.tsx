@@ -79,6 +79,7 @@ import {
   templateFor,
 } from "./model";
 import "./styles.css";
+import { useSubmissionReadiness } from "./submission-readiness";
 import {
   AttachmentModal,
   KtaModal,
@@ -901,6 +902,10 @@ function PublicForm({
   const needsContact = service === "bantuan" || service === "pendampingan";
   const [token, T] = useState(""),
     [captchaId, C] = useState(0);
+  const formOpen =
+    (member ? profile.registrationOpen : profile.aspirationOpen) === "Ya" &&
+    (demo || Boolean(profile.privacy.trim() && captchaSiteKey));
+  const readiness = useSubmissionReadiness(false, formOpen);
   if (
     (member ? profile.registrationOpen : profile.aspirationOpen) !== "Ya" ||
     (!demo && (!profile.privacy.trim() || !captchaSiteKey))
@@ -913,6 +918,37 @@ function PublicForm({
         <div className="empty">
           <p>Hubungi pengurus untuk informasi lebih lanjut.</p>
           <button className="btn secondary" onClick={() => go("contact")}>
+            Kontak organisasi
+          </button>
+        </div>
+      </PublicPage>
+    );
+  if (!demo && !done && (readiness.loading || readiness.result?.ready !== true))
+    return (
+      <PublicPage
+        title={member ? "Pendaftaran anggota" : "Layanan masyarakat"}
+        subtitle="Kesiapan layanan pengajuan"
+      >
+        <div className="panel form-panel">
+          <p role="status">
+            {readiness.loading
+              ? "Memeriksa kesiapan server pengajuan…"
+              : "Layanan pengajuan belum siap. Jangan masukkan data dahulu. Hubungi pengurus atau periksa kembali nanti."}
+          </p>
+          {!readiness.loading && (
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={readiness.refresh}
+            >
+              Periksa kembali
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-btn"
+            onClick={() => go("contact")}
+          >
             Kontak organisasi
           </button>
         </div>
@@ -2058,6 +2094,7 @@ function SettingsView({
   const popup = useRef<HTMLDialogElement>(null);
   const privacyField = useRef<HTMLTextAreaElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
+  const readiness = useSubmissionReadiness(true);
   const opensForm = p.registrationOpen === "Ya" || p.aspirationOpen === "Ya";
   const needsPrivacy = opensForm && !p.privacy.trim();
 
@@ -2112,7 +2149,9 @@ function SettingsView({
               : !demo &&
                   (saved.registrationOpen === "Ya" ||
                     saved.aspirationOpen === "Ya")
-                ? " Uji pengiriman formulir di portal publik sebelum membagikan tautan."
+                ? readiness.result?.ready === true
+                  ? " Konfigurasi server terdeteksi. Uji pengiriman formulir di portal publik sebelum membagikan tautan."
+                  : " Konfigurasi server belum terverifikasi. Periksa bagian Kesiapan server pengajuan sebelum membagikan tautan."
                 : "");
           SF({ success: true, message });
         } catch (e) {
@@ -2248,6 +2287,66 @@ function SettingsView({
               </dd>
             </div>
           </dl>
+          <section
+            className="server-readiness"
+            aria-label="Kesiapan server pengajuan"
+          >
+            <h3>Kesiapan server pengajuan</h3>
+            {demo ? (
+              <p className="muted">
+                Mode pratinjau; tidak menguji server produksi.
+              </p>
+            ) : (
+              <>
+                <p
+                  role="status"
+                  className={readiness.result?.ready ? "success" : "notice"}
+                >
+                  {readiness.loading
+                    ? "Memeriksa konfigurasi…"
+                    : readiness.failed
+                      ? "Server belum dapat diperiksa. Pastikan deployment terbaru aktif."
+                      : readiness.result?.ready
+                        ? "Konfigurasi terdeteksi. Belum membuktikan pengiriman berhasil."
+                        : "Konfigurasi belum lengkap atau tidak sesuai."}
+                </p>
+                {readiness.result?.checks ? (
+                  <dl className="settings-readiness">
+                    {readiness.result.checks.map((c) => (
+                      <div key={c.name}>
+                        <dt>{c.name}</dt>
+                        <dd>
+                          {c.ok ? "Siap — " : "Periksa — "}
+                          {c.detail}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  !readiness.loading && (
+                    <p className="muted">
+                      Detail belum dapat diverifikasi. Masuk kembali sebagai
+                      Admin utama dan periksa Variables and Secrets pada
+                      Production Cloudflare.
+                    </p>
+                  )
+                )}
+                <button
+                  type="button"
+                  className="btn secondary"
+                  disabled={readiness.loading}
+                  onClick={readiness.refresh}
+                >
+                  <RefreshCw size={16} /> Periksa kesiapan server
+                </button>
+                <p className="muted">
+                  Nilai secret tidak ditampilkan. Lengkapi di Workers &amp;
+                  Pages → SI-BMS → Settings → Variables and Secrets
+                  (Production), kemudian deploy ulang.
+                </p>
+              </>
+            )}
+          </section>
           <button type="button" className="text-btn" onClick={onGuide}>
             <BookOpenCheck size={16} /> Panduan pengaktifan formulir
           </button>

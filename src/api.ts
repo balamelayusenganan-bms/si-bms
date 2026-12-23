@@ -240,7 +240,7 @@ export async function submitPublic(
   });
   const result = await response
     .json()
-    .catch(() => ({ error: "Layanan formulir belum dikonfigurasi." }));
+    .catch(() => ({ error: "Layanan pengajuan belum dapat dihubungi. Hubungi pengurus; jangan kirim ulang sebelum memastikan status pengajuan." }));
   if (!response.ok || !result.ok)
     throw Error(result.error || "Pengajuan tidak dapat dikirim.");
   if (

@@ -279,7 +279,7 @@ const topics: Topic[] = [
     steps: [
       "Di dashboard Cloudflare, buat widget Turnstile untuk hostname website SI-BMS yang aktif.",
       "Pada Pages > Settings > Variables and Secrets, isi VITE_TURNSTILE_SITE_KEY, SUPABASE_URL, SUPABASE_SERVER_KEY (secret server), TURNSTILE_SECRET_KEY (secret), dan TURNSTILE_HOSTNAME (hostname tanpa https://). Gunakan nilai dari akun organisasi.",
-      "Deploy ulang agar konfigurasi baru digunakan. Pastikan kebijakan privasi sudah diisi di Profil website.",
+      "Deploy ulang Production agar konfigurasi baru digunakan. Buka Profil website → Formulir publik → Kesiapan server pengajuan untuk memeriksa konfigurasi. Pastikan kebijakan privasi sudah diisi.",
       "Nyalakan masing-masing formulir sesuai kebutuhan, lakukan uji pengajuan dengan data simulasi, lalu periksa daftar internal.",
       "Jika uji gagal, tutup kembali formulir dan periksa log Pages Functions. Jangan menghapus database atau menjalankan schema ulang.",
     ],
