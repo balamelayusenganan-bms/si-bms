@@ -1,3 +1,4 @@
+import { releaseVersion } from "./release";
 import React, { useEffect, useRef, useState } from "react";
 import { supabase, demo, signOut, getRecords, saveRecord } from "./api";
 import { Entry, Profile, Role, entry, rupiah } from "./model";
@@ -167,7 +168,7 @@ export function AdminMemberHub({
     <div className="mp-stack">
       <div className="desk-welcome">
         <div>
-          <span className="kicker">SI-BMS 2.1</span>
+          <span className="kicker">SI-BMS {releaseVersion}</span>
           <h1>Akun & layanan Bala</h1>
           <p>
             Hubungkan pengurus, verifikasi keanggotaan, lalu aktifkan akun
@@ -181,6 +182,17 @@ export function AdminMemberHub({
       <Notice error={err} success={ok} />
       <section className="panel mp-stack">
         <h2>1. Hubungkan pengurus hasil impor</h2>
+        <div className="mp-actions">
+          <button
+            className="btn secondary"
+            onClick={() => go("admin/governance")}
+          >
+            Impor susunan pengurus
+          </button>
+          <button className="btn secondary" onClick={() => go("admin/guide")}>
+            Panduan terbaru
+          </button>
+        </div>
         <p>
           Impor jabatan bukan persetujuan keanggotaan. Tautkan ke Bala yang
           sudah ada atau buat calon Bala dengan bantuan admin. Nama pengurus
@@ -298,6 +310,18 @@ export function AdminMemberHub({
       </section>
       <section className="panel mp-stack">
         <h2>2. Aktivasi akun pribadi</h2>
+        <p>
+          Terbitkan KTA terlebih dahulu melalui Keanggotaan setelah verifikasi.
+          Uji satu undangan dan akun Bala sebelum dibagikan secara luas.
+        </p>
+        <div className="mp-actions">
+          <button
+            className="btn secondary"
+            onClick={() => go("admin/member/pending")}
+          >
+            Antrean verifikasi & KTA
+          </button>
+        </div>
         <p>
           Untuk Bala aktif dengan nomor anggota. Admin mengirim tautan privat
           sekali pakai (7 hari) ke alamat email milik Bala; Bala menentukan kata
@@ -1037,7 +1061,7 @@ export function BalaPortal({
     <div className="mp-shell">
       <header className="mp-header">
         <div>
-          <small>SI-BMS 2.1</small>
+          <small>SI-BMS {releaseVersion}</small>
           <h2>Ruang Bala</h2>
         </div>
         <div className="mp-actions">

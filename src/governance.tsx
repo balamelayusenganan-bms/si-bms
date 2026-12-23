@@ -1,3 +1,4 @@
+import { releaseVersion } from "./release";
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, FileText, Upload, ShieldCheck } from "lucide-react";
 import {
@@ -57,7 +58,9 @@ export function GovernanceSummary({
       <div className="heading-row">
         <div>
           <h2>Tata kelola AD/ART</h2>
-          <p className="muted">SI-BMS 2.1 · ringkasan sesuai hak akses Anda.</p>
+          <p className="muted">
+            SI-BMS {releaseVersion} · ringkasan sesuai hak akses Anda.
+          </p>
         </div>
         <span className="pill">2026 / AD/ART</span>
       </div>
@@ -868,7 +871,7 @@ export function ApprovalActions({
 export function GovernanceGuide() {
   return (
     <section className="panel">
-      <h2>Panduan SI-BMS 2.1 berbasis AD/ART</h2>
+      <h2>Panduan SI-BMS {releaseVersion} berbasis AD/ART</h2>
       <ol>
         <li>
           Konfirmasi profil, nomenklatur, keputusan dan batas nominal
@@ -876,16 +879,17 @@ export function GovernanceGuide() {
         </li>
         <li>
           Masuk Pusat tata kelola: impor susunan pengurus (nonaktif), lalu
-          validasi serta aktifkan. Atur periode dan relasi Bala.
+          validasi serta aktifkan sesuai keputusan organisasi. Hubungkan data
+          jabatan melalui Akun & layanan Bala.
         </li>
         <li>
           Verifikasi calon Bala sesuai Pasal 13, jenis dan dasar persetujuan.
           KTA hanya untuk status aktif. Catat peristiwa di Riwayat kebalaan.
         </li>
         <li>
-          Buat akun Auth dan atur hak akses di Pusat tata kelola. Koordinator
-          hanya mengelola bidang yang ditetapkan. Bala hanya melihat data
-          sendiri dan ringkasan yang disetujui.
+          Saat ini cukup Admin Utama. Tautkan pengurus dan undang Bala aktif
+          melalui Akun & layanan Bala. Hak akses akun pengurus per bidang di
+          Pusat tata kelola disiapkan untuk tahap berikutnya.
         </li>
         <li>
           Catat forum, daftar hadir, kuorum, berita acara dan keputusan.
@@ -898,8 +902,8 @@ export function GovernanceGuide() {
         </li>
         <li>
           Dewan Pakar periksa laporan tahunan, Ketua menyetujui ringkasan.
-          Bagikan kepada Bala bila disetujui. Pengaduan internal diterima
-          langsung oleh pihak pilihan Bala.
+          Bagikan kepada Bala bila disetujui. Pengaduan internal hanya tersedia
+          bila ada akun penerima berwenang; jangan dialihkan ke Admin Utama.
         </li>
       </ol>
     </section>

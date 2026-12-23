@@ -1,0 +1,16 @@
+# Pengendalian panduan SI-BMS
+
+Versi panduan ditinjau: 2.1.1
+Tanggal: 23 Desember 2026
+
+## Daftar pemeriksaan sebelum setiap push
+- [ ] Cocokkan menu dan label tombol dengan source aktual, termasuk jalur impor dan akun.
+- [ ] Perbarui langkah Admin dan publik yang terkena dampak; periksa panduan kontekstual dan cari informasi lama yang bertentangan.
+- [ ] Perbarui ketentuan hak akses, status, validasi, notifikasi, data pribadi, dan prasyarat hosting bila berubah.
+- [ ] Selaraskan versi/tanggal/ringkasan di src/release.ts, package.json, lockfile, service worker, README.
+- [ ] Jika bahan sosialisasi terdampak, buat revisi dengan versi sama dan serahkan terpisah tanpa data nyata.
+- [ ] Jalankan npm run check:guides, npm run build dan pengujian relevan. Uji produksi setelah push dengan data yang diizinkan. Catat batasan.
+
+## Riwayat
+- 2.1.1 — panduan rinci admin/publik, navigasi cepat, impor melalui Pusat tata kelola, penautan, KTA, akun, koreksi, layanan. Tidak ada perubahan migrasi, hak akses, atau logika data. Bahan sosialisasi versi 2.1.1 diterbitkan sebagai PDF terpisah.
+- 2.1.0 — portal pribadi Bala, undangan privat dan koreksi profil; penautan jabatan; migrasi 2.1.0.

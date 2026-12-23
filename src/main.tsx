@@ -1,3 +1,4 @@
+import { releaseVersion } from "./release";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -490,7 +491,9 @@ function App() {
                   })}
                 </React.Fragment>
               ))}
-            <div className="section-label">SISTEM · SI-BMS 2.1</div>
+            <div className="section-label">
+              SISTEM · SI-BMS {releaseVersion}
+            </div>
             {role !== "bala" && (
               <button
                 className={
@@ -575,7 +578,7 @@ function App() {
                 <Menu />
               </button>
               <div>
-                <small>SI-BMS 2.1 / Tata kelola AD/ART</small>
+                <small>SI-BMS {releaseVersion} / Tata kelola AD/ART</small>
                 <strong>
                   {current === "accounts"
                     ? "Akun & layanan Bala"
@@ -654,23 +657,8 @@ function App() {
                 />
               ) : current === "guide" && role === "admin" ? (
                 <>
-                  <div className="panel">
-                    <h2>SI-BMS 2.1 — Aktivasi Bala</h2>
-                    <p>
-                      Impor pengurus → tautkan ke Bala atau buat calon →
-                      verifikasi AD/ART di Keanggotaan → terbitkan undangan
-                      aktivasi privat setelah konfigurasi email siap. Koreksi
-                      profil diproses dari Akun & layanan Bala.
-                    </p>
-                    <button
-                      className="btn primary"
-                      onClick={() => go("admin/accounts")}
-                    >
-                      Buka Akun & layanan Bala
-                    </button>
-                  </div>
-                  <GovernanceGuide />
                   <AdminGuide profile={profile} records={records} go={go} />
+                  <GovernanceGuide />
                 </>
               ) : current === "settings" && role === "admin" ? (
                 <SettingsView
@@ -1589,6 +1577,38 @@ function Dashboard({
           <Globe size={17} /> Buka portal publik
         </button>
       </div>
+      {role === "admin" && (
+        <section className="panel">
+          <h2>Persiapan sosialisasi internal</h2>
+          <p>
+            Impor pengurus, hubungkan data Bala, verifikasi dan terbitkan KTA,
+            lalu uji satu akun pribadi.
+          </p>
+          <div className="guide-actions">
+            <button
+              className="btn secondary"
+              onClick={() => go("admin/governance")}
+            >
+              Impor pengurus
+            </button>
+            <button
+              className="btn primary"
+              onClick={() => go("admin/accounts")}
+            >
+              Hubungkan pengurus & akun Bala
+            </button>
+            <button
+              className="btn secondary"
+              onClick={() => go("admin/member/pending")}
+            >
+              Verifikasi & KTA
+            </button>
+            <button className="btn secondary" onClick={() => go("admin/guide")}>
+              Panduan terbaru
+            </button>
+          </div>
+        </section>
+      )}
       <GovernanceSummary records={records} role={role} go={go} />
       <div className="metric-grid">
         {permitted.slice(0, 4).map((k) => {
@@ -1855,6 +1875,40 @@ function ModuleView({
         )}
       </div>
       {err && !editing && <div className="error">{err}</div>}
+      {role === "admin" && (kind === "board" || kind === "member") && (
+        <div className="panel">
+          <h2>
+            {kind === "board"
+              ? "Impor dan hubungkan kepengurusan"
+              : "Penautan, KTA dan akun Bala"}
+          </h2>
+          <p>
+            {kind === "board"
+              ? "Impor CSV tersedia di Pusat tata kelola. Tautkan jabatan dengan data Bala tanpa mendaftar ulang."
+              : "Verifikasi calon sebelum mengaktifkan. Pada anggota aktif, gunakan ikon Cetak KTA. Penerbitan kartu terpisah dari aktivasi akun."}
+          </p>
+          <div className="guide-actions">
+            {kind === "board" && (
+              <button
+                className="btn secondary"
+                onClick={() => go("admin/governance")}
+              >
+                Impor susunan pengurus
+              </button>
+            )}
+            <button
+              className="btn primary"
+              onClick={() => go("admin/accounts")}
+            >
+              Hubungkan pengurus & akun Bala
+            </button>
+            <button className="btn secondary" onClick={() => go("admin/guide")}>
+              Panduan terbaru
+            </button>
+          </div>
+        </div>
+      )}
+
       {kind === "member" && role !== "bala" && (
         <section className="panel member-queue">
           <div className="member-queue-top">

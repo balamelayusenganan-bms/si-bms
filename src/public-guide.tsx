@@ -1,3 +1,4 @@
+import { releaseVersion, guideUpdated } from "./release";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -230,6 +231,9 @@ export function PublicGuide({
     submissions = available(profile, false) && serverReady;
   return (
     <div className="public-guide">
+      <p className="muted">
+        Panduan SI-BMS {releaseVersion} · Diperbarui {guideUpdated}
+      </p>
       <div className="public-guide-jumps" aria-label="Langsung ke bagian">
         <button className="btn primary" onClick={() => go("track")}>
           <Search size={17} /> Lacak pengajuan
@@ -417,14 +421,60 @@ export function PublicGuide({
           </button>
         </div>
       </section>
-      <section className="panel public-followup">
-        <h2>Sudah menjadi Bala?</h2>
+      <section className="panel public-followup" id="bala-guide">
+        <h2>Sudah menjadi Bala? Aktivasi akun pribadi</h2>
         <p>
           Jika nama Anda telah didata melalui kepengurusan, tanyakan status
           verifikasi kepada admin; tidak perlu mengisi pendaftaran ulang apabila
           data sudah terhubung. Bala aktif dapat menerima undangan privat untuk
           akun pribadi. Setelah membuat kata sandi sendiri dan mengonfirmasi
           email, buka kembali undangan untuk menghubungkan akun.
+        </p>
+        <ol className="public-steps">
+          <li>
+            <strong>Verifikasi keanggotaan</strong>
+            <span>
+              Admin memeriksa syarat AD/ART. Jika sudah aktif, nomor anggota dan
+              KTA terbit tanpa harus memiliki akun login.
+            </span>
+          </li>
+          <li>
+            <strong>Terima undangan privat</strong>
+            <span>
+              Admin memilih alamat email milik Anda. Tautan berlaku 7 hari dan
+              hanya dapat digunakan sekali. Jangan bagikan kepada orang lain.
+            </span>
+          </li>
+          <li>
+            <strong>Buat kata sandi</strong>
+            <span>
+              Buka tautan, pilih Buat kata sandi, isi email undangan dan kata
+              sandi minimal 10 karakter. Klik Buat akun & kirim konfirmasi.
+            </span>
+          </li>
+          <li>
+            <strong>Konfirmasi email dan hubungkan akun</strong>
+            <span>
+              Buka email konfirmasi lalu kembali ke tautan privat. Klik
+              Hubungkan akun Bala, atau pilih Sudah konfirmasi email / sudah
+              punya akun untuk masuk dan mengaktifkan akun.
+            </span>
+          </li>
+          <li>
+            <strong>Gunakan portal Bala</strong>
+            <span>
+              Masuk SI-BMS untuk melihat profil, KTA digital (PDF/PNG), iuran
+              sukarela sendiri, kegiatan dan ringkasan laporan yang dibagikan.
+              Ajukan koreksi profil bila perlu. Gunakan Lupa kata sandi jika
+              kehilangan akses.
+            </span>
+          </li>
+        </ol>
+        <p className="notice">
+          Pengaduan internal hanya tersedia jika ada akun penerima berwenang.
+          Gunakan jalur layanan masyarakat untuk bantuan publik; hubungi
+          sekretariat secara privat jika belum tersedia penerima internal.
+          Jangan kirim kata sandi atau kode undangan ke grup.
         </p>
         <div className="guide-actions">
           <button className="btn primary" onClick={() => go("login")}>

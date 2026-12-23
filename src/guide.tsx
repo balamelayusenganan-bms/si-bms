@@ -16,9 +16,15 @@ import {
   Users,
 } from "lucide-react";
 import { captchaSiteKey, demo } from "./api";
+import { releaseVersion, guideUpdated, guideChanges } from "./release";
 import type { Entry, Profile } from "./model";
 
-type Group = "Persiapan" | "Keanggotaan" | "Operasional" | "Laporan & keamanan";
+type Group =
+  | "Persiapan"
+  | "Keanggotaan"
+  | "Akun Bala"
+  | "Operasional"
+  | "Laporan & keamanan";
 type Topic = {
   group: Group;
   title: string;
@@ -79,6 +85,43 @@ const topics: Topic[] = [
       "Struktur pengurus tercatat; nama dan jabatan yang dipilih dapat tampil di portal.",
   },
   {
+    group: "Persiapan",
+    title: "Impor susunan pengurus dari CSV",
+    menu: "Pusat tata kelola",
+    route: "admin/governance",
+    summary:
+      "Impor data jabatan sekaligus tanpa mengetik ulang nama satu per satu.",
+    steps: [
+      "Pada Pusat tata kelola, gulir ke Impor susunan pengurus. Pilih CSV kepengurusan UTF-8 dengan kolom nama,jabatan,bidang. Kode bidang diisi sesuai master jika relevan.",
+      "Tinjau pratinjau, termasuk baris yang cocok dengan data lama (Lewati). Klik Impor data terpilih.",
+      "Di menu Kepengurusan, sesuaikan nama, jabatan, masa bakti dan dasar pengangkatan dengan dokumen sah. Data impor berstatus Nonaktif dan tidak dipublikasikan.",
+      "Buka Akun & layanan Bala untuk menghubungkan data jabatan dengan anggota; aktivasi jabatan dan aktivasi keanggotaan merupakan keputusan terpisah.",
+    ],
+    result:
+      "Register jabatan tersedia untuk verifikasi, penautan anggota, dan penetapan pengurus.",
+    caution:
+      "Jumlah jabatan bukan jumlah orang unik. Jangan mengimpor daftar pribadi ke GitHub atau mengaktifkan jabatan tanpa pemeriksaan.",
+  },
+  {
+    group: "Keanggotaan",
+    title: "Hubungkan pengurus hasil impor dengan data Bala",
+    menu: "Akun & layanan Bala",
+    route: "admin/accounts",
+    summary:
+      "Satu orang dapat memiliki beberapa jabatan, tetapi satu data keanggotaan.",
+    steps: [
+      "Buka bagian 1. Hubungkan pengurus hasil impor. Pilih Nama pengurus / jabatan yang belum terhubung.",
+      "Pada Tautkan ke data Bala, pilih anggota yang sama jika sudah ada. Pastikan identitas, bukan sekadar kemiripan nama.",
+      "Jika belum ada, pilih Buat calon Bala dari nama pengurus. Isi Kontak, Domisili dan Email kontak (opsional), setelah mendapat persetujuan penggunaan data.",
+      "Klik Simpan tautan pengurus dan konfirmasi. Jika ada peringatan kemungkinan duplikasi, periksa data yang sudah ada terlebih dahulu.",
+      "Buka Keanggotaan untuk memverifikasi calon yang baru dibuat. Untuk jabatan rangkap, pilih keanggotaan yang sama.",
+    ],
+    result:
+      "Jabatan terhubung ke data Bala yang sudah ada atau calon Bala berstatus Menunggu verifikasi.",
+    caution:
+      "Impor dan penautan tidak otomatis mengaktifkan anggota, menetapkan jenis Bala, menerbitkan KTA, atau membuat akun login.",
+  },
+  {
     group: "Keanggotaan",
     title: "Aktifkan pendaftaran mandiri",
     menu: "Profil website",
@@ -120,15 +163,69 @@ const topics: Topic[] = [
     summary: "Tinjau satu antrean untuk pengajuan mandiri maupun yang dibantu.",
     steps: [
       "Buka antrean Menunggu verifikasi, lalu klik ikon Edit pada calon anggota.",
-      "Cocokkan nama, kontak, domisili, kesesuaian syarat AD/ART dan unit. Periksa kemungkinan data ganda; hubungi calon anggota bila perlu.",
+      "Cocokkan nama, kontak, domisili serta syarat Pasal 13 AD/ART. Isi Jenis Bala, pernyataan persyaratan yang benar dan Dasar persetujuan / keputusan / verifikasi pengurus. Unit opsional.",
       "Jika belum lengkap, biarkan Menunggu verifikasi. Pilih Ditolak apabila tidak memenuhi syarat menurut ketentuan organisasi. Catat alasan internal pada uraian.",
-      "Jika memenuhi syarat, pilih Aktif dan simpan. Nomor anggota dan token verifikasi diterbitkan otomatis.",
-      "Buka ikon Cetak KTA pada anggota aktif, pilih Cetak / PDF; uji pindai QR sebelum menyerahkan kartu.",
+      "Jika memenuhi syarat, pilih Aktif dan simpan. Nomor anggota serta token QR diterbitkan otomatis; akun login tidak diperlukan untuk penerbitan KTA.",
+      "Pada baris anggota aktif, klik ikon printer Cetak KTA. Pilih Cetak / PDF dan uji pindai QR melalui perangkat lain. Hasil verifikasi harus menunjukkan status aktif.",
     ],
     result:
-      "KTA digital bernomor unik; QR memeriksa status anggota. Nonaktif atau Ditolak mencabut token QR lama.",
+      "KTA digital bernomor unik; QR memeriksa status aktif. Apabila anggota tidak aktif, QR lama tidak lagi memvalidasi keanggotaan aktif.",
     caution:
       "Persetujuan akhir dilakukan petugas, bukan otomatis. Peringatan duplikasi hanya membantu pemeriksaan; kontak bersama tidak selalu berarti data ganda.",
+  },
+  {
+    group: "Akun Bala",
+    title: "Siapkan email dan aktifkan undangan",
+    menu: "Akun & layanan Bala",
+    route: "admin/accounts",
+    summary:
+      "Selesaikan pengaturan Auth sekali, bukan membuat akun tiap anggota secara manual.",
+    steps: [
+      "Di Supabase Authentication, pastikan email/password signup diizinkan dan Confirm email aktif. Siapkan custom SMTP untuk email pengguna nyata.",
+      "URL Configuration: Site URL https://si-bms.pages.dev dan redirect https://si-bms.pages.dev/?bms_flow=activate serta https://si-bms.pages.dev/?bms_flow=recovery. Jika domain berubah, sesuaikan.",
+      "Uji email konfirmasi dan pemulihan kata sandi menggunakan alamat uji. Jangan memasukkan password atau secret SMTP ke GitHub.",
+      "Di Akun & layanan Bala bagian 2. Aktivasi akun pribadi, klik Buka undangan setelah email berjalan; undangan awal dijeda.",
+    ],
+    result:
+      "Admin dapat menerbitkan undangan privat untuk Bala aktif bernomor anggota.",
+    caution:
+      "Tidak perlu secret Cloudflare baru untuk fitur akun. Jika SMTP belum siap, tetap lakukan pendataan dan KTA, tetapi tunda undangan.",
+  },
+  {
+    group: "Akun Bala",
+    title: "Uji aktivasi akun pribadi dan KTA digital",
+    menu: "Akun & layanan Bala",
+    route: "admin/accounts",
+    summary: "Uji satu akun Bala sebelum sosialisasi luas.",
+    steps: [
+      "Pilih Bala aktif yang belum terhubung; masukkan email yang benar milik Bala tersebut. Klik Buat tautan aktivasi, lalu salin. Tautan hanya tampil saat dibuat.",
+      "Kirim tautan privat sekali pakai, berlaku 7 hari, hanya kepada yang bersangkutan. Cabut undangan jika salah kirim atau tidak dibutuhkan.",
+      "Di browser lain atau Incognito, buka tautan. Pilih Buat kata sandi, isi email undangan dan kata sandi minimal 10 karakter. Klik Buat akun & kirim konfirmasi.",
+      "Konfirmasi email, lalu buka ulang tautan undangan. Pilih Hubungkan akun Bala jika sesi sudah aktif, atau Sudah konfirmasi email / sudah punya akun lalu Masuk dan aktifkan akun.",
+      "Buka portal Bala. Periksa Ringkasan, Profil & koreksi, KTA digital (Lihat / cetak PDF atau Unduh KTA PNG), Iuran sukarela, Kegiatan, Laporan dan Layanan. Uji keluar dan masuk lagi.",
+    ],
+    result:
+      "Akun terhubung tepat ke satu anggota aktif; KTA dan data sendiri tampil tanpa melihat data pribadi anggota lain.",
+    caution:
+      "Jangan menggunakan email Admin Utama sebagai email Bala. Jangan bagikan kata sandi, undangan atau kode akses di grup. Uji Lupa kata sandi dari halaman Masuk SI-BMS.",
+  },
+  {
+    group: "Akun Bala",
+    title: "Setujui koreksi profil dan pemulihan akses",
+    menu: "Akun & layanan Bala",
+    route: "admin/accounts",
+    summary:
+      "Bala dapat mengajukan koreksi tanpa mengubah data terverifikasi sendiri.",
+    steps: [
+      "Pada portal Bala, buka Profil & koreksi, lengkapi koreksi nama, kontak, domisili atau email kontak dan alasannya; klik Ajukan koreksi.",
+      "Admin membuka bagian 3. Koreksi profil Bala, bandingkan data lama dan data baru. Setujui atau Tolak dengan alasan jika identitas belum sesuai.",
+      "Untuk lupa kata sandi: pada Masuk SI-BMS pilih Lupa kata sandi, buka email pemulihan, isi kata sandi baru, kemudian login.",
+      "Jika Bala tidak lagi aktif, ubah status keanggotaan sesuai keputusan yang sah. Uji bahwa akses privat dan validasi KTA aktif tidak tersedia.",
+    ],
+    result:
+      "Data profil tetap berasal dari master keanggotaan; nomor, status dan email login tidak berubah melalui koreksi profil biasa.",
+    caution:
+      "Koreksi email kontak tidak mengubah email akun. Jangan meminta kata sandi anggota.",
   },
   {
     group: "Operasional",
@@ -214,13 +311,13 @@ const topics: Topic[] = [
     steps: [
       "Klik Tambah transaksi, pilih Penerimaan atau Pengeluaran; isi jumlah Rupiah, tanggal dan nomor bukti.",
       "Pilih Program kerja terkait jika transaksi berkaitan dengan program.",
-      "Periksa kelengkapan bukti; ubah status Tercatat setelah dikonfirmasi. Simpan dan unggah lampiran privat.",
+      "Penerimaan dapat dicatat sesuai bukti; pengeluaran mengikuti pengajuan, persetujuan Ketua, kemudian pencatatan Bendahara. Di atas batas nominal wajib referensi keputusan Rapat Pengurus. Simpan bukti privat.",
       "Cek rekap pemasukan, pengeluaran dan saldo tercatat pada menu Laporan.",
     ],
     result:
       "Rekap dihitung dari transaksi tercatat. Data transaksi terkait dipakai pada draf LPJ program.",
     caution:
-      "Bukan pengganti pembukuan akuntansi formal; lakukan rekonsiliasi dan verifikasi berkala.",
+      "Pada tahap hanya Admin Utama, persetujuan yang mensyaratkan peran Ketua/Bendahara tidak dapat dilewati. Iuran sukarela, bukan tunggakan wajib. Transaksi tercatat dikunci; lakukan rekonsiliasi berkala.",
   },
   {
     group: "Operasional",
@@ -253,7 +350,7 @@ const topics: Topic[] = [
     result:
       "Draf surat keterangan anggota, lembar administrasi surat, notulen, laporan kegiatan, bukti transaksi dan LPJ program.",
     caution:
-      "Draf LPJ hanya untuk Admin utama; dokumen belum sah sampai diperiksa dan disahkan.",
+      "Akses draf mengikuti hak peran. Dokumen otomatis belum sah sampai diperiksa dan disahkan. Laporan tahunan mengikuti pemeriksaan Dewan Pakar dan persetujuan Ketua sebelum dibagikan.",
   },
   {
     group: "Laporan & keamanan",
@@ -293,6 +390,7 @@ const groups = [
   "Semua",
   "Persiapan",
   "Keanggotaan",
+  "Akun Bala",
   "Operasional",
   "Laporan & keamanan",
 ] as const;
@@ -419,7 +517,10 @@ export function AdminGuide({
           <span className="kicker">
             <BookOpen size={17} /> Pusat bantuan pengurus
           </span>
-          <h1>Panduan Admin SI-BMS</h1>
+          <h1>Panduan Admin SI-BMS {releaseVersion}</h1>
+          <small>
+            Diperbarui {guideUpdated}. {guideChanges}
+          </small>
           <p>
             Pelajari urutan pengelolaan organisasi, dari identitas dan
             keanggotaan sampai laporan dan bukti digital.
@@ -439,6 +540,26 @@ export function AdminGuide({
             <span>
               <strong>Lengkapi profil resmi</strong>
               <small>Logo, AD/ART, kontak dan identitas</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
+          <button onClick={() => go("admin/governance")}>
+            <span className="guide-icon">
+              <Users size={22} />
+            </span>
+            <span>
+              <strong>Impor susunan pengurus</strong>
+              <small>Pusat tata kelola</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
+          <button onClick={() => go("admin/accounts")}>
+            <span className="guide-icon">
+              <Link2 size={22} />
+            </span>
+            <span>
+              <strong>Tautkan pengurus & uji akun Bala</strong>
+              <small>Penautan, undangan, koreksi profil</small>
             </span>
             <ArrowRight size={18} />
           </button>
@@ -468,10 +589,10 @@ export function AdminGuide({
         <div className="guide-section-heading">
           <div>
             <span className="kicker">Keanggotaan</span>
-            <h2>Satu daftar, dua jalur pendaftaran</h2>
+            <h2>Satu daftar keanggotaan</h2>
             <p>
-              Utamakan pendaftaran mandiri; bantu pendaftaran jika calon anggota
-              tidak bisa mengisi sendiri.
+              Pendaftaran mandiri, pendataan dibantu dan penautan pengurus hasil
+              impor masuk ke master Bala yang sama.
             </p>
           </div>
         </div>
@@ -514,6 +635,12 @@ export function AdminGuide({
           </button>
           <button className="btn secondary" onClick={() => go("admin/member")}>
             Input anggota dibantu <ArrowRight size={16} />
+          </button>
+          <button
+            className="btn secondary"
+            onClick={() => go("admin/accounts")}
+          >
+            Hubungkan pengurus / aktivasi akun <ArrowRight size={16} />
           </button>
         </div>
         <RegistrationShare profile={profile} go={go} />

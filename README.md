@@ -1,6 +1,15 @@
-# SI-BMS 2.1 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.1.1 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.1.0 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.1.1 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+
+## Pembaruan panduan 2.1.1 (23 Desember 2026)
+
+Jika versi 2.1.0 sudah aktif, **tidak ada migrasi SQL baru**. Cadangkan proyek, salin file paket ke root repository yang sama, lalu commit dan push sekali. Tidak perlu menambah Cloudflare secret atau membuat ulang database. Jika masih 2.0 dan belum menjalankan migrasi 2.1, ikuti petunjuk pada bagian berikut.
+
+- Navigasi cepat pada Dashboard, Kepengurusan, Keanggotaan, Akun & layanan Bala.
+- Panduan Admin berisi langkah impor di Pusat tata kelola, penautan, verifikasi AD/ART, KTA, konfigurasi email, aktivasi/pemulihan akun, koreksi profil, hak akses dan layanan.
+- Panduan publik mencakup pengurus hasil impor, aktivasi akun, KTA, koreksi dan layanan.
+- Setiap rilis yang mengubah fitur/alur harus memperbarui kedua panduan, README dan materi sosialisasi bila relevan. Lihat AGENTS.md dan docs/PANDUAN_RILIS.md. Pemeriksaan build mengecek kesamaan versi panduan/aplikasi, tetapi bukan pengganti tinjauan isi.
 
 ## Mulai di sini: pengguna SI-BMS 2.0 yang sudah beroperasi
 
@@ -8,7 +17,7 @@ Rilis 2.1.0 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Id
 2. **Supabase SQL Editor → New query → jalankan seluruh isi `supabase/migration_2_1_0.sql`**. Hanya bila versi 2.0 sudah terpasang. Jangan menjalankan schema.sql, jangan hapus data/akun. Migrasi transaksi, tambahan; eksekusi ulang telah diuji secara lokal. Bila SQL error, hentikan dan minta bantuan.
 3. Ekstrak paket ke root repository lama, commit dan push sekali. Cloudflare Pages harus memakai konfigurasi sebelumnya (npm run build, dist). Tidak ada environment variable/secret Cloudflare baru; jangan masukkan .env atau data anggota ke Git.
 4. Buka si-bms.pages.dev dan hard refresh jika masih melihat versi lama. Login Admin Utama → Akun & layanan Bala. Undangan awalnya dijeda. Data website, pendaftaran dan layanan masyarakat lama serta QR lama tetap ada.
-5. Impor CSV kepengurusan dari paket 2.0 melalui menu Kepengurusan. CSV terpisah jangan diunggah ke GitHub. Lakukan pratinjau, cek ejaan, jabatan, masa bakti, SK dan kemungkinan rangkap jabatan. Dokumen mencatat 53 jabatan, bukan daftar 69 nama; jangan membuat 69 akun otomatis.
+5. Impor CSV kepengurusan dari paket 2.0 melalui Pusat tata kelola → Impor susunan pengurus. Periksa hasilnya di Kepengurusan. CSV terpisah jangan diunggah ke GitHub. Lakukan pratinjau, cek ejaan, jabatan, masa bakti, SK dan kemungkinan rangkap jabatan. Dokumen mencatat 53 jabatan, bukan daftar 69 nama; jangan membuat 69 akun otomatis.
 6. Akun & layanan Bala → Hubungkan pengurus hasil impor. Pilih satu data jabatan. Bila sudah terdaftar, pilih data Bala yang sama (tidak membuat anggota baru). Bila belum, isi kontak, domisili, email opsional; buat calon Bala berstatus Menunggu verifikasi. Sistem menolak kemungkinan duplikat nama/kontak/email pada alur ini; periksa identitas dan tautkan yang benar. Untuk nama yang memang sama, gunakan pendataan manual terverifikasi sebagai pengecualian. Beberapa jabatan orang yang sama dapat ditautkan ke satu Bala.
 7. Keanggotaan → calon Bala → cek syarat AD/ART, jenis Bala, dasar persetujuan dan unit bila relevan. Ubah ke Aktif hanya setelah memenuhi syarat. Nomor dan QR KTA dibuat oleh database. Hubungan dengan jabatan tidak mengubah status jabatan, tidak mengaktifkan akun, dan tidak dengan sendirinya mempublikasikan profil.
 8. Sosialisasikan ke internal. Akun pengurus per bidang, Ketua, Bendahara, dll. belum perlu dibuat. Peran 2.0 tetap tersedia untuk pengembangan selanjutnya; persetujuan oleh pejabat yang diwajibkan AD/ART tidak otomatis dialihkan ke Admin Utama.
