@@ -1354,6 +1354,22 @@ td strong {
   margin-top: 3px;
   font-weight: 700;
 }
+.kta-top > div:not(.kta-mark) {
+  min-width: 0;
+}
+.kta-top > img,
+.kta-mark {
+  flex-shrink: 0;
+}
+.kta-top .kta-motto {
+  color: #e8d28b;
+  font-size: 8.5px;
+  line-height: 1.25;
+  margin-top: 3px;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0.05px;
+}
 .kta-body {
   display: flex;
   align-items: center;
@@ -1578,9 +1594,25 @@ td strong {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     width: 86mm;
-    height: 54mm;
+    height: auto;
     box-shadow: none;
     min-height: 54mm;
+    padding: 8px 12px;
+    gap: 5px;
+    break-inside: avoid;
+  }
+  .kta-top {
+    padding-bottom: 5px;
+  }
+  .kta-body .id-label {
+    margin-top: 4px;
+  }
+  .kta-body h2 {
+    margin: 1px 0 5px;
+  }
+  .kta-foot {
+    margin-top: auto;
+    padding-top: 4px;
   }
   .letter-paper table {
     break-inside: auto;

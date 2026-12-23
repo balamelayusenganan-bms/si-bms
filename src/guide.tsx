@@ -166,7 +166,7 @@ const topics: Topic[] = [
       "Cocokkan nama, kontak, domisili serta syarat Pasal 13 AD/ART. Isi Jenis Bala, pernyataan persyaratan yang benar dan Dasar persetujuan / keputusan / verifikasi pengurus. Unit opsional.",
       "Jika belum lengkap, biarkan Menunggu verifikasi. Pilih Ditolak apabila tidak memenuhi syarat menurut ketentuan organisasi. Catat alasan internal pada uraian.",
       "Jika memenuhi syarat, pilih Aktif dan simpan. Nomor anggota serta token QR diterbitkan otomatis setelah aktivasi berhasil; akun login tidak diperlukan untuk penerbitan KTA. Gagal simpan tidak menghabiskan nomor.",
-      "Pada baris anggota aktif, klik ikon printer Cetak KTA. Pilih Cetak / PDF dan uji pindai QR melalui perangkat lain. Hasil verifikasi harus menunjukkan status aktif.",
+      "Pada baris anggota aktif, klik ikon printer Cetak KTA. Pilih Cetak / PDF. KTA versi terbaru menampilkan semboyan Satu Tanah, Satu Darah, Satu Hati di bawah judul kartu. Cetak ulang bila diperlukan tanpa mengubah nomor dan QR. Uji pindai QR melalui perangkat lain; hasil verifikasi harus menunjukkan status aktif.",
     ],
     result:
       "KTA digital bernomor unik; nomor tetap saat edit atau nonaktif lalu aktif kembali. QR memeriksa status aktif; QR lama dicabut pada saat nonaktif, QR baru terbit ketika aktif kembali.",
@@ -202,7 +202,7 @@ const topics: Topic[] = [
       "Kirim tautan privat sekali pakai, berlaku 7 hari, hanya kepada yang bersangkutan. Cabut undangan jika salah kirim atau tidak dibutuhkan.",
       "Di browser lain atau Incognito, buka tautan. Pilih Buat kata sandi, isi email undangan dan kata sandi minimal 10 karakter. Klik Buat akun & kirim konfirmasi.",
       "Konfirmasi email, lalu buka ulang tautan undangan. Pilih Hubungkan akun Bala jika sesi sudah aktif, atau Sudah konfirmasi email / sudah punya akun lalu Masuk dan aktifkan akun.",
-      "Buka portal Bala. Periksa Ringkasan, Profil & koreksi, KTA digital (Lihat / cetak PDF atau Unduh KTA PNG), Iuran sukarela, Kegiatan, Laporan dan Layanan. Uji keluar dan masuk lagi.",
+      "Buka portal Bala. Periksa Ringkasan, Profil & koreksi, KTA digital (Lihat / cetak PDF atau Unduh KTA PNG; keduanya memuat semboyan BMS), Iuran sukarela, Kegiatan, Laporan dan Layanan. Uji keluar dan masuk lagi.",
     ],
     result:
       "Akun terhubung tepat ke satu anggota aktif; KTA dan data sendiri tampil tanpa melihat data pribadi anggota lain.",

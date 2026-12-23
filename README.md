@@ -1,8 +1,12 @@
-# SI-BMS 2.1.2 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.1.3 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.1.2 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.1.3 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
 
-## PENTING — pembaruan penomoran anggota 2.1.2
+## Pembaruan tampilan KTA 2.1.3
+
+Jika sudah menggunakan 2.1.2, langsung ekstrak ZIP, salin ke root repository, commit/push, tunggu deployment Cloudflare Pages dan muat ulang. Tidak ada SQL, migrasi atau secret baru. Tidak perlu menjalankan ulang koreksi nomor. Semboyan Satu Tanah • Satu Darah • Satu Hati tampil di bawah judul KARTU TANDA ANGGOTA dalam tampilan dan cetak/PDF serta PNG portal Bala. Cetak atau unduh ulang KTA untuk format baru; nomor, QR, status, dan informasi tetap sama. Panduan Admin dan Publik diselaraskan.
+
+## RIWAYAT — pembaruan penomoran anggota 2.1.2 (hanya bila belum diterapkan)
 
 Untuk pengguna SI-BMS 2.1.0/2.1.1 yang sudah menerapkan migration_2_1_0.sql:
 

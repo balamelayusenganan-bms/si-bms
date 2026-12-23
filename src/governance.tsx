@@ -885,7 +885,8 @@ export function GovernanceGuide() {
         <li>
           Verifikasi calon Bala sesuai Pasal 13, jenis dan dasar persetujuan.
           KTA hanya untuk status aktif. Nomor anggota tetap saat edit atau
-          perubahan status; QR tidak aktif dicabut. Catat peristiwa di Riwayat
+          perubahan status; QR tidak aktif dicabut. KTA memuat semboyan Satu Tanah,
+          Satu Darah, Satu Hati. Catat peristiwa di Riwayat
           kebalaan.
         </li>
         <li>

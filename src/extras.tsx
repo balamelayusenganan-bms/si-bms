@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { KTA_MOTTO } from "./kta-brand";
 import {
   X,
   Printer,
@@ -266,6 +267,7 @@ export function KtaModal({
                     <div>
                       <strong>BALA MELAYU SENGANAN</strong>
                       <span>KARTU TANDA ANGGOTA {demo ? "· DEMO" : ""}</span>
+                      <span className="kta-motto">{KTA_MOTTO}</span>
                     </div>
                   </div>
                   <div className="kta-body">

@@ -306,7 +306,8 @@ export function PublicGuide({
               <span>
                 Jika aktivasi disetujui dan tersimpan, nomor anggota dibuat.
                 Nomor tetap saat data profil diperbarui. Pengurus dapat
-                menerbitkan KTA dengan QR untuk verifikasi keanggotaan.
+                menerbitkan KTA dengan QR untuk verifikasi keanggotaan dan
+                semboyan Satu Tanah, Satu Darah, Satu Hati.
               </span>
             </li>
           </ol>
@@ -464,7 +465,8 @@ export function PublicGuide({
           <li>
             <strong>Gunakan portal Bala</strong>
             <span>
-              Masuk SI-BMS untuk melihat profil, KTA digital (PDF/PNG), iuran
+              Masuk SI-BMS untuk melihat profil, KTA digital (PDF/PNG, keduanya
+              memuat semboyan BMS), iuran
               sukarela sendiri, kegiatan dan ringkasan laporan yang dibagikan.
               Ajukan koreksi profil bila perlu. Gunakan Lupa kata sandi jika
               kehilangan akses.

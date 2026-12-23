@@ -1,4 +1,5 @@
 import { releaseVersion } from "./release";
+import { KTA_MOTTO } from "./kta-brand";
 import React, { useEffect, useRef, useState } from "react";
 import { supabase, demo, signOut, getRecords, saveRecord } from "./api";
 import { Entry, Profile, Role, entry, rupiah } from "./model";
@@ -924,6 +925,9 @@ async function downloadKta(m: Entry, unit: string) {
   ctx.fillText("BALA MELAYU SENGANAN", 48, 72);
   ctx.font = "24px Arial";
   ctx.fillText("KARTU TANDA ANGGOTA" + (demo ? " · DEMO" : ""), 48, 112);
+  ctx.fillStyle = "#e8d28b";
+  ctx.font = "italic 20px Arial";
+  ctx.fillText(KTA_MOTTO, 48, 144, 1000);
   ctx.fillStyle = "#fff";
   ctx.font = "22px Arial";
   ctx.fillText("NAMA ANGGOTA", 48, 180);
@@ -1293,6 +1297,7 @@ export function BalaPortal({
                   </button>
                 </div>
                 <p>
+                  KTA cetak/PDF dan PNG memuat semboyan Satu Tanah, Satu Darah, Satu Hati.
                   QR KTA memeriksa status keanggotaan aktif. Jangan bagikan data
                   atau dokumen pribadi tanpa kebutuhan.
                 </p>
