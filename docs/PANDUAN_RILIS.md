@@ -1,6 +1,6 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.1.1
+Versi panduan ditinjau: 2.1.2
 Tanggal: 23 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
@@ -12,5 +12,6 @@ Tanggal: 23 Desember 2026
 - [ ] Jalankan npm run check:guides, npm run build dan pengujian relevan. Uji produksi setelah push dengan data yang diizinkan. Catat batasan.
 
 ## Riwayat
+- 2.1.2 — penghitung anggota transaksional serta koreksi awal dengan pemeriksaan kondisi aktual; panduan KTA, admin, publik dan rilis ditinjau serta materi sosialisasi diselaraskan.
 - 2.1.1 — panduan rinci admin/publik, navigasi cepat, impor melalui Pusat tata kelola, penautan, KTA, akun, koreksi, layanan. Tidak ada perubahan migrasi, hak akses, atau logika data. Bahan sosialisasi versi 2.1.1 diterbitkan sebagai PDF terpisah.
 - 2.1.0 — portal pribadi Bala, undangan privat dan koreksi profil; penautan jabatan; migrasi 2.1.0.

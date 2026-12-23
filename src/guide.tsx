@@ -165,13 +165,13 @@ const topics: Topic[] = [
       "Buka antrean Menunggu verifikasi, lalu klik ikon Edit pada calon anggota.",
       "Cocokkan nama, kontak, domisili serta syarat Pasal 13 AD/ART. Isi Jenis Bala, pernyataan persyaratan yang benar dan Dasar persetujuan / keputusan / verifikasi pengurus. Unit opsional.",
       "Jika belum lengkap, biarkan Menunggu verifikasi. Pilih Ditolak apabila tidak memenuhi syarat menurut ketentuan organisasi. Catat alasan internal pada uraian.",
-      "Jika memenuhi syarat, pilih Aktif dan simpan. Nomor anggota serta token QR diterbitkan otomatis; akun login tidak diperlukan untuk penerbitan KTA.",
+      "Jika memenuhi syarat, pilih Aktif dan simpan. Nomor anggota serta token QR diterbitkan otomatis setelah aktivasi berhasil; akun login tidak diperlukan untuk penerbitan KTA. Gagal simpan tidak menghabiskan nomor.",
       "Pada baris anggota aktif, klik ikon printer Cetak KTA. Pilih Cetak / PDF dan uji pindai QR melalui perangkat lain. Hasil verifikasi harus menunjukkan status aktif.",
     ],
     result:
-      "KTA digital bernomor unik; QR memeriksa status aktif. Apabila anggota tidak aktif, QR lama tidak lagi memvalidasi keanggotaan aktif.",
+      "KTA digital bernomor unik; nomor tetap saat edit atau nonaktif lalu aktif kembali. QR memeriksa status aktif; QR lama dicabut pada saat nonaktif, QR baru terbit ketika aktif kembali.",
     caution:
-      "Persetujuan akhir dilakukan petugas, bukan otomatis. Peringatan duplikasi hanya membantu pemeriksaan; kontak bersama tidak selalu berarti data ganda.",
+      "Persetujuan akhir dilakukan petugas. Jangan mereset penomoran atau menghapus anggota untuk merapikan nomor. Koreksi nomor yang terlanjur keliru hanya melalui migrasi terkontrol oleh administrator teknis, setelah pemeriksaan riwayat dan dokumen. Cetak ulang kartu jika nomor dikoreksi.",
   },
   {
     group: "Akun Bala",

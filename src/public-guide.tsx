@@ -304,8 +304,9 @@ export function PublicGuide({
             <li>
               <strong>Terima KTA</strong>
               <span>
-                Jika disetujui, nomor anggota dibuat. Pengurus dapat menerbitkan
-                KTA dengan QR untuk verifikasi keanggotaan.
+                Jika aktivasi disetujui dan tersimpan, nomor anggota dibuat.
+                Nomor tetap saat data profil diperbarui. Pengurus dapat
+                menerbitkan KTA dengan QR untuk verifikasi keanggotaan.
               </span>
             </li>
           </ol>

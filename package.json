@@ -1,6 +1,6 @@
 {
   "name": "si-bms",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,8 @@
     "test:submit": "node --experimental-strip-types tests/submit-test.mjs",
     "test:v2": "node tests/schema-v2-test.mjs",
     "test:v21": "node tests/schema-v21-test.mjs",
-    "check:guides": "node scripts/check-guides.mjs"
+    "check:guides": "node scripts/check-guides.mjs",
+    "test:member-number": "node tests/member-number-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

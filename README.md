@@ -1,10 +1,23 @@
-# SI-BMS 2.1.1 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.1.2 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.1.1 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.1.2 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+
+## PENTING — pembaruan penomoran anggota 2.1.2
+
+Untuk pengguna SI-BMS 2.1.0/2.1.1 yang sudah menerapkan migration_2_1_0.sql:
+
+1. Cadangkan database/Storage. Tunda aktivasi anggota selama pembaruan. Catat commit/deployment sebelumnya.
+2. Supabase → SQL Editor → New query → salin seluruh isi **supabase/migration_2_1_2.sql** → Run. Migrasi menambahkan penghitung transaksional, mempertahankan semua nomor dan QR yang sudah tercatat, serta tidak menggunakan sequence lama lagi. Gagal transaksi dan edit profil tidak menghabiskan nomor.
+3. **Koreksi opsional khusus kondisi awal 2026:** apabila hanya satu rekaman bernomor BMS-2026-000003 dan berstatus Aktif, pastikan nomor 000001/000002 tidak pernah diterbitkan secara sah, tidak ada kartu/dokumen lain yang menggunakan nomor tersebut, dan kartu 000003 dapat ditarik/dicetak ulang. Setelah memastikan ini, jalankan seluruh **supabase/repair_first_member_number_2026.sql** sebagai query terpisah. Skrip mengunci perubahan rekaman, memeriksa kondisi aktual, riwayat penghapusan dan dokumen tersimpan, mengubah nomor saja menjadi BMS-2026-000001, mempertahankan QR/ID/relasi dan mencatat koreksi. Jika ada error, hentikan; jangan paksa reset atau menonaktifkan trigger manual. Nomor yang pernah diterbitkan di luar aplikasi tidak dapat diketahui SQL.
+4. Pastikan hasil koreksi menampilkan BMS-2026-000001, Aktif. Cetak ulang KTA dan tarik kartu lama; pindai QR untuk mengecek nomor baru. Jika kondisi tidak memenuhi, pertahankan nomor lama dan evaluasi secara manual.
+5. Ekstrak ZIP, salin ke root repository lama, commit/push sekali. Tidak perlu menambah secret Cloudflare. Setelah deployment, login dan periksa versi 2.1.2 serta panduan. Aktifkan anggota berikutnya hanya jika persyaratan AD/ART terpenuhi; setelah koreksi berhasil nomor berikutnya 000002. Jangan memakai orang fiktif untuk menghabiskan nomor produksi.
+6. Nomor keanggotaan berjalan menerus lintas tahun, tahun pada prefix adalah tahun penerbitan pertama. Jangan mereset setiap tahun. Nomor tetap saat edit/nonaktif/aktif kembali. QR baru diterbitkan ketika status kembali Aktif. Tidak ada fasilitas ubah nomor biasa.
+
+Uji lokal: npm run test:member-number (reproduksi 000003, koreksi, migrasi ulang, gagal transaksi, rollback, upsert, do nothing, perubahan status, QR, batas akses). Uji database produksi tetap dilakukan setelah backup dan migrasi. Pengujian lokal menggunakan PGlite; tidak mensimulasikan beberapa koneksi produksi secara serentak.
 
 ## Pembaruan panduan 2.1.1 (23 Desember 2026)
 
-Jika versi 2.1.0 sudah aktif, **tidak ada migrasi SQL baru**. Cadangkan proyek, salin file paket ke root repository yang sama, lalu commit dan push sekali. Tidak perlu menambah Cloudflare secret atau membuat ulang database. Jika masih 2.0 dan belum menjalankan migrasi 2.1, ikuti petunjuk pada bagian berikut.
+Untuk rilis 2.1.1 saja, jika versi 2.1.0 sudah aktif, **tidak ada migrasi SQL baru**. Rilis 2.1.2 tetap memerlukan migrasi di atas. Cadangkan proyek, salin file paket ke root repository yang sama, lalu commit dan push sekali. Tidak perlu menambah Cloudflare secret atau membuat ulang database. Jika masih 2.0 dan belum menjalankan migrasi 2.1, ikuti petunjuk pada bagian berikut.
 
 - Navigasi cepat pada Dashboard, Kepengurusan, Keanggotaan, Akun & layanan Bala.
 - Panduan Admin berisi langkah impor di Pusat tata kelola, penautan, verifikasi AD/ART, KTA, konfigurasi email, aktivasi/pemulihan akun, koreksi profil, hak akses dan layanan.
@@ -53,7 +66,7 @@ Masuk SI-BMS → Ringkasan, Profil & koreksi, KTA digital (tampilan/cetak PDF da
 
 Pengujian lokal paket: `npm run build`, `npm run test:v21`, `npm run test:v2`, `npm run test:submit`. Pengujian PGlite menyimulasikan PostgreSQL/Auth dan bukan bukti email/hosting produksi. Browser lokal tidak tersedia untuk uji visual end-to-end saat rilis ini. Pengujian langsung produksi dilakukan setelah push.
 
-Untuk instalasi baru pada proyek kosong saja: schema.sql → migration_1_3_0.sql → migration_2_0_0.sql → migration_2_1_0.sql. Pengguna 2.0 yang sudah berjalan hanya menjalankan migrasi 2.1.
+Untuk instalasi baru pada proyek kosong saja: schema.sql → migration_1_3_0.sql → migration_2_0_0.sql → migration_2_1_0.sql → migration_2_1_2.sql. Pengguna 2.0 yang sudah berjalan hanya menjalankan migrasi 2.1.0 kemudian 2.1.2. Jangan jalankan skrip koreksi pada instalasi baru.
 
 ---
 

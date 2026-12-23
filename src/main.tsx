@@ -2416,8 +2416,10 @@ function ModuleView({
               )}
               {kind === "member" && editing.status === "Aktif" && (
                 <div className="notice">
-                  Nomor anggota dan token KTA dibuat otomatis saat disimpan.
-                  Menonaktifkan anggota mencabut QR.
+                  Nomor anggota dibuat otomatis setelah aktivasi berhasil. Nomor
+                  tetap saat edit atau nonaktif lalu aktif kembali.
+                  Menonaktifkan anggota mencabut QR; saat aktif kembali QR baru
+                  diterbitkan.
                 </div>
               )}
               {(editing.status === "Dipublikasikan" ||
