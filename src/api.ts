@@ -9,12 +9,14 @@ import type {
 import { serviceStatuses } from "./service-model";
 import type {
   Entry,
+  Kind,
   Profile,
   Role,
   Output,
   Template,
   Verification,
 } from "./model";
+import { workdayDeadline, localDate } from "./adart";
 import {
   initialProfile,
   normalizeMarwahProfile,
@@ -25,6 +27,8 @@ import {
   writeLocal,
   entry,
   maskName,
+  canReadKind,
+  canWriteKind,
 } from "./model";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key =
@@ -53,25 +57,41 @@ export async function getPublic(): Promise<Entry[]> {
   check(error);
   return data || [];
 }
-export async function getRecords() {
+export async function getRecords(onlyKinds?: Kind[], signal?: AbortSignal) {
   if (!supabase) {
     const r = readLocal<Role | null>("role", null);
     return readLocal<Entry[]>("records", []).filter(
       (e) =>
         r &&
-        (modules[e.kind].roles.includes(r) ||
-          e.kind === "unit" ||
-          (r === "bendahara" && e.kind === "program")),
+        (!onlyKinds || onlyKinds.includes(e.kind)) &&
+        canReadKind(e.kind, r) &&
+        (r !== "koordinator" ||
+          !["program", "activity"].includes(e.kind) ||
+          e.data.bidang === "B01") &&
+        (e.kind !== "internal_complaint" ||
+          (r === "bala"
+            ? e.data.demoOwner === "bala"
+            : e.data.recipient === r)) &&
+        (r !== "bala" ||
+          (e.kind === "member"
+            ? e.id ===
+              readLocal<Entry[]>("records", []).find(
+                (x) => x.kind === "member" && x.status === "Aktif",
+              )?.id
+            : e.kind === "annual_report"
+              ? e.status === "Disetujui" && e.data.publicToMembers === "Ya"
+              : e.kind === "internal_complaint")),
     );
   }
   let rows: Entry[] = [];
   for (let offset = 0; ; offset += 500) {
-    const { data, error } = await supabase
-      .from("records")
-      .select("*")
+    let query = supabase.from("records").select("*");
+    if (onlyKinds) query = query.in("kind", onlyKinds);
+    const paged = query
       .order("created_at", { ascending: false })
       .order("id")
       .range(offset, offset + 499);
+    const { data, error } = await (signal ? paged.abortSignal(signal) : paged);
     check(error);
     rows.push(...(data || []));
     if ((data || []).length < 500) break;
@@ -90,6 +110,72 @@ export async function saveRecord(e: Entry) {
   if (!supabase) {
     const rows = readLocal<Entry[]>("records", []);
     const old = rows.find((x) => x.id === e.id);
+    const role = readLocal<Role>("role", "admin");
+    if (
+      e.kind === "member" &&
+      e.status === "Aktif" &&
+      old?.status !== "Aktif"
+    ) {
+      if (!e.data.memberType || !e.data.approvalRef)
+        throw Error("Isi jenis Bala dan dasar persetujuan.");
+      if (
+        e.data.memberType === "Bala Biasa" &&
+        ["eligibleWni", "eligibleAge", "conduct", "adartConsent"].some(
+          (k) => e.data[k] !== "Ya",
+        )
+      )
+        throw Error("Verifikasi semua syarat Pasal 13.");
+    }
+    if (e.kind === "internal_complaint") {
+      if (role === "bala") {
+        if (old) throw Error("Pengaduan sudah dikirim.");
+        if (!rows.some((x) => x.kind === "member" && x.status === "Aktif"))
+          throw Error("Relasi Bala aktif wajib.");
+        e = {
+          ...e,
+          status: "Diterima",
+          data: {
+            recipient: e.data.recipient,
+            description: e.data.description,
+            evidence: e.data.evidence || "",
+            estimatedDue: workdayDeadline(localDate()),
+            demoOwner: "bala",
+          },
+        };
+      } else if (role !== e.data.recipient) throw Error("Akses ditolak.");
+    }
+    if (e.data.programId && ["activity", "finance"].includes(e.kind))
+      e = {
+        ...e,
+        data: {
+          ...e.data,
+          bidang:
+            rows.find((x) => x.id === e.data.programId)?.data.bidang || "",
+        },
+      };
+    if (role === "koordinator" && !old && !e.data.bidang) e.data.bidang = "B01";
+    if (role === "koordinator" && e.data.bidang !== "B01")
+      throw Error("Akses bidang ditolak.");
+    if (
+      e.kind === "finance" &&
+      e.status === "Tercatat" &&
+      e.data.direction === "Pengeluaran" &&
+      !["Disetujui", "Tercatat"].includes(old?.status || "")
+    )
+      throw Error("Pengeluaran memerlukan persetujuan Ketua.");
+    if (
+      ["finance", "cooperation", "annual_report"].includes(e.kind) &&
+      e.status === "Disetujui" &&
+      old?.status !== "Disetujui"
+    )
+      throw Error("Gunakan persetujuan dari akun Ketua.");
+    if (
+      old &&
+      ["finance", "cooperation", "annual_report"].includes(e.kind) &&
+      ["Disetujui", "Tercatat", "Selesai", "Diperiksa"].includes(old.status) &&
+      JSON.stringify(e.data) !== JSON.stringify(old.data)
+    )
+      throw Error("Data telah dikunci, buat revisi terpisah.");
     e = {
       ...e,
       title: e.title.trim(),
@@ -133,17 +219,35 @@ export async function saveRecord(e: Entry) {
     auditLocal(old ? "Perbarui" : "Tambah", e);
     return;
   }
-  const { error } = await supabase.from("records").upsert({
-    id: e.id,
-    kind: e.kind,
-    title: e.title.trim(),
-    status: e.status,
-    data: e.data,
-  });
+  const { data, error } = await supabase
+    .from("records")
+    .upsert({
+      id: e.id,
+      kind: e.kind,
+      title: e.title.trim(),
+      status: e.status,
+      data: e.data,
+    })
+    .select("id")
+    .maybeSingle();
   check(error);
+  if (!data) throw Error("Data tidak tersimpan. Periksa hak akses.");
 }
 export async function deleteRecord(e: Entry) {
-  if (e.kind === "aspiration")
+  if (
+    [
+      "aspiration",
+      "internal_complaint",
+      "member",
+      "board",
+      "member_event",
+      "finance",
+      "decision",
+      "oversight",
+      "cooperation",
+      "annual_report",
+    ].includes(e.kind)
+  )
     throw Error("Pengajuan memiliki riwayat register. Gunakan status Ditutup.");
   if (!supabase) {
     const rows = readLocal<Entry[]>("records", []);
@@ -160,8 +264,14 @@ export async function deleteRecord(e: Entry) {
     auditLocal("Hapus", e);
     return;
   }
-  const { error } = await supabase.from("records").delete().eq("id", e.id);
+  const { data, error } = await supabase
+    .from("records")
+    .delete()
+    .eq("id", e.id)
+    .select("id")
+    .maybeSingle();
   check(error);
+  if (!data) throw Error("Penghapusan ditolak.");
 }
 export async function getProfile(): Promise<Profile> {
   if (!supabase)
@@ -186,6 +296,14 @@ export async function getPrivateProfile(): Promise<Profile> {
   return normalizeMarwahProfile({ ...initialProfile, ...data?.data });
 }
 export async function saveProfile(profile: Profile): Promise<Profile> {
+  if (
+    profile.expenseThreshold &&
+    (!/^\d{1,15}$/.test(profile.expenseThreshold) ||
+      !profile.expenseThresholdRef.trim())
+  )
+    throw Error(
+      "Batas nominal harus berupa rupiah bulat dan memiliki nomor keputusan BMS.",
+    );
   if (
     (profile.registrationOpen === "Ya" || profile.aspirationOpen === "Ya") &&
     !profile.privacy.trim()
@@ -238,9 +356,10 @@ export async function submitPublic(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ kind, title, data, token }),
   });
-  const result = await response
-    .json()
-    .catch(() => ({ error: "Layanan pengajuan belum dapat dihubungi. Hubungi pengurus; jangan kirim ulang sebelum memastikan status pengajuan." }));
+  const result = await response.json().catch(() => ({
+    error:
+      "Layanan pengajuan belum dapat dihubungi. Hubungi pengurus; jangan kirim ulang sebelum memastikan status pengajuan.",
+  }));
   if (!response.ok || !result.ok)
     throw Error(result.error || "Pengajuan tidak dapat dikirim.");
   if (
@@ -715,4 +834,122 @@ export async function trackService(
   });
   check(error);
   return data;
+}
+
+export type UserAssignment = {
+  user_id: string;
+  role: Role;
+  bidang_code: string | null;
+  member_id: string | null;
+};
+export async function listAssignments(): Promise<UserAssignment[]> {
+  if (!supabase) return readLocal("assignments", []);
+  const { data, error } = await supabase.rpc("bms_roles_list");
+  check(error);
+  return data || [];
+}
+export async function assignRole(u: UserAssignment) {
+  if (!supabase) {
+    writeLocal("assignments", [
+      ...readLocal<UserAssignment[]>("assignments", []).filter(
+        (x) => x.user_id !== u.user_id,
+      ),
+      u,
+    ]);
+    return;
+  }
+  const { error } = await supabase.rpc("bms_assign_role", {
+    p_user: u.user_id,
+    p_role: u.role,
+    p_bidang: u.bidang_code,
+    p_member: u.member_id,
+  });
+  check(error);
+}
+export async function approveRecord(
+  e: Entry,
+  action: "approve" | "review" | "return",
+) {
+  if (!supabase) {
+    const r = readLocal<Role>("role", "admin");
+    if (
+      (action === "review" && r !== "pakar") ||
+      (action !== "review" && r !== "ketua")
+    )
+      throw Error("Peran tidak berwenang.");
+    const rows = readLocal<Entry[]>("records", []);
+    if (
+      e.kind === "finance" &&
+      action === "approve" &&
+      e.data.direction === "Pengeluaran"
+    ) {
+      const threshold = readLocal<Profile>(
+        "profile",
+        initialProfile,
+      ).expenseThreshold;
+      if (!/^\d{1,15}$/.test(threshold || ""))
+        throw Error("Tetapkan batas nominal pengeluaran di Profil website.");
+      if (Number(e.data.amount) > Number(threshold) && !e.data.decisionId)
+        throw Error("Referensi keputusan Rapat Pengurus wajib.");
+    }
+    if (
+      e.kind === "cooperation" &&
+      action === "approve" &&
+      e.data.commitment === "Ya" &&
+      !e.data.decisionId
+    )
+      throw Error("Referensi keputusan Rapat Pengurus wajib.");
+    if (
+      e.kind === "annual_report" &&
+      e.data.category === "Tahunan" &&
+      action === "approve" &&
+      e.status !== "Diperiksa"
+    )
+      throw Error("LPJ perlu pemeriksaan Pakar.");
+    writeLocal(
+      "records",
+      rows.map((x) =>
+        x.id === e.id
+          ? {
+              ...x,
+              status:
+                action === "return"
+                  ? "Draf"
+                  : action === "review"
+                    ? "Diperiksa"
+                    : "Disetujui",
+              updated_at: new Date().toISOString(),
+            }
+          : x,
+      ),
+    );
+    auditLocal(action, e);
+    return;
+  }
+  const { error } = await supabase.rpc("bms_approval", {
+    p_id: e.id,
+    p_action: action,
+  });
+  check(error);
+}
+export async function importBoard(rows: Entry[]) {
+  if (!supabase) {
+    const old = readLocal<Entry[]>("records", []);
+    writeLocal("records", [...rows, ...old]);
+    return;
+  }
+  const { data, error } = await supabase
+    .from("records")
+    .insert(
+      rows.map((e) => ({
+        id: e.id,
+        kind: e.kind,
+        title: e.title,
+        status: e.status,
+        data: e.data,
+      })),
+    )
+    .select("id");
+  check(error);
+  if (data?.length !== rows.length) throw Error("Jumlah impor tidak sesuai.");
 }

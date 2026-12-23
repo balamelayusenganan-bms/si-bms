@@ -77,8 +77,20 @@ import {
   safeUrl,
   Output,
   templateFor,
+  canReadKind,
+  canWriteKind,
 } from "./model";
 import "./styles.css";
+import { bidang, bidangName, roleLabels, workdayDeadline } from "./adart";
+import { adartProfileDraft } from "./adart-profile";
+import {
+  GovernanceSummary,
+  GovernanceView,
+  GovernanceGuide,
+  MeetingCheck,
+  ApprovalActions,
+  AttendanceRegister,
+} from "./governance";
 import { useSubmissionReadiness } from "./submission-readiness";
 import {
   AttachmentModal,
@@ -124,13 +136,14 @@ const iconMap: Record<Kind, LucideIcon> = {
   asset: Package,
   document: FolderArchive,
   unit: Network,
+  decision: FileText,
+  cooperation: HandHeart,
+  oversight: ShieldCheck,
+  internal_complaint: ShieldCheck,
+  member_event: History,
+  annual_report: ClipboardList,
 };
-const roles: Record<Role, string> = {
-  admin: "Admin utama",
-  editor: "Pengelola konten",
-  bendahara: "Bendahara",
-  reviewer: "Verifikator",
-};
+const roles = roleLabels;
 const route = () => location.hash.slice(1) || "home";
 function App() {
   const [page, S] = useState(route),
@@ -142,6 +155,15 @@ function App() {
     [error, SE] = useState(""),
     [toast, ST] = useState(""),
     [ready, SRd] = useState(false);
+  // Never overwrite the data returned by a newer explicit reload or sign-out.
+  const recordsEpoch = useRef(0);
+  const reloadsPending = useRef(0);
+  const [incomingState, setIncomingState] = useState<
+    "checking" | "synced" | "offline"
+  >("checking");
+  const [incomingCheckedAt, setIncomingCheckedAt] = useState<number | null>(
+    null,
+  );
   const go = (p: string) => {
     location.hash = p;
     SM(false);
@@ -156,15 +178,21 @@ function App() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   const reload = async (r: Role | null = role) => {
+    const epoch = ++recordsEpoch.current;
+    reloadsPending.current++;
     try {
       const [p, pub] = await Promise.all([getProfile(), getPublic()]);
-      SP(r === "admin" ? await getPrivateProfile() : p);
+      const loadedProfile = r === "admin" ? await getPrivateProfile() : p;
+      const loadedRecords = r ? await getRecords() : [];
+      if (epoch !== recordsEpoch.current) return;
+      SP(loadedProfile);
       SPub(pub);
-      if (r) SD(await getRecords());
-      else SD([]);
+      SD(loadedRecords);
       SE("");
     } catch (e) {
-      SE((e as Error).message);
+      if (epoch === recordsEpoch.current) SE((e as Error).message);
+    } finally {
+      reloadsPending.current--;
     }
   };
   useEffect(() => {
@@ -197,6 +225,7 @@ function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        recordsEpoch.current++;
         SR(null);
         SD([]);
       }
@@ -205,7 +234,108 @@ function App() {
   }, []);
   const admin = page.startsWith("admin"),
     current = page.split("/")[1] || "dashboard";
-  const allowed = (k: Kind) => !!role && modules[k].roles.includes(role);
+  const allowed = (k: Kind) => !!role && canReadKind(k, role);
+  const incomingKinds: Kind[] =
+    role && ["admin", "reviewer", "sekretaris"].includes(role)
+      ? ["member", "aspiration"]
+      : role &&
+          ["ketua", "kehormatan", "pembina", "pakar", "bala"].includes(role)
+        ? ["internal_complaint"]
+        : [];
+  const incomingEnabled =
+    !demo &&
+    ready &&
+    admin &&
+    incomingKinds.length > 0 &&
+    ["dashboard", ...incomingKinds].includes(current);
+  // Poll only the two incoming queues on relevant authenticated views. No new
+  // Realtime publication, schema change, or privileged key is required.
+  useEffect(() => {
+    if (!incomingEnabled) return;
+    let active = true;
+    let running = false;
+    let lastStart = 0;
+    let controller: AbortController | null = null;
+    setIncomingState(navigator.onLine ? "checking" : "offline");
+    setIncomingCheckedAt(null);
+    const update = async () => {
+      if (
+        !active ||
+        running ||
+        reloadsPending.current > 0 ||
+        document.visibilityState !== "visible" ||
+        !navigator.onLine
+      )
+        return;
+      if (Date.now() - lastStart < 1000) return;
+      lastStart = Date.now();
+      running = true;
+      const epoch = recordsEpoch.current;
+      const request = new AbortController();
+      controller = request;
+      const timeout = setTimeout(() => request.abort(), 10000);
+      try {
+        const latest = await getRecords(incomingKinds, request.signal);
+        if (!active || request.signal.aborted || epoch !== recordsEpoch.current)
+          return;
+        SD((previous) => {
+          const incoming = previous.filter((e) =>
+            incomingKinds.includes(e.kind),
+          );
+          if (
+            incoming.length === latest.length &&
+            incoming.every(
+              (old, i) =>
+                old.id === latest[i].id &&
+                old.updated_at === latest[i].updated_at &&
+                old.status === latest[i].status,
+            )
+          )
+            return previous;
+          return [
+            ...previous.filter((e) => !incomingKinds.includes(e.kind)),
+            ...latest,
+          ].sort(
+            (a, b) =>
+              new Date(b.created_at).getTime() -
+                new Date(a.created_at).getTime() || a.id.localeCompare(b.id),
+          );
+        });
+        setIncomingCheckedAt(Date.now());
+        setIncomingState("synced");
+      } catch {
+        // Keep existing data on network failure, then retry on the next tick.
+        if (active && epoch === recordsEpoch.current)
+          setIncomingState("offline");
+      } finally {
+        clearTimeout(timeout);
+        if (controller === request) controller = null;
+        running = false;
+      }
+    };
+    const offline = () => {
+      if (active) setIncomingState("offline");
+    };
+    const visibility = () => {
+      if (document.visibilityState === "visible") void update();
+      else controller?.abort();
+    };
+    void update();
+    const timer = window.setInterval(() => void update(), 10000);
+    window.addEventListener("focus", update);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", offline);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      controller?.abort();
+      window.removeEventListener("focus", update);
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", offline);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [incomingEnabled, role]);
   const logged = async (r: Role) => {
     SR(r);
     await reload(r);
@@ -215,6 +345,7 @@ function App() {
   const logout = async () => {
     try {
       await signOut();
+      recordsEpoch.current++;
       SR(null);
       SD([]);
       go("home");
@@ -291,25 +422,75 @@ function App() {
             >
               <LayoutDashboard /> Dashboard
             </button>
-            {kinds.filter(allowed).map((k) => {
-              const I = iconMap[k];
-              return (
-                <button
-                  key={k}
-                  className={"side-item " + (current === k ? "active" : "")}
-                  onClick={() => go("admin/" + k)}
-                >
-                  <I /> {modules[k].label}
-                </button>
-              );
-            })}
-            <div className="section-label">SISTEM</div>
+            {(
+              [
+                ["ORGANISASI", ["member", "board", "member_event", "unit"]],
+                [
+                  "PROGRAM & PUBLIK",
+                  ["program", "activity", "article", "aspiration"],
+                ],
+                [
+                  "TATA KELOLA",
+                  [
+                    "meeting",
+                    "decision",
+                    "cooperation",
+                    "internal_complaint",
+                    "oversight",
+                  ],
+                ],
+                [
+                  "KEUANGAN & ARSIP",
+                  ["finance", "asset", "annual_report", "letter", "document"],
+                ],
+              ] as [string, Kind[]][]
+            )
+              .filter(([, ks]) => ks.some(allowed))
+              .map(([group, ks]) => (
+                <React.Fragment key={group}>
+                  <div className="section-label">{group}</div>
+                  {ks.filter(allowed).map((k) => {
+                    const I = iconMap[k];
+                    return (
+                      <button
+                        key={k}
+                        className={
+                          "side-item " + (current === k ? "active" : "")
+                        }
+                        onClick={() => go("admin/" + k)}
+                      >
+                        <I /> {modules[k].label}
+                      </button>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            <div className="section-label">SISTEM · SI-BMS 2.0</div>
+            {role !== "bala" && (
+              <button
+                className={
+                  "side-item " + (current === "governance" ? "active" : "")
+                }
+                onClick={() => go("admin/governance")}
+              >
+                <ShieldCheck /> Pusat tata kelola
+              </button>
+            )}
+
             <button
               className={"side-item " + (current === "outputs" ? "active" : "")}
               onClick={() => go("admin/outputs")}
             >
               <Printer /> Dokumen otomatis
             </button>
+            {["ketua", "pakar"].includes(role) && (
+              <button
+                className={"side-item " + (current === "audit" ? "active" : "")}
+                onClick={() => go("admin/audit")}
+              >
+                <History /> Riwayat aktivitas
+              </button>
+            )}
             {role === "admin" && (
               <>
                 <button
@@ -361,21 +542,24 @@ function App() {
                 <Menu />
               </button>
               <div>
-                <small>SI BMS / Ruang pengelola</small>
+                <small>SI-BMS 2.0 / Tata kelola AD/ART</small>
                 <strong>
-                  {current === "dashboard"
-                    ? "Dashboard"
-                    : current === "report"
-                      ? "Laporan"
-                      : current === "outputs"
-                        ? "Dokumen otomatis"
-                        : current === "guide"
-                          ? "Panduan Admin"
-                          : current === "settings"
-                            ? "Profil website"
-                            : current === "audit"
-                              ? "Riwayat aktivitas"
-                              : modules[current as Kind]?.label || "Dashboard"}
+                  {current === "governance"
+                    ? "Pusat tata kelola"
+                    : current === "dashboard"
+                      ? "Dashboard"
+                      : current === "report"
+                        ? "Laporan"
+                        : current === "outputs"
+                          ? "Dokumen otomatis"
+                          : current === "guide"
+                            ? "Panduan Admin"
+                            : current === "settings"
+                              ? "Profil website"
+                              : current === "audit"
+                                ? "Riwayat aktivitas"
+                                : modules[current as Kind]?.label ||
+                                  "Dashboard"}
                 </strong>
               </div>
               <span className="role">
@@ -384,11 +568,41 @@ function App() {
               </span>
             </header>
             <div className="desk-content">
+              {incomingEnabled && (
+                <div className={"incoming-sync " + incomingState} role="status">
+                  <RefreshCw size={15} />
+                  <span>
+                    {incomingState === "offline"
+                      ? "Pembaruan otomatis tertunda; data terakhir tetap ditampilkan."
+                      : incomingState === "checking"
+                        ? "Memeriksa pengajuan terbaru…"
+                        : "Pengajuan diperbarui otomatis setiap 10 detik."}
+                  </span>
+                  {incomingCheckedAt && (
+                    <small>
+                      Terakhir diperiksa:{" "}
+                      {new Date(incomingCheckedAt).toLocaleTimeString("id-ID", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                      })}
+                    </small>
+                  )}
+                </div>
+              )}
               {current === "dashboard" ? (
                 <Dashboard
                   records={records.filter((e) => allowed(e.kind))}
                   role={role}
                   go={go}
+                />
+              ) : current === "governance" && role !== "bala" ? (
+                <GovernanceView
+                  records={records}
+                  profile={profile}
+                  role={role}
+                  go={go}
+                  refresh={() => reload()}
                 />
               ) : current === "outputs" ? (
                 <OutputsView role={role} />
@@ -398,7 +612,10 @@ function App() {
                   role={role}
                 />
               ) : current === "guide" && role === "admin" ? (
-                <AdminGuide profile={profile} records={records} go={go} />
+                <>
+                  <GovernanceGuide />
+                  <AdminGuide profile={profile} records={records} go={go} />
+                </>
               ) : current === "settings" && role === "admin" ? (
                 <SettingsView
                   profile={profile}
@@ -409,7 +626,8 @@ function App() {
                     return saved;
                   }}
                 />
-              ) : current === "audit" && role === "admin" ? (
+              ) : current === "audit" &&
+                ["admin", "ketua", "pakar"].includes(role) ? (
                 <AuditView />
               ) : kinds.includes(current as Kind) &&
                 allowed(current as Kind) ? (
@@ -474,7 +692,7 @@ function App() {
               className="btn secondary login-nav"
               onClick={() => go(role ? "admin/dashboard" : "login")}
             >
-              <LogIn size={16} /> {role ? "Dashboard" : "Pengurus"}
+              <LogIn size={16} /> {role ? "Dashboard" : "Masuk SI-BMS"}
             </button>
             <button
               className="icon-btn mobile-toggle"
@@ -598,6 +816,12 @@ function App() {
                 title="Profil organisasi"
                 subtitle="Bala Melayu Senganan"
               >
+                <div className="notice">
+                  Bala yang telah memiliki akun dapat masuk melalui tombol Masuk
+                  SI-BMS untuk melihat status/KTA pribadi, ringkasan laporan
+                  yang dibagikan, dan pengaduan internal. Untuk koreksi data,
+                  hubungi Sekretariat.
+                </div>
                 <div className="profile-grid">
                   {[
                     ["Tentang organisasi", profile.about],
@@ -617,6 +841,10 @@ function App() {
                 </div>
                 <section className="panel">
                   <h2>Struktur kepengurusan</h2>
+                  <p className="muted">
+                    Dewan Sesepuh Kehormatan, Pembina dan Pakar; Ketua, Wakil
+                    Ketua, Sekretariat, Bendahara, serta bidang organisasi.
+                  </p>
                   {published.filter((e) => e.kind === "board").length ? (
                     <div className="board-grid">
                       {published
@@ -631,6 +859,9 @@ function App() {
                               <p>
                                 {e.data.position}{" "}
                                 {e.data.unitName ? " · " + e.data.unitName : ""}
+                                {e.data.bidang
+                                  ? " · " + bidangName(e.data.bidang)
+                                  : ""}
                               </p>
                               <small>
                                 {e.data.start ? readableDate(e.data.start) : ""}
@@ -645,6 +876,16 @@ function App() {
                   ) : (
                     <p>Struktur resmi belum diterbitkan.</p>
                   )}
+                </section>
+                <section className="panel">
+                  <h2>12 bidang organisasi</h2>
+                  <div className="gov-bidang">
+                    {bidang.map(([code, name]) => (
+                      <div key={code}>
+                        <strong>{name}</strong>
+                      </div>
+                    ))}
+                  </div>
                 </section>
               </PublicPage>
             ) : page === "gallery" ? (
@@ -968,8 +1209,9 @@ function PublicForm({
             <ReceiptCard receipt={receipt} go={go} />
           ) : (
             <div className="notice">
-              Nomor belum ditampilkan. Hubungi pengurus; jangan kirim pengajuan
-              ulang.
+              {member
+                ? "Pendaftaran dicatat. Nomor anggota dan KTA terbit setelah verifikasi. Hubungi pengurus untuk status."
+                : "Nomor belum ditampilkan. Hubungi pengurus; jangan kirim pengajuan ulang."}
             </div>
           )}
           <button className="btn secondary" onClick={() => go("guide")}>
@@ -1100,6 +1342,37 @@ function PublicForm({
               Domisili
               <input name="domicile" required maxLength={200} />
             </label>
+            <div className="notice">
+              <strong>Persyaratan Bala Biasa (Pasal 13)</strong>
+              <p>
+                Pengurus memverifikasi persyaratan sebelum menetapkan
+                keanggotaan.
+              </p>
+            </div>
+            {[
+              [
+                "eligibleWni",
+                "Saya WNI dan berdomisili di Kalimantan Barat atau memiliki kekerabatan/keturunan dari daerah ini.",
+              ],
+              [
+                "eligibleAge",
+                "Saya berusia minimal 17 tahun atau sudah menikah.",
+              ],
+              [
+                "conduct",
+                "Saya menyatakan memenuhi ketentuan kelakuan baik dalam Pasal 13.",
+              ],
+              [
+                "adartConsent",
+                "Saya bersedia mematuhi AD/ART dan peraturan organisasi.",
+              ],
+            ].map(([name, label]) => (
+              <label key={name} className="consent">
+                <input type="checkbox" name={name} value="Ya" required />
+                {label}
+              </label>
+            ))}
+            <input type="hidden" name="memberType" value="Bala Biasa" />
           </>
         )}
         <label>
@@ -1139,8 +1412,8 @@ function Login({ onLogin }: { onLogin: (r: Role) => Promise<void> }) {
     [busy, SB] = useState(false);
   return (
     <PublicPage
-      title="Akses pengurus"
-      subtitle="Ruang kerja internal organisasi"
+      title="Akses SI-BMS"
+      subtitle="Ruang pengurus dan Bala terverifikasi"
     >
       <form
         className="panel form-panel"
@@ -1196,7 +1469,7 @@ function Login({ onLogin }: { onLogin: (r: Role) => Promise<void> }) {
         )}
         {error && <div className="error">{error}</div>}
         <button className="btn primary" disabled={busy}>
-          {busy ? "Memproses…" : demo ? "Masuk sebagai admin demo" : "Masuk"}{" "}
+          {busy ? "Memproses…" : demo ? "Masuk mode demo" : "Masuk"}{" "}
           <LogIn size={17} />
         </button>
       </form>
@@ -1212,7 +1485,7 @@ function Dashboard({
   role: Role;
   go: (s: string) => void;
 }) {
-  const permitted = kinds.filter((k) => modules[k].roles.includes(role));
+  const permitted = kinds.filter((k) => canReadKind(k, role));
   const count = (k: Kind) => records.filter((e) => e.kind === k).length;
   return (
     <>
@@ -1228,6 +1501,7 @@ function Dashboard({
           <Globe size={17} /> Buka portal publik
         </button>
       </div>
+      <GovernanceSummary records={records} role={role} go={go} />
       <div className="metric-grid">
         {permitted.slice(0, 4).map((k) => {
           const I = iconMap[k];
@@ -1335,6 +1609,24 @@ function ModuleView({
   onDelete: (e: Entry) => Promise<void>;
 }) {
   const m = modules[kind];
+  const writable = canWriteKind(kind, role);
+  const createAllowed =
+    writable && (kind !== "internal_complaint" || role === "bala");
+  const [viewOnly, setViewOnly] = useState(false);
+  const [existing, setExisting] = useState(false);
+  const protectedKinds = [
+    "aspiration",
+    "internal_complaint",
+    "member",
+    "board",
+    "member_event",
+    "finance",
+    "decision",
+    "oversight",
+    "cooperation",
+    "annual_report",
+  ];
+
   const [q, SQ] = useState(""),
     [filter, SF] = useState(initialFilter),
     [editing, SE] = useState<Entry | null>(null),
@@ -1453,25 +1745,37 @@ function ModuleView({
           <h1>{m.label}</h1>
           <p>{m.summary}</p>
         </div>
-        <button
-          className="btn primary"
-          onClick={() => {
-            SR("");
-            SE(entry(kind, "", m.statuses[0], {}));
-          }}
-        >
-          <Plus size={18} /> Tambah {m.single.toLowerCase()}
-        </button>
+        {createAllowed && (
+          <button
+            className="btn primary"
+            onClick={() => {
+              SR("");
+              setViewOnly(false);
+              setExisting(false);
+              SE(
+                entry(
+                  kind,
+                  "",
+                  m.statuses[0],
+                  kind === "member" ? { memberType: "Bala Biasa" } : {},
+                ),
+              );
+            }}
+          >
+            <Plus size={18} /> Tambah {m.single.toLowerCase()}
+          </button>
+        )}
       </div>
       {err && !editing && <div className="error">{err}</div>}
-      {kind === "member" && (
+      {kind === "member" && role !== "bala" && (
         <section className="panel member-queue">
           <div className="member-queue-top">
             <div>
               <h2>Antrean verifikasi</h2>
               <p>
                 Pengajuan mandiri dan input dibantu berada dalam satu daftar.
-                Muat ulang untuk mengambil pengajuan terbaru.
+                Pengajuan terbaru diperiksa secara otomatis di website produksi.
+                Tombol Muat ulang tetap tersedia.
               </p>
             </div>
             <div className="guide-actions">
@@ -1516,6 +1820,24 @@ function ModuleView({
           </div>
           <RegistrationShare profile={profile} go={go} compact />
         </section>
+      )}
+      {kind === "internal_complaint" && (
+        <div className="notice">
+          <strong>Rahasia · Pasal 39</strong>
+          <p>
+            Hanya Bala aktif dapat menyampaikan pengaduan kepada satu penerima
+            berwenang. Jangan masukkan data pihak lain yang tidak relevan.
+            Estimasi 30 hari kerja (Senin–Jumat) harus dikonfirmasi penerima
+            dengan memperhitungkan hari libur. Pengaduan tidak dipublikasikan.
+          </p>
+        </div>
+      )}
+      {kind === "finance" && (
+        <div className="notice">
+          Penerimaan dicatat dengan bukti; pengeluaran diajukan, disetujui
+          Ketua, lalu dicatat Bendahara. Transaksi tercatat dikunci. Iuran
+          bersifat sukarela.
+        </div>
       )}
       {kind === "unit" && (
         <div className="notice unit-help">
@@ -1639,11 +1961,19 @@ function ModuleView({
                                 ? programs.find(
                                     (p) => p.id === e.data.programId,
                                   )?.title || "Program tidak tersedia"
-                                : e.data.category ||
-                                  e.data.position ||
-                                  e.data.number ||
-                                  e.data.domicile ||
-                                  "—"}
+                                : kind === "internal_complaint"
+                                  ? "Batas: " +
+                                    (e.data.due ||
+                                      e.data.estimatedDue ||
+                                      "Belum ditetapkan") +
+                                    (e.data.due ? "" : " (estimasi)")
+                                  : e.data.bidang
+                                    ? bidangName(e.data.bidang)
+                                    : e.data.category ||
+                                      e.data.position ||
+                                      e.data.number ||
+                                      e.data.domicile ||
+                                      "—"}
                     </td>
                     <td>{readableDate(e.created_at)}</td>
                     <td>
@@ -1679,24 +2009,56 @@ function ModuleView({
                             <Printer size={16} />
                           </button>
                         )}
+                        <ApprovalActions
+                          e={e}
+                          role={role}
+                          refresh={onRefresh}
+                          notify={SR}
+                        />
+                        {((writable && kind !== "annual_report") ||
+                          (["ketua", "pakar", "pembina", "kehormatan"].includes(
+                            role,
+                          ) &&
+                            [
+                              "program",
+                              "activity",
+                              "finance",
+                              "asset",
+                              "meeting",
+                              "decision",
+                              "oversight",
+                              "cooperation",
+                            ].includes(kind))) && (
+                          <button
+                            className="icon-btn"
+                            title="Lampiran"
+                            onClick={() => SA(e)}
+                          >
+                            <Paperclip size={16} />
+                          </button>
+                        )}
                         <button
                           className="icon-btn"
-                          title="Lampiran"
-                          onClick={() => SA(e)}
-                        >
-                          <Paperclip size={16} />
-                        </button>
-                        <button
-                          className="icon-btn"
-                          title="Edit"
+                          title={
+                            writable &&
+                            !(kind === "internal_complaint" && role === "bala")
+                              ? "Edit"
+                              : "Lihat detail"
+                          }
                           onClick={() => {
                             SR("");
+                            setExisting(true);
+                            setViewOnly(
+                              !writable ||
+                                (kind === "internal_complaint" &&
+                                  role === "bala"),
+                            );
                             SE({ ...e, data: { ...e.data } });
                           }}
                         >
                           <Pencil size={16} />
                         </button>
-                        {kind !== "aspiration" && (
+                        {writable && !protectedKinds.includes(kind) && (
                           <button
                             className="icon-btn danger"
                             title="Hapus"
@@ -1746,7 +2108,12 @@ function ModuleView({
         />
       )}
       {attachment && (
-        <AttachmentModal entry={attachment} onClose={() => SA(null)} />
+        <AttachmentModal
+          entry={attachment}
+          readOnly={!writable}
+          protectDelete={protectedKinds.includes(kind)}
+          onClose={() => SA(null)}
+        />
       )}
       {kta && (
         <KtaModal
@@ -1763,6 +2130,7 @@ function ModuleView({
             className="modal"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (viewOnly) return;
               if (
                 kind === "aspiration" &&
                 (!serviceTitleBody(editing.title).trim() ||
@@ -1846,6 +2214,22 @@ function ModuleView({
                     })
                   }
                   required
+                  disabled={
+                    viewOnly ||
+                    (kind === "internal_complaint" && existing) ||
+                    (["finance", "cooperation", "annual_report"].includes(
+                      kind,
+                    ) &&
+                      existing &&
+                      [
+                        "Disetujui",
+                        "Tercatat",
+                        "Selesai",
+                        "Diperiksa",
+                      ].includes(
+                        records.find((x) => x.id === editing.id)?.status || "",
+                      ))
+                  }
                   maxLength={
                     kind === "aspiration" && serviceFromTitle(editing.title)
                       ? 120
@@ -1858,11 +2242,25 @@ function ModuleView({
                 <select
                   aria-label="Status"
                   value={editing.status}
+                  disabled={
+                    viewOnly ||
+                    (kind === "internal_complaint" && role === "bala")
+                  }
                   onChange={(e) => SE({ ...editing, status: e.target.value })}
                 >
-                  {m.statuses.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
+                  {m.statuses
+                    .filter(
+                      (s) =>
+                        s === editing.status ||
+                        !(
+                          ["finance", "cooperation", "annual_report"].includes(
+                            kind,
+                          ) && ["Disetujui", "Diperiksa"].includes(s)
+                        ),
+                    )
+                    .map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
                 </select>
               </label>
               {kind === "member" && potentialDuplicates.length > 0 && (
@@ -1887,69 +2285,135 @@ function ModuleView({
                   informasi rahasia.
                 </div>
               )}
-              {m.fields.map((f) => {
-                const val = editing.data[f.name] || "";
-                const update = (value: string) =>
-                  SE({
-                    ...editing,
-                    data: { ...editing.data, [f.name]: value },
-                  });
-                return (
-                  <label key={f.name}>
-                    {f.label}
-                    {f.type === "textarea" ? (
-                      <textarea
-                        rows={4}
-                        value={val}
-                        onChange={(e) => update(e.target.value)}
-                        required={f.required}
-                      />
-                    ) : f.type === "select" ||
-                      f.type === "program" ||
-                      f.type === "unit" ? (
-                      <select
-                        aria-label={f.label}
-                        value={val}
-                        onChange={(e) => update(e.target.value)}
-                        required={f.required}
-                      >
-                        <option value="">Pilih…</option>
-                        {f.type === "program" || f.type === "unit"
-                          ? (f.type === "program"
-                              ? programs
-                              : units.filter((u) => u.id !== editing.id)
-                            ).map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.title}
-                              </option>
-                            ))
-                          : f.options?.map((o) => <option key={o}>{o}</option>)}
-                      </select>
-                    ) : (
-                      <input
-                        type={f.type || "text"}
-                        min={f.type === "number" ? 0 : undefined}
-                        step={f.type === "number" ? 1 : undefined}
-                        value={val}
-                        onChange={(e) => update(e.target.value)}
-                        required={f.required}
-                      />
-                    )}
-                    {f.name === "photo" && (
-                      <UploadImage
-                        folder="media"
-                        onChange={(url) =>
-                          SE((old) =>
-                            old
-                              ? { ...old, data: { ...old.data, photo: url } }
-                              : old,
-                          )
-                        }
-                      />
-                    )}
-                  </label>
-                );
-              })}
+              {kind === "internal_complaint" && editing.data.estimatedDue && (
+                <p className="notice">
+                  Estimasi awal: {editing.data.estimatedDue}. Penerima
+                  menentukan tanggal terkonfirmasi.
+                </p>
+              )}
+              {m.fields
+                .filter(
+                  (f) =>
+                    kind !== "internal_complaint" ||
+                    role !== "bala" ||
+                    existing ||
+                    ["recipient", "description", "evidence"].includes(f.name),
+                )
+                .map((f) => {
+                  const locked =
+                    viewOnly ||
+                    (kind === "internal_complaint" &&
+                      existing &&
+                      ["recipient", "description", "evidence"].includes(
+                        f.name,
+                      )) ||
+                    (["finance", "cooperation", "annual_report"].includes(
+                      kind,
+                    ) &&
+                      existing &&
+                      [
+                        "Disetujui",
+                        "Tercatat",
+                        "Selesai",
+                        "Diperiksa",
+                      ].includes(
+                        records.find((x) => x.id === editing.id)?.status || "",
+                      ));
+                  const val = editing.data[f.name] || "";
+                  const update = (value: string) =>
+                    SE({
+                      ...editing,
+                      data: { ...editing.data, [f.name]: value },
+                    });
+                  return (
+                    <label key={f.name}>
+                      {f.label}
+                      {f.type === "textarea" ? (
+                        <textarea
+                          rows={4}
+                          disabled={locked}
+                          value={val}
+                          onChange={(e) => update(e.target.value)}
+                          required={f.required}
+                        />
+                      ) : f.type === "select" ||
+                        f.type === "program" ||
+                        f.type === "unit" ||
+                        f.type === "member" ||
+                        f.type === "meeting" ||
+                        f.type === "decision" ? (
+                        <select
+                          disabled={locked}
+                          aria-label={f.label}
+                          value={val}
+                          onChange={(e) => update(e.target.value)}
+                          required={f.required}
+                        >
+                          <option value="">Pilih…</option>
+                          {[
+                            "program",
+                            "unit",
+                            "member",
+                            "meeting",
+                            "decision",
+                          ].includes(f.type || "")
+                            ? records
+                                .filter(
+                                  (r) =>
+                                    r.kind === f.type && r.id !== editing.id,
+                                )
+                                .map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.title}
+                                  </option>
+                                ))
+                            : f.options?.map((o) => (
+                                <option key={o} value={o}>
+                                  {f.name === "bidang"
+                                    ? o + " · " + bidangName(o)
+                                    : f.name === "recipient"
+                                      ? roles[o as Role]
+                                      : o}
+                                </option>
+                              ))}
+                        </select>
+                      ) : (
+                        <input
+                          type={f.type || "text"}
+                          disabled={locked}
+                          min={f.type === "number" ? 0 : undefined}
+                          step={f.type === "number" ? 1 : undefined}
+                          value={val}
+                          onChange={(e) => update(e.target.value)}
+                          required={f.required}
+                        />
+                      )}
+                      {f.name === "photo" && !locked && (
+                        <UploadImage
+                          folder="media"
+                          onChange={(url) =>
+                            SE((old) =>
+                              old
+                                ? { ...old, data: { ...old.data, photo: url } }
+                                : old,
+                            )
+                          }
+                        />
+                      )}
+                    </label>
+                  );
+                })}
+              {kind === "meeting" && (
+                <>
+                  <AttendanceRegister
+                    e={editing}
+                    records={records}
+                    disabled={viewOnly}
+                    change={(data) => SE({ ...editing, data })}
+                  />
+                  <MeetingCheck e={editing} />
+                </>
+              )}
             </div>
             <footer>
               <button
@@ -1959,9 +2423,11 @@ function ModuleView({
               >
                 Batal
               </button>
-              <button className="btn primary" disabled={busy}>
-                {busy ? "Menyimpan…" : "Simpan data"}
-              </button>
+              {!viewOnly && (
+                <button className="btn primary" disabled={busy}>
+                  {busy ? "Menyimpan…" : "Simpan data"}
+                </button>
+              )}
             </footer>
           </form>
         </div>
@@ -2033,7 +2499,14 @@ function Report({ records, role }: { records: Entry[]; role: Role }) {
           </label>
           <button
             className="btn secondary"
-            onClick={() => csv(rows, "Laporan_BMS")}
+            onClick={() =>
+              csv(
+                rows.filter(
+                  (e) => e.kind !== "internal_complaint" && e.kind !== "member",
+                ),
+                "Laporan_BMS",
+              )
+            }
           >
             <Download size={16} /> Ekspor rekap
           </button>
@@ -2047,7 +2520,7 @@ function Report({ records, role }: { records: Entry[]; role: Role }) {
           </thead>
           <tbody>
             {kinds
-              .filter((k) => modules[k].roles.includes(role))
+              .filter((k) => canReadKind(k, role))
               .map((k) => (
                 <tr key={k}>
                   <td>{modules[k].label}</td>
@@ -2171,6 +2644,30 @@ function SettingsView({
         setelah berhasil disimpan.
       </p>
       <fieldset disabled={busy} className="settings-fields">
+        <div className="notice">
+          <strong>Draf profil berdasarkan AD/ART 2026</strong>
+          <p>
+            Isi hanya kolom profil yang masih kosong. Verifikasi naskah yang
+            telah disahkan dan isi legalitas berdasarkan bukti. Tidak mengubah
+            logo, organisasi, kebijakan privasi atau data yang sudah diisi.
+          </p>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() =>
+              SP((prev) => ({
+                ...prev,
+                ...Object.fromEntries(
+                  Object.entries(adartProfileDraft).filter(
+                    ([k]) => !String(prev[k as keyof Profile] || "").trim(),
+                  ),
+                ),
+              }))
+            }
+          >
+            Muat draf AD/ART ke kolom kosong
+          </button>
+        </div>
         <div className="marwah-setting">
           <span className="marwah-swatches">
             <i style={{ background: "#111111" }} />
@@ -2203,6 +2700,10 @@ function SettingsView({
             signatory: "Nama pejabat penandatangan draf (internal)",
             position: "Jabatan penandatangan (internal)",
             place: "Tempat penerbitan dokumen (internal)",
+            expenseThreshold:
+              "Batas nominal pengeluaran khusus (Rp, sesuai keputusan BMS; kosong jika belum ditetapkan)",
+            expenseThresholdRef:
+              "Nomor keputusan penetapan batas nominal pengeluaran",
             primary: "Warna utama",
             gold: "Warna aksen",
           }) as [keyof Profile, string][]
@@ -2233,7 +2734,13 @@ function SettingsView({
               />
             ) : (
               <input
-                type={["primary", "gold"].includes(key) ? "color" : "text"}
+                type={
+                  ["primary", "gold"].includes(key)
+                    ? "color"
+                    : key === "expenseThreshold"
+                      ? "number"
+                      : "text"
+                }
                 value={p[key]}
                 onChange={(e) => SP({ ...p, [key]: e.target.value })}
               />

@@ -1,5 +1,65 @@
+# SI-BMS 2.0 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+
+Rilis 2.0.0 | React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Identitas hitam dan kuning emas dipertahankan.
+
+## PENTING — Pengguna SI-BMS yang sudah berjalan
+
+**JANGAN menjalankan schema.sql ulang. JANGAN menghapus database, tabel, akun, storage, secret atau proyek.** Migrasi 2.0 bersifat tambahan, mengubah aturan akses dan status, mempertahankan data 1.x. Anda tetap memakai GitHub, Supabase, Cloudflare dan Turnstile yang sama.
+
+1. Buat cadangan database dan Storage serta catat deployment/commit sebelumnya. Jika memungkinkan, uji pada proyek Supabase terpisah dengan data fiktif terlebih dahulu.
+2. Ekstrak ZIP. Supabase → SQL Editor → New query. Salin seluruh isi **supabase/migration_2_0_0.sql** dan klik Run. Pastikan hasil Success. Jika register layanan 1.3.0 belum dipasang, jalankan migration_1_3_0.sql terlebih dahulu. Tidak perlu menjalankan schema.sql pada database lama. Migrasi 2.0 teruji dapat dijalankan ulang, tetapi cukup sekali. Transaksi SQL dibungkus BEGIN/COMMIT; jika error, hentikan dan minta bantuan, jangan push dahulu.
+3. Salin isi ZIP ke root repo GitHub SI-BMS yang sama. Commit/push **sekali**; biarkan Cloudflare Pages membangun versi baru. Build command npm run build, output dist. Variabel/secret lama tetap digunakan.
+4. Buka domain lama, hard refresh sekali atau buka tab baru. Masuk akun Admin utama. Pastikan data anggota, pengaduan, nomor KTA, profil dan publikasi lama masih ada. Verifikasi KTA dan pelacakan lama tetap berjalan.
+5. Profil website: muat draf AD/ART ke kolom yang masih kosong bila diperlukan. Periksa teks dan legalitas berdasarkan dokumen sah. Isi batas nominal pengeluaran dan nomor keputusan penetapan bila sudah ditetapkan. Jika belum, kosongkan — persetujuan belanja tidak akan diloloskan. Jangan menebak nilai. Simpan profil.
+6. Pusat tata kelola: periksa 12 bidang. Impor CSV kepengurusan dari dokumen sumber (file terpisah, **jangan push CSV nama ke repo GitHub**). Semua 53 baris jabatan calon impor berstatus Nonaktif, tidak publik; cocokkan kemungkinan nama ganda dan keputusan pengangkatan. Jumlah 69 anggota (66 laki-laki, 3 perempuan) dalam dokumen adalah total agregat, bukan daftar nama lengkap. Jangan membuat 69 akun/nomor anggota otomatis.
+7. Buat akun pengurus/Bala di Supabase Authentication → Users secara manual. Salin UUID pengguna → Pusat tata kelola → Hak akses akun, pilih peran. Koordinator wajib bidang; Bala wajib kaitan anggota aktif. Satu akun satu peran. Akun lama tetap admin/editor/reviewer/bendahara. Admin tidak dapat menurunkan perannya sendiri. Gunakan Auth untuk menonaktifkan akun yang tidak lagi bertugas.
+8. Uji dengan akun berbeda: Ketua, Bendahara, Pakar, Koordinator dua bidang, Bala, dan pengaduan ke penerima tertentu. Jangan memakai data pribadi nyata untuk uji awal.
+9. Bila masalah deploy, kembali ke commit Cloudflare sebelumnya, namun jangan mereset database. Migrasi mempertahankan fungsi lama tetapi aturan baru (aktivasi anggota, belanja, hak akses) tetap aktif; frontend lama tidak mengetahui field baru. Jika perlu pemulihan database, gunakan backup terverifikasi dan hati-hati agar pengajuan baru tidak hilang.
+
+## Instalasi baru (hanya proyek kosong)
+
+Jalankan supabase/schema.sql, kemudian migration_1_3_0.sql, lalu migration_2_0_0.sql. Buat akun Auth Admin dan insert mapping melalui SQL Editor sebagaimana panduan schema awal. Konfigurasi env/secret mengikuti petunjuk 1.x di bagian arsip.
+
+## Empat chapter dalam satu paket
+
+1. **Organisasi dan kebalaan:** master 12 bidang kode B01–B12 (Pasal 19/susunan pengurus); unit wilayah terpisah, impor CSV preview, jenis Bala, persyaratan Pasal 13, dasar persetujuan, status dan riwayat, masa bakti ≤4 tahun, KTA QR aktif, akses role + RLS. Masa awal/akhir, data pendiri, dan dua periode berturut-turut perlu verifikasi keputusan; belum ada otomatisasi pemilihan atau penetapan sanksi.
+2. **Tata kelola:** jenis rapat, register kehadiran pilihan (atau angka dari register sah), indikator Pasal 23–27/40–41, keputusan terkait forum selesai, program bidang, kegiatan dan dokumen terkait, kerja sama persetujuan Ketua; komitmen keuangan/jangka panjang harus merujuk keputusan Rapat Pengurus. Kuorum dan voting merupakan alat bantu; pengesahan, penundaan, usulan 1/3 MLB, pemberitahuan 7 hari dan ketentuan khusus diperiksa manual menggunakan berita acara.
+3. **Keuangan dan pengawasan:** transaksi masuk/keluar, kas bank/tunai, iuran sukarela tanpa tunggakan, alur persetujuan pengeluaran (semua belanja disetujui Ketua sebagai pengendalian tambahan; di atas batas wajib keputusan Rapat Pengurus), nominal + bukti, buku kas bulanan/tahunan, saldo dihitung dari transaksi tercatat, inventaris/pemeriksaan fisik, pengawasan serta rekomendasi, laporan berkala. LPJ tahunan harus diperiksa Pakar sebelum disetujui Ketua. Data tercatat/disetujui dikunci; koreksi melalui rekaman revisi/penyesuaian terpisah. Rekonsiliasi bank, koreksi saldo awal resmi, tutup buku dan penerimaan LPJ musyawarah tetap kegiatan administratif manual; belum ada penutupan periode otomatis.
+4. **Portal dan layanan:** draf identitas AD/ART, publikasi pengurus hanya jika dipilih, pendaftaran umum dengan persyaratan, layanan masyarakat tetap terlindungi Turnstile dan nomor register, portal Bala pribadi, KTA digital, laporan ringkas yang disetujui dan dibagikan, pengaduan internal Pasal 39 langsung ke peran penerima (Ketua/Kehormatan/Pembina/Pakar) dan pelapor Bala aktif. Admin aplikasi tidak membaca pengaduan internal. Akun dengan peran penerima yang sama dapat membaca pengaduan pada peran tersebut; bukan penugasan individu. Pengaduan di luar publikasi/ekspor laporan umum; bukti privat. Estimasi 30 hari kerja Senin–Jumat; penerima mengonfirmasi hari libur dan alasan perpanjangan secara manual. Tidak ada pengiriman WhatsApp/push eksternal. Refresh otomatis saat tab aktif untuk antrean lama dan penerima/pelapor pengaduan internal; PWA dipertahankan.
+
+## Batasan dan keputusan yang perlu disahkan
+
+- Gunakan nama bidang Pasal 19 (Kepemudaan dan Olahraga, Pendidikan dan Akhlak), bukan variasi Pasal 28, sampai pengurus menegaskan penamaan.
+- Dokumen pengurus tidak memuat tanggal awal/akhir tiap jabatan atau daftar anggota pendiri yang lengkap. Impor bersifat draf nonaktif; periksa nama yang mirip, ejaan dan jabatan sebelum publikasi.
+- Draf AD/ART tidak otomatis dipublikasikan atau mengklaim legalitas. Pengurus perlu memastikan versi yang disahkan.
+- Peran aplikasi merupakan rancangan kontrol digital, bukan pengganti mandat organisasi. Admin teknis tidak diberi akses pengaduan internal di aplikasi; pengelola database Supabase secara teknis tetap dapat mengakses database, sehingga harus terikat kebijakan kerahasiaan.
+- Akun Bala dibuat setelah verifikasi, bukan self-signup Auth terbuka. Koreksi data anggota melalui Sekretariat. Pemungutan suara bukan e-voting; tidak ada tanda tangan elektronik resmi.
+- Demo hanya simulasi lokal. Pengujian database menggunakan PostgreSQL PGlite, Auth dan Storage disimulasikan. Build dan SQL tidak membuktikan koneksi produksi Anda; uji setelah deploy. Pengujian Playwright disediakan, tetapi pada sesi pembuatan ini Chromium lokal tidak dapat dijalankan karena executable belum tersedia.
+
+## Pengujian
+- npm run build (TypeScript, Functions, Vite)
+- npm run test:schema (schema lama, regresi)
+- npm run test:v2 (SQL migrasi data lama, idempotensi, peran dan isolasi bidang, persetujuan, privasi Bala/pengaduan, publikasi laporan)
+- npm run test:submit (Cloudflare Pages Functions dengan mock)
+- npm run build lalu BMS_CHROME=/path/to/chromium python tests/governance-ui-test.py (uji UI simulasi; browser harus tersedia).
+- Uji fitur lama menggunakan checklist manual produksi, jangan menganggap pengujian simulasi sebagai verifikasi server nyata.
+
+---
+
+# Arsip petunjuk rilis 1.x (untuk referensi konfigurasi saja)
+
+**Instruksi migrasi rilis 2.0 di bagian atas selalu diutamakan.** Petunjuk yang menyebut tidak ada migrasi baru hanya berlaku pada rilis lama.
+
 # SI-BMS | Sistem Informasi Terintegrasi Bala Melayu Senganan
-**Rilis 1.3.3 — Perbaikan konfigurasi server pengajuan (23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
+**Rilis 1.3.4 — Pembaruan otomatis antrean pendaftaran dan layanan (23 Desember 2026).** React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudflare Pages + Pages Functions. Pengguna membuat proyek Supabase, repo GitHub dan Pages secara manual; paket ini bukan layanan yang sudah online.
+
+## Pembaruan 1.3.4 — pengajuan baru tanpa refresh browser
+- Dashboard, Keanggotaan dan Aspirasi masyarakat bagi Admin utama/Verifikator memeriksa dua antrean dari database setiap 10 detik selama tab aktif. Kembali ke tab atau koneksi pulih memicu pemeriksaan tambahan.
+- Hanya data keanggotaan dan aspirasi diperbarui, menggunakan sesi pengguna serta RLS yang sudah ada. Tidak ada perubahan schema, publikasi Realtime, migrasi, atau konfigurasi Cloudflare/Supabase. Tidak ada secret baru.
+- Filter, pencarian, formulir edit, dan data modul lain dipertahankan. Kegagalan jaringan tidak mengosongkan daftar yang sudah dimuat; status pemeriksaan ditampilkan dan dicoba kembali. Tombol muat ulang manual tetap tersedia.
+- Polling dihentikan ketika portal publik, logout, tab tersembunyi, atau membuka modul lain. Waktu aktual tergantung koneksi, bukan notifikasi push.
+- Jalankan tests/auto-refresh-test.py dengan build produksi mock. Setelah deploy, uji dengan dua tab/perangkat: admin tetap membuka Keanggotaan, kirim satu data contoh dari portal publik, tunggu sekitar 10 detik. Jangan memasukkan data nyata dalam pengujian.
+- Perubahan aplikasi 1.3.4 hanya menyelesaikan pembaruan otomatis antrean, belum menerapkan rancangan pengembangan AD/ART.
 
 ## Pembaruan 1.3.3 — perbaikan "Layanan pengajuan belum dikonfigurasi"
 Pesan lama berasal dari Pages Function (HTTP 503), sebelum data disimpan atau token Turnstile diperiksa di server. Keberhasilan widget Turnstile di browser hanya menandakan site key berfungsi, bukan secret key/server lengkap.

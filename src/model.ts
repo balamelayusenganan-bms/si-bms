@@ -1,4 +1,17 @@
-export type Role = "admin" | "editor" | "bendahara" | "reviewer";
+import { bidang, meetingTypes } from "./adart";
+export type Role =
+  | "admin"
+  | "editor"
+  | "bendahara"
+  | "reviewer"
+  | "ketua"
+  | "wakil"
+  | "sekretaris"
+  | "kehormatan"
+  | "pembina"
+  | "pakar"
+  | "koordinator"
+  | "bala";
 export type Kind =
   | "member"
   | "board"
@@ -11,7 +24,13 @@ export type Kind =
   | "finance"
   | "asset"
   | "document"
-  | "unit";
+  | "unit"
+  | "decision"
+  | "cooperation"
+  | "oversight"
+  | "internal_complaint"
+  | "member_event"
+  | "annual_report";
 export type Entry = {
   id: string;
   kind: Kind;
@@ -36,7 +55,10 @@ export type Field = {
     | "email"
     | "select"
     | "program"
-    | "unit";
+    | "unit"
+    | "member"
+    | "meeting"
+    | "decision";
   options?: string[];
   required?: boolean;
 };
@@ -58,19 +80,72 @@ const f = (
 const content = f("description", "Uraian", "textarea");
 const date = f("date", "Tanggal", "date");
 const relate = f("programId", "Program kerja terkait", "program");
-const editorial: Role[] = ["admin", "editor"];
-const review: Role[] = ["admin", "reviewer"];
+const editorial: Role[] = ["admin", "editor", "sekretaris"];
+const review: Role[] = ["admin", "reviewer", "sekretaris"];
+const fieldCode = f(
+  "bidang",
+  "Bidang (kode master)",
+  "select",
+  false,
+  bidang.map((b) => b[0]),
+);
+const decision = f("decisionId", "Keputusan organisasi terkait", "decision");
 export const modules: Record<Kind, Module> = {
   member: {
     label: "Keanggotaan",
     single: "Anggota",
     summary: "Pendaftaran, verifikasi dan nomor anggota.",
-    statuses: ["Menunggu verifikasi", "Aktif", "Ditolak", "Nonaktif"],
+    statuses: [
+      "Menunggu verifikasi",
+      "Aktif",
+      "Ditolak",
+      "Nonaktif",
+      "Dibekukan",
+      "Mengundurkan diri",
+      "Meninggal",
+      "Diberhentikan",
+    ],
     roles: review,
     fields: [
+      f("memberType", "Jenis Bala", "select", false, [
+        "Bala Pendiri",
+        "Bala Biasa",
+        "Bala Kehormatan",
+      ]),
       f("contact", "Nomor HP / kontak", "text", true),
       f("email", "Email", "email"),
       f("domicile", "Domisili", "text", true),
+      f(
+        "eligibleWni",
+        "WNI dan memenuhi ketentuan domisili/kekerabatan",
+        "select",
+        false,
+        ["Ya", "Belum dikonfirmasi"],
+      ),
+      f(
+        "eligibleAge",
+        "Berusia minimal 17 tahun atau sudah menikah",
+        "select",
+        false,
+        ["Ya", "Belum dikonfirmasi"],
+      ),
+      f(
+        "conduct",
+        "Pernyataan kelakuan baik sesuai Pasal 13",
+        "select",
+        false,
+        ["Ya", "Belum dikonfirmasi"],
+      ),
+      f("adartConsent", "Bersedia mematuhi AD/ART", "select", false, [
+        "Ya",
+        "Belum dikonfirmasi",
+      ]),
+      f("approvalRef", "Dasar persetujuan / keputusan / verifikasi pengurus"),
+      f(
+        "verificationNote",
+        "Catatan verifikasi / alasan perubahan status",
+        "textarea",
+      ),
       f("unitId", "Unit organisasi", "unit"),
       content,
     ],
@@ -83,6 +158,14 @@ export const modules: Record<Kind, Module> = {
     roles: editorial,
     fields: [
       f("position", "Jabatan", "text", true),
+      fieldCode,
+      f("memberId", "Relasi anggota terverifikasi", "member"),
+      f("term", "Periode berturut-turut", "select", false, ["1", "2"]),
+      f("appointment", "Nomor SK / keputusan pengangkatan"),
+      f("appointmentType", "Jenis pengangkatan", "select", false, [
+        "Tetap",
+        "Sementara / PAW",
+      ]),
       f("unitId", "Unit organisasi", "unit"),
       f(
         "public",
@@ -101,8 +184,10 @@ export const modules: Record<Kind, Module> = {
     single: "Program",
     summary: "Rencana, target dan evaluasi program kerja.",
     statuses: ["Rencana", "Berjalan", "Selesai", "Ditunda"],
-    roles: editorial,
+    roles: [...editorial, "koordinator"],
     fields: [
+      fieldCode,
+      decision,
       f("year", "Tahun", "number", true),
       f("owner", "Penanggung jawab"),
       f("target", "Target / indikator", "textarea", true),
@@ -116,9 +201,11 @@ export const modules: Record<Kind, Module> = {
     single: "Kegiatan",
     summary: "Agenda, pelaksanaan dan dokumentasi kegiatan.",
     statuses: ["Draf", "Terjadwal", "Selesai", "Dipublikasikan"],
-    roles: editorial,
+    roles: [...editorial, "koordinator"],
     fields: [
       relate,
+      fieldCode,
+      f("budget", "Rencana biaya (Rp)", "number"),
       date,
       f("place", "Lokasi"),
       f("owner", "Penanggung jawab"),
@@ -160,7 +247,7 @@ export const modules: Record<Kind, Module> = {
     single: "Aspirasi",
     summary: "Penerimaan aspirasi dan tindak lanjut.",
     statuses: ["Diterima", "Diproses", "Ditindaklanjuti", "Ditutup"],
-    roles: review,
+    roles: ["admin", "reviewer"],
     fields: [
       f("sender", "Nama pengirim"),
       f("contact", "Kontak"),
@@ -182,7 +269,7 @@ export const modules: Record<Kind, Module> = {
     ],
   },
   meeting: {
-    label: "Rapat",
+    label: "Musyawarah & rapat",
     single: "Rapat",
     summary: "Agenda, kehadiran dan notulen.",
     statuses: ["Rencana", "Selesai"],
@@ -190,7 +277,25 @@ export const modules: Record<Kind, Module> = {
     fields: [
       date,
       f("place", "Tempat"),
-      f("attendees", "Daftar peserta", "textarea"),
+      f("meetingType", "Jenis forum", "select", false, meetingTypes),
+      f("invitation", "Tanggal undangan / penyampaian usulan", "date"),
+      f("chair", "Pimpinan forum"),
+      f("secretary", "Sekretaris forum"),
+      f("eligibleCount", "Jumlah pemilik hak suara (register sah)", "number"),
+      f("presentCount", "Jumlah hadir dengan hak suara", "number"),
+      f("validVotes", "Suara sah (jika voting)", "number"),
+      f("yesVotes", "Suara setuju (jika voting)", "number"),
+      f("method", "Cara pengambilan keputusan", "select", false, [
+        "Mufakat",
+        "Pemungutan suara",
+        "Belum diputuskan",
+      ]),
+      f("attendees", "Daftar peserta / register hadir", "textarea"),
+      f(
+        "quorumNote",
+        "Catatan kuorum, penundaan, usulan dan pengecualian",
+        "textarea",
+      ),
       f("minutes", "Notulen dan keputusan", "textarea"),
     ],
   },
@@ -198,7 +303,7 @@ export const modules: Record<Kind, Module> = {
     label: "Keuangan",
     single: "Transaksi",
     summary: "Penerimaan, pengeluaran dan saldo kas.",
-    statuses: ["Draf", "Tercatat"],
+    statuses: ["Draf", "Menunggu persetujuan", "Disetujui", "Tercatat"],
     roles: ["admin", "bendahara"],
     fields: [
       f("direction", "Jenis transaksi", "select", true, [
@@ -206,6 +311,19 @@ export const modules: Record<Kind, Module> = {
         "Pengeluaran",
       ]),
       f("amount", "Jumlah (Rp)", "number", true),
+      f("account", "Kas / rekening", "select", false, ["Tunai", "Bank"]),
+      f("source", "Sumber / jenis transaksi", "select", false, [
+        "Iuran sukarela",
+        "Sumbangan sukarela",
+        "Hasil usaha sah",
+        "Bantuan sah",
+        "Lainnya",
+        "Belanja kegiatan",
+        "Operasional",
+      ]),
+      f("memberId", "Bala terkait (opsional)", "member"),
+      fieldCode,
+      decision,
       date,
       relate,
       f("reference", "Nomor bukti"),
@@ -217,9 +335,14 @@ export const modules: Record<Kind, Module> = {
     single: "Aset",
     summary: "Register aset dan kondisi barang.",
     statuses: ["Baik", "Rusak", "Hilang", "Dihapus"],
-    roles: editorial,
+    roles: [...editorial, "bendahara"],
     fields: [
       f("number", "Kode aset"),
+      f("spec", "Jenis / spesifikasi"),
+      f("acquiredYear", "Tahun perolehan", "number"),
+      f("checkDate", "Tanggal pemeriksaan fisik terakhir", "date"),
+      f("checkResult", "Hasil pemeriksaan fisik", "textarea"),
+      decision,
       f("qty", "Jumlah", "number", true),
       f("place", "Lokasi"),
       f("owner", "Penanggung jawab"),
@@ -262,8 +385,163 @@ export const modules: Record<Kind, Module> = {
       content,
     ],
   },
+  decision: {
+    label: "Keputusan organisasi",
+    single: "Keputusan",
+    summary: "Register keputusan, berita acara dan tindak lanjut Pasal 27.",
+    statuses: ["Draf", "Ditetapkan", "Ditindaklanjuti", "Selesai"],
+    roles: ["admin", "sekretaris"],
+    fields: [
+      f("meetingId", "Forum penetapan", "meeting"),
+      f("number", "Nomor keputusan"),
+      date,
+      f("owner", "Penanggung jawab"),
+      f("due", "Batas tindak lanjut", "date"),
+      f("description", "Isi keputusan", "textarea", true),
+      f("result", "Tindak lanjut", "textarea"),
+    ],
+  },
+  cooperation: {
+    label: "Kerja sama",
+    single: "Kerja sama",
+    summary: "Mitra, komitmen, keputusan rapat dan persetujuan Ketua.",
+    statuses: ["Draf", "Menunggu persetujuan", "Disetujui", "Selesai"],
+    roles: ["admin", "sekretaris", "editor"],
+    fields: [
+      f("party", "Mitra", "text", true),
+      fieldCode,
+      f("commitment", "Komitmen keuangan / jangka panjang", "select", true, [
+        "Ya",
+        "Tidak",
+      ]),
+      decision,
+      f("strategic", "Pertimbangan Dewan Sesepuh (jika strategis)", "textarea"),
+      f("start", "Awal", "date"),
+      f("end", "Akhir", "date"),
+      content,
+    ],
+  },
+  oversight: {
+    label: "Pengawasan & evaluasi",
+    single: "Temuan / rekomendasi",
+    summary: "Pemeriksaan, klarifikasi, rekomendasi dan tindak lanjut.",
+    statuses: ["Terbuka", "Klarifikasi", "Tindak lanjut", "Selesai"],
+    roles: ["admin", "pakar", "pembina", "kehormatan"],
+    fields: [
+      f("category", "Jenis", "select", true, [
+        "Administrasi",
+        "Keuangan",
+        "Program",
+        "Kepatuhan AD/ART",
+        "Pembinaan",
+        "Strategis",
+      ]),
+      date,
+      relate,
+      fieldCode,
+      f("owner", "Penanggung jawab tindak lanjut"),
+      f("description", "Temuan / arahan", "textarea", true),
+      f("recommendation", "Rekomendasi", "textarea"),
+      f("due", "Batas tindak lanjut", "date"),
+      f("result", "Klarifikasi / bukti tindak lanjut", "textarea"),
+    ],
+  },
+  internal_complaint: {
+    label: "Pengaduan internal Bala",
+    single: "Pengaduan internal",
+    summary:
+      "Pengaduan rahasia Pasal 39; hanya pelapor dan penerima berwenang.",
+    statuses: ["Diterima", "Klarifikasi", "Pemeriksaan", "Selesai"],
+    roles: ["ketua", "kehormatan", "pembina", "pakar", "bala"],
+    fields: [
+      f("recipient", "Penerima berwenang", "select", true, [
+        "ketua",
+        "kehormatan",
+        "pembina",
+        "pakar",
+      ]),
+      f("description", "Uraian dan fakta pendukung", "textarea", true),
+      f("evidence", "Bukti / referensi pendukung", "textarea"),
+      f("due", "Batas respons terkonfirmasi", "date"),
+      f("extension", "Alasan perpanjangan (jika diperlukan)", "textarea"),
+      f("result", "Hasil yang disampaikan kepada pelapor", "textarea"),
+    ],
+  },
+  member_event: {
+    label: "Riwayat kebalaan",
+    single: "Peristiwa kebalaan",
+    summary: "Peringatan, pembekuan, pengunduran diri dan keputusan.",
+    statuses: ["Draf", "Tercatat"],
+    roles: ["admin", "sekretaris", "reviewer"],
+    fields: [
+      f("memberId", "Bala", "member", true),
+      f("category", "Peristiwa", "select", true, [
+        "Peringatan lisan",
+        "Peringatan tertulis",
+        "Pembekuan",
+        "Pengaktifan kembali",
+        "Pengunduran diri",
+        "Pemberhentian",
+        "Koreksi data",
+      ]),
+      date,
+      decision,
+      f("description", "Dasar, penjelasan Bala dan tindakan", "textarea", true),
+      f("end", "Akhir pembekuan (jika ada)", "date"),
+    ],
+  },
+  annual_report: {
+    label: "Laporan berkala & LPJ",
+    single: "Laporan",
+    summary:
+      "Ringkasan yang disetujui untuk Bala; bukan data transaksi privat.",
+    statuses: ["Draf", "Diperiksa", "Disetujui"],
+    roles: ["admin", "sekretaris", "bendahara"],
+    fields: [
+      f("category", "Periode", "select", true, [
+        "Bulanan",
+        "Semesteran",
+        "Tahunan",
+      ]),
+      f("year", "Tahun", "number", true),
+      f("period", "Bulan / semester"),
+      f("description", "Ringkasan untuk Bala", "textarea", true),
+      f("review", "Referensi pemeriksaan Dewan Pakar"),
+      decision,
+      f("publicToMembers", "Bagikan ringkasan ke Bala", "select", false, [
+        "Tidak",
+        "Ya",
+      ]),
+    ],
+  },
 };
 export const kinds = Object.keys(modules) as Kind[];
+const monitor: Kind[] = [
+  "board",
+  "program",
+  "activity",
+  "meeting",
+  "decision",
+  "cooperation",
+  "finance",
+  "asset",
+  "oversight",
+  "annual_report",
+];
+export function canReadKind(k: Kind, r: Role) {
+  return (
+    modules[k].roles.includes(r) ||
+    (k === "unit" && r !== "bala") ||
+    (["ketua", "wakil", "pakar", "pembina", "kehormatan"].includes(r) &&
+      monitor.includes(k)) ||
+    (r === "bendahara" && ["program", "decision"].includes(k)) ||
+    (r === "bala" && ["member", "annual_report"].includes(k))
+  );
+}
+export function canWriteKind(k: Kind, r: Role) {
+  return modules[k].roles.includes(r);
+}
+
 export type Profile = {
   tagline: string;
   about: string;
@@ -282,6 +560,8 @@ export type Profile = {
   aspirationOpen: string;
   primary: string;
   gold: string;
+  expenseThreshold: string;
+  expenseThresholdRef: string;
 };
 export const initialProfile: Profile = {
   tagline: "Merawat identitas, memperkuat kebersamaan.",
@@ -301,6 +581,8 @@ export const initialProfile: Profile = {
   aspirationOpen: "Tidak",
   primary: "#111111",
   gold: "#d4af37",
+  expenseThreshold: "",
+  expenseThresholdRef: "",
 };
 export const rupiah = (n: number) =>
   new Intl.NumberFormat("id-ID", {
@@ -374,7 +656,7 @@ export const templateNames: Record<Template, string> = {
   finance: "Bukti transaksi",
 };
 export const templateFor = (e: Entry, role: Role): Template | null =>
-  !modules[e.kind].roles.includes(role)
+  !modules[e.kind].roles.includes(role) || role === "koordinator"
     ? null
     : e.kind === "member"
       ? e.status === "Aktif"
@@ -422,7 +704,7 @@ export const publicFields = (e: Entry): Entry => ({
   data: Object.fromEntries(
     Object.entries(e.data).filter(([k]) =>
       e.kind === "board"
-        ? ["position", "start", "end", "unitName"].includes(k)
+        ? ["position", "start", "end", "unitName", "bidang"].includes(k)
         : ["description", "category", "date", "photo", "place"].includes(k),
     ),
   ),

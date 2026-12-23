@@ -49,7 +49,10 @@ export function UploadImage({
       <div className="upload-label">
         <Upload size={15} /> {busy ? "Mengunggah…" : "Unggah JPEG/PNG/WebP"}
         <input
-          type="file" aria-label={folder==="logo"?"Unggah logo resmi":"Unggah foto publik"}
+          type="file"
+          aria-label={
+            folder === "logo" ? "Unggah logo resmi" : "Unggah foto publik"
+          }
           accept="image/jpeg,image/png,image/webp"
           disabled={busy}
           onChange={async (e) => {
@@ -77,9 +80,13 @@ export function UploadImage({
 export function AttachmentModal({
   entry,
   onClose,
+  readOnly = false,
+  protectDelete = false,
 }: {
   entry: Entry;
   onClose: () => void;
+  readOnly?: boolean;
+  protectDelete?: boolean;
 }) {
   const [files, F] = useState<Attachment[]>([]),
     [busy, B] = useState(false),
@@ -112,32 +119,36 @@ export function AttachmentModal({
               : "Penyimpanan privat sesuai hak akses modul. Maksimal 6 MB."}
           </p>
           {err && <div className="error">{err}</div>}
-          <input
-            aria-label="Pilih lampiran"
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx"
-            onChange={(e) => P(e.target.files?.[0] || null)}
-          />
-          <button
-            className="btn primary"
-            disabled={busy || !pick}
-            onClick={async () => {
-              if (!pick) return;
-              B(true);
-              E("");
-              try {
-                await uploadFile(entry, pick);
-                P(null);
-                await load();
-              } catch (e) {
-                E((e as Error).message);
-              } finally {
-                B(false);
-              }
-            }}
-          >
-            <Upload size={16} /> {busy ? "Memproses…" : "Unggah lampiran"}
-          </button>
+          {!readOnly && (
+            <>
+              <input
+                aria-label="Pilih lampiran"
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx"
+                onChange={(e) => P(e.target.files?.[0] || null)}
+              />
+              <button
+                className="btn primary"
+                disabled={busy || !pick}
+                onClick={async () => {
+                  if (!pick) return;
+                  B(true);
+                  E("");
+                  try {
+                    await uploadFile(entry, pick);
+                    P(null);
+                    await load();
+                  } catch (e) {
+                    E((e as Error).message);
+                  } finally {
+                    B(false);
+                  }
+                }}
+              >
+                <Upload size={16} /> {busy ? "Memproses…" : "Unggah lampiran"}
+              </button>
+            </>
+          )}
           {files.length ? (
             files.map((f) => (
               <div className="attachment-row" key={f.name}>
@@ -162,25 +173,27 @@ export function AttachmentModal({
                 >
                   <Download size={17} />
                 </button>
-                <button
-                  className="icon-btn danger"
-                  title="Hapus lampiran"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!confirm("Hapus lampiran ini?")) return;
-                    B(true);
-                    try {
-                      await removeFile(entry, f);
-                      await load();
-                    } catch (e) {
-                      E((e as Error).message);
-                    } finally {
-                      B(false);
-                    }
-                  }}
-                >
-                  <Trash2 size={17} />
-                </button>
+                {!readOnly && !protectDelete && (
+                  <button
+                    className="icon-btn danger"
+                    title="Hapus lampiran"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!confirm("Hapus lampiran ini?")) return;
+                      B(true);
+                      try {
+                        await removeFile(entry, f);
+                        await load();
+                      } catch (e) {
+                        E((e as Error).message);
+                      } finally {
+                        B(false);
+                      }
+                    }}
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                )}
               </div>
             ))
           ) : (

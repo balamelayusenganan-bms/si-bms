@@ -201,9 +201,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     };
     if (
       Array.isArray(verdict["error-codes"]) &&
-      verdict["error-codes"].includes(
-        "invalid-input-secret",
-      )
+      verdict["error-codes"].includes("invalid-input-secret")
     )
       return json(
         {
@@ -225,7 +223,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       );
     const allowed =
       kind === "member"
-        ? ["contact", "email", "domicile", "description"]
+        ? [
+            "contact",
+            "email",
+            "domicile",
+            "description",
+            "eligibleWni",
+            "eligibleAge",
+            "conduct",
+            "adartConsent",
+            "memberType",
+          ]
         : ["sender", "contact", "description"];
     const clean: Record<string, string> = { consent: "Ya" };
     for (const k of allowed) {
