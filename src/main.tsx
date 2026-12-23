@@ -1,0 +1,1715 @@
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardList,
+  FileText,
+  FolderArchive,
+  Globe,
+  HandHeart,
+  Home,
+  Landmark,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Package,
+  Plus,
+  Search,
+  Settings,
+  ShieldCheck,
+  Users,
+  Wallet,
+  X,
+  Download,
+  Pencil,
+  Trash2,
+  ExternalLink,
+  Mountain,
+  History,
+  Network,
+  CreditCard,
+  Paperclip,
+  Printer,
+  ImageIcon,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
+  demo,
+  getPublic,
+  getRecords,
+  getProfile,
+  saveProfile,
+  saveRecord,
+  deleteRecord,
+  submitPublic,
+  currentRole,
+  signIn,
+  signOut,
+  getAudit,
+  getPrivateProfile,
+  createOutput,
+  supabase,
+} from "./api";
+import {
+  Entry,
+  Kind,
+  Profile,
+  Role,
+  modules,
+  kinds,
+  initialProfile,
+  rupiah,
+  readableDate,
+  entry,
+  safeUrl,
+  Output,
+  templateFor,
+} from "./model";
+import "./styles.css";
+import {
+  AttachmentModal,
+  KtaModal,
+  OutputModal,
+  OutputsView,
+  VerifyView,
+  UploadImage,
+  Captcha,
+} from "./extras";
+const iconMap: Record<Kind, LucideIcon> = {
+  member: Users,
+  board: Landmark,
+  program: ClipboardList,
+  activity: CalendarDays,
+  article: BookOpen,
+  aspiration: MessageCircle,
+  letter: FileText,
+  meeting: Users,
+  finance: Wallet,
+  asset: Package,
+  document: FolderArchive,
+  unit: Network,
+};
+const roles: Record<Role, string> = {
+  admin: "Admin utama",
+  editor: "Pengelola konten",
+  bendahara: "Bendahara",
+  reviewer: "Verifikator",
+};
+const route = () => location.hash.slice(1) || "home";
+function App() {
+  const [page, S] = useState(route),
+    [mobile, SM] = useState(false),
+    [role, SR] = useState<Role | null>(null),
+    [profile, SP] = useState(initialProfile),
+    [published, SPub] = useState<Entry[]>([]),
+    [records, SD] = useState<Entry[]>([]),
+    [error, SE] = useState(""),
+    [toast, ST] = useState(""),
+    [ready, SRd] = useState(false);
+  const go = (p: string) => {
+    location.hash = p;
+    SM(false);
+  };
+  useEffect(() => {
+    const on = () => {
+      S(route());
+      SM(false);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  const reload = async (r: Role | null = role) => {
+    try {
+      const [p, pub] = await Promise.all([getProfile(), getPublic()]);
+      SP(r === "admin" ? await getPrivateProfile() : p);
+      SPub(pub);
+      if (r) SD(await getRecords());
+      else SD([]);
+      SE("");
+    } catch (e) {
+      SE((e as Error).message);
+    }
+  };
+  useEffect(() => {
+    currentRole()
+      .then(async (r) => {
+        SR(r);
+        await reload(r);
+      })
+      .catch((e) => SE(e.message))
+      .finally(() => SRd(true));
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => ST(""), 4200);
+    return () => clearTimeout(t);
+  }, [toast]);
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--green",
+      /^#[a-f0-9]{6}$/i.test(profile.primary) ? profile.primary : "#164b3c",
+    );
+    document.documentElement.style.setProperty(
+      "--gold",
+      /^#[a-f0-9]{6}$/i.test(profile.gold) ? profile.gold : "#d5b46e",
+    );
+  }, [profile.primary, profile.gold]);
+  useEffect(() => {
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        SR(null);
+        SD([]);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  const admin = page.startsWith("admin"),
+    current = page.split("/")[1] || "dashboard";
+  const allowed = (k: Kind) => !!role && modules[k].roles.includes(role);
+  const logged = async (r: Role) => {
+    SR(r);
+    await reload(r);
+    go("admin/dashboard");
+    ST("Berhasil masuk");
+  };
+  const logout = async () => {
+    try {
+      await signOut();
+      SR(null);
+      SD([]);
+      go("home");
+      ST("Anda telah keluar");
+    } catch (e) {
+      SE((e as Error).message);
+    }
+  };
+  const notify = (s: string) => ST(s);
+  const brand = (
+    <>
+      <span className="logo">
+        {safeUrl(profile.logo) ? (
+          <img src={safeUrl(profile.logo)} alt="Logo BMS" />
+        ) : (
+          <span>
+            BM<span>S</span>
+          </span>
+        )}
+      </span>
+      <span className="brand-text">
+        Bala Melayu <strong>Senganan</strong>
+      </span>
+    </>
+  );
+  const nav = [
+    ["home", "Beranda"],
+    ["profile", "Profil"],
+    ["culture", "Adat & budaya"],
+    ["news", "Berita"],
+    ["agenda", "Kegiatan"],
+    ["gallery", "Galeri"],
+    ["contact", "Kontak"],
+  ];
+  return (
+    <>
+      {demo && (
+        <div className="demo-strip">
+          <span>
+            <ShieldCheck size={14} /> Mode pratinjau · data hanya tersimpan di
+            browser ini. Jangan masukkan data pribadi nyata.
+          </span>
+        </div>
+      )}
+      {error && (
+        <div className="error global-error">
+          {error}
+          <button onClick={() => SE("")} aria-label="Tutup pesan">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {!ready ? (
+        <div className="loading">Memuat portal…</div>
+      ) : admin && role ? (
+        <div className="workspace">
+          <aside className={"side " + (mobile ? "open" : "")}>
+            <button className="brand side-brand" onClick={() => go("home")}>
+              {brand}
+            </button>
+            <button
+              className="side-item mobile-toggle"
+              onClick={() => SM(false)}
+            >
+              <X /> Tutup menu
+            </button>
+            <div className="section-label">RUANG PENGELOLA</div>
+            <button
+              className={
+                "side-item " + (current === "dashboard" ? "active" : "")
+              }
+              onClick={() => go("admin/dashboard")}
+            >
+              <LayoutDashboard /> Dashboard
+            </button>
+            {kinds.filter(allowed).map((k) => {
+              const I = iconMap[k];
+              return (
+                <button
+                  key={k}
+                  className={"side-item " + (current === k ? "active" : "")}
+                  onClick={() => go("admin/" + k)}
+                >
+                  <I /> {modules[k].label}
+                </button>
+              );
+            })}
+            <div className="section-label">SISTEM</div>
+            <button
+              className={"side-item " + (current === "outputs" ? "active" : "")}
+              onClick={() => go("admin/outputs")}
+            >
+              <Printer /> Dokumen otomatis
+            </button>
+            {role === "admin" && (
+              <>
+                <button
+                  className={
+                    "side-item " + (current === "settings" ? "active" : "")
+                  }
+                  onClick={() => go("admin/settings")}
+                >
+                  <Settings /> Profil website
+                </button>
+                <button
+                  className={
+                    "side-item " + (current === "audit" ? "active" : "")
+                  }
+                  onClick={() => go("admin/audit")}
+                >
+                  <History /> Riwayat aktivitas
+                </button>
+              </>
+            )}
+            <button
+              className={"side-item " + (current === "report" ? "active" : "")}
+              onClick={() => go("admin/report")}
+            >
+              <FileText /> Laporan
+            </button>
+            <button className="side-item" onClick={() => go("home")}>
+              <Globe /> Lihat website
+            </button>
+            <button className="side-item" onClick={logout}>
+              <LogOut /> Keluar
+            </button>
+          </aside>
+          <main className="desk">
+            <header className="desk-header">
+              <button
+                className="icon-btn mobile-toggle"
+                aria-label="Menu pengelola"
+                onClick={() => SM(!mobile)}
+              >
+                <Menu />
+              </button>
+              <div>
+                <small>SI BMS / Ruang pengelola</small>
+                <strong>
+                  {current === "dashboard"
+                    ? "Dashboard"
+                    : current === "report"
+                      ? "Laporan"
+                      : current === "outputs"
+                        ? "Dokumen otomatis"
+                        : current === "settings"
+                          ? "Profil website"
+                          : current === "audit"
+                            ? "Riwayat aktivitas"
+                            : modules[current as Kind]?.label || "Dashboard"}
+                </strong>
+              </div>
+              <span className="role">
+                <span className="avatar">{roles[role][0]}</span>
+                {roles[role]}
+              </span>
+            </header>
+            <div className="desk-content">
+              {current === "dashboard" ? (
+                <Dashboard
+                  records={records.filter((e) => allowed(e.kind))}
+                  role={role}
+                  go={go}
+                />
+              ) : current === "outputs" ? (
+                <OutputsView role={role} />
+              ) : current === "report" ? (
+                <Report
+                  records={records.filter((e) => allowed(e.kind))}
+                  role={role}
+                />
+              ) : current === "settings" && role === "admin" ? (
+                <SettingsView
+                  profile={profile}
+                  onSave={async (p) => {
+                    await saveProfile(p);
+                    await reload();
+                    notify("Profil berhasil diperbarui");
+                  }}
+                />
+              ) : current === "audit" && role === "admin" ? (
+                <AuditView />
+              ) : kinds.includes(current as Kind) &&
+                allowed(current as Kind) ? (
+                <ModuleView
+                  key={current}
+                  kind={current as Kind}
+                  role={role}
+                  profile={profile}
+                  records={records}
+                  onSave={async (e) => {
+                    await saveRecord(e);
+                    await reload();
+                    notify("Data berhasil disimpan");
+                  }}
+                  onDelete={async (e) => {
+                    await deleteRecord(e);
+                    await reload();
+                    notify("Data dihapus");
+                  }}
+                />
+              ) : (
+                <div className="panel">
+                  <h2>Menu tidak tersedia</h2>
+                  <p>Peran Anda tidak memiliki akses ke menu ini.</p>
+                </div>
+              )}
+            </div>
+          </main>
+        </div>
+      ) : (
+        <>
+          <header className="public-header">
+            <button className="brand" onClick={() => go("home")}>
+              {brand}
+            </button>
+            <nav className={mobile ? "open" : ""}>
+              {nav.map(([p, n]) => (
+                <button
+                  key={p}
+                  className={page === p ? "selected" : ""}
+                  onClick={() => go(p)}
+                >
+                  {n}
+                </button>
+              ))}
+            </nav>
+            <button
+              className="btn secondary login-nav"
+              onClick={() => go(role ? "admin/dashboard" : "login")}
+            >
+              <LogIn size={16} /> {role ? "Dashboard" : "Pengurus"}
+            </button>
+            <button
+              className="icon-btn mobile-toggle"
+              onClick={() => SM(!mobile)}
+              aria-label="Menu navigasi"
+            >
+              <Menu />
+            </button>
+          </header>
+          <main className="public-main">
+            {page === "home" ? (
+              <>
+                <section className="hero">
+                  <div className="hero-content">
+                    <div className="eyebrow">
+                      <span /> Portal organisasi
+                    </div>
+                    <h1>
+                      Bala Melayu
+                      <br />
+                      <em>Senganan.</em>
+                    </h1>
+                    <p>{profile.tagline}</p>
+                    <div className="hero-actions">
+                      <button
+                        className="btn gold"
+                        onClick={() => go("register")}
+                      >
+                        Pendaftaran anggota <ArrowRight size={19} />
+                      </button>
+                      <button
+                        className="btn outline-light"
+                        onClick={() => go("profile")}
+                      >
+                        Kenali organisasi
+                      </button>
+                    </div>
+                  </div>
+                  <div className="hero-decoration" aria-hidden="true">
+                    <div className="woven"></div>
+                    <div className="hero-monogram">
+                      <div className="monogram-edge">
+                        {safeUrl(profile.logo) ? (
+                          <img
+                            className="hero-logo"
+                            src={safeUrl(profile.logo)}
+                            alt="Logo resmi BMS"
+                          />
+                        ) : (
+                          <span>BMS</span>
+                        )}
+                        <span className="monogram-small">MELAYU SENGANAN</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+                <section className="quick-grid">
+                  <button onClick={() => go("culture")}>
+                    <span className="quick-icon">
+                      <BookOpen />
+                    </span>
+                    <span>
+                      <strong>Adat & budaya</strong>
+                      <small>Literasi dan informasi budaya</small>
+                    </span>
+                    <ArrowUpRight />
+                  </button>
+                  <button onClick={() => go("agenda")}>
+                    <span className="quick-icon">
+                      <CalendarDays />
+                    </span>
+                    <span>
+                      <strong>Agenda kegiatan</strong>
+                      <small>Ikuti kegiatan organisasi</small>
+                    </span>
+                    <ArrowUpRight />
+                  </button>
+                  <button onClick={() => go("aspiration")}>
+                    <span className="quick-icon">
+                      <HandHeart />
+                    </span>
+                    <span>
+                      <strong>Aspirasi masyarakat</strong>
+                      <small>Sampaikan masukan Anda</small>
+                    </span>
+                    <ArrowUpRight />
+                  </button>
+                </section>
+                <section className="content-wrap">
+                  <div className="heading-row">
+                    <div>
+                      <span className="kicker">Informasi publik</span>
+                      <h2>Berita & kegiatan terbaru</h2>
+                    </div>
+                    <button className="text-btn" onClick={() => go("news")}>
+                      Lihat berita <ArrowRight size={16} />
+                    </button>
+                  </div>
+                  <PublicCards
+                    entries={published
+                      .filter((e) => e.kind !== "board")
+                      .slice(0, 3)}
+                    go={go}
+                  />
+                </section>
+                <section className="join-banner">
+                  <div>
+                    <h2>Terhubung dengan BMS</h2>
+                    <p>
+                      Daftarkan diri atau sampaikan aspirasi kepada pengurus.
+                    </p>
+                  </div>
+                  <button
+                    className="btn primary"
+                    onClick={() => go("register")}
+                  >
+                    Daftar anggota <ArrowRight size={17} />
+                  </button>
+                </section>
+              </>
+            ) : page === "profile" ? (
+              <PublicPage
+                title="Profil organisasi"
+                subtitle="Bala Melayu Senganan"
+              >
+                <div className="profile-grid">
+                  {[
+                    ["Tentang organisasi", profile.about],
+                    ["Visi", profile.vision],
+                    ["Misi", profile.mission],
+                    ["Legalitas", profile.legal],
+                    ["AD/ART", profile.adart],
+                  ].map(([title, value]) => (
+                    <section className="panel" key={title}>
+                      <h2>{title}</h2>
+                      <p className="preserve">
+                        {value ||
+                          "Informasi resmi belum diterbitkan oleh pengurus."}
+                      </p>
+                    </section>
+                  ))}
+                </div>
+                <section className="panel">
+                  <h2>Struktur kepengurusan</h2>
+                  {published.filter((e) => e.kind === "board").length ? (
+                    <div className="board-grid">
+                      {published
+                        .filter((e) => e.kind === "board")
+                        .map((e) => (
+                          <div className="board-card" key={e.id}>
+                            <span className="quick-icon">
+                              <Users />
+                            </span>
+                            <div>
+                              <strong>{e.title}</strong>
+                              <p>
+                                {e.data.position}{" "}
+                                {e.data.unitName ? " · " + e.data.unitName : ""}
+                              </p>
+                              <small>
+                                {e.data.start ? readableDate(e.data.start) : ""}
+                                {e.data.end
+                                  ? " – " + readableDate(e.data.end)
+                                  : ""}
+                              </small>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  ) : (
+                    <p>Struktur resmi belum diterbitkan.</p>
+                  )}
+                </section>
+              </PublicPage>
+            ) : page === "gallery" ? (
+              <PublicPage
+                title="Galeri"
+                subtitle="Dokumentasi yang diterbitkan oleh pengurus"
+              >
+                <PublicCards
+                  entries={published.filter(
+                    (e) => e.kind !== "board" && !!safeUrl(e.data.photo),
+                  )}
+                  go={go}
+                />
+              </PublicPage>
+            ) : page.startsWith("verify/") ? (
+              <PublicPage
+                title="Verifikasi KTA"
+                subtitle="Pemeriksaan status keanggotaan"
+              >
+                <VerifyView token={page.split("/")[1]} />
+              </PublicPage>
+            ) : ["culture", "news", "agenda"].includes(page) ? (
+              <PublicPage
+                title={
+                  page === "culture"
+                    ? "Adat & budaya"
+                    : page === "news"
+                      ? "Berita dan publikasi"
+                      : "Agenda kegiatan"
+                }
+                subtitle="Informasi terbaru dari organisasi"
+              >
+                <PublicCards
+                  entries={published.filter((e) =>
+                    page === "agenda"
+                      ? e.kind === "activity"
+                      : e.kind === "article" &&
+                        (page === "culture"
+                          ? e.data.category === "Adat dan budaya"
+                          : true),
+                  )}
+                  go={go}
+                />
+              </PublicPage>
+            ) : page.startsWith("detail/") ? (
+              <PublicPage
+                title={
+                  published.find((e) => e.id === page.split("/")[1])?.title ||
+                  "Informasi tidak tersedia"
+                }
+                subtitle="Publikasi organisasi"
+              >
+                {(() => {
+                  const e = published.find((e) => e.id === page.split("/")[1]);
+                  return e ? (
+                    <article className="panel article">
+                      <small>
+                        {e.data.category} · {readableDate(e.data.date)}
+                      </small>
+                      {safeUrl(e.data.photo) && (
+                        <img src={safeUrl(e.data.photo)} alt={e.title} />
+                      )}
+                      <p className="preserve">
+                        {e.data.description || "Belum ada uraian."}
+                      </p>
+                      {e.data.place && <p>Lokasi: {e.data.place}</p>}
+                    </article>
+                  ) : (
+                    <p>Artikel tidak ditemukan atau belum dipublikasikan.</p>
+                  );
+                })()}
+              </PublicPage>
+            ) : page === "register" || page === "aspiration" ? (
+              <PublicForm
+                key={page}
+                profile={profile}
+                kind={page === "register" ? "member" : "aspiration"}
+                onSuccess={async () => {
+                  await reload();
+                  notify("Pengajuan berhasil disimpan");
+                }}
+              />
+            ) : page === "privacy" ? (
+              <PublicPage
+                title="Kebijakan privasi"
+                subtitle="Pengelolaan data pengajuan"
+              >
+                <div className="panel preserve">
+                  {profile.privacy ||
+                    "Kebijakan privasi resmi belum diterbitkan."}
+                </div>
+              </PublicPage>
+            ) : page === "contact" ? (
+              <PublicPage
+                title="Kontak organisasi"
+                subtitle="Hubungi pengurus Bala Melayu Senganan"
+              >
+                <div className="panel">
+                  <h2>Sekretariat</h2>
+                  <p className="preserve">
+                    {profile.address || "Alamat sekretariat belum diterbitkan."}
+                  </p>
+                  <h2>Kontak</h2>
+                  <p className="preserve">
+                    {profile.contact || "Kontak resmi belum diterbitkan."}
+                  </p>
+                  <button
+                    className="btn primary"
+                    onClick={() => go("aspiration")}
+                  >
+                    Sampaikan aspirasi
+                  </button>
+                </div>
+              </PublicPage>
+            ) : (
+              <Login onLogin={logged} />
+            )}
+          </main>
+          <footer className="footer">
+            <div>
+              <button className="brand" onClick={() => go("home")}>
+                {brand}
+              </button>
+              <p>Portal informasi dan manajemen organisasi.</p>
+            </div>
+            <div className="footer-links">
+              <button onClick={() => go("profile")}>Profil</button>
+              <button onClick={() => go("aspiration")}>Aspirasi</button>
+              <button onClick={() => go("contact")}>Kontak</button>
+              <button onClick={() => go("privacy")}>Privasi</button>
+            </div>
+            <div>© {new Date().getFullYear()} Bala Melayu Senganan</div>
+          </footer>
+        </>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <CheckCircle2 size={20} />
+          {toast}
+        </div>
+      )}
+    </>
+  );
+}
+function PublicPage({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <section className="page-banner">
+        <span className="eyebrow">Bala Melayu Senganan</span>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </section>
+      <section className="content-wrap subpage">{children}</section>
+    </>
+  );
+}
+function PublicCards({
+  entries,
+  go,
+}: {
+  entries: Entry[];
+  go: (s: string) => void;
+}) {
+  return entries.length ? (
+    <div className="public-cards">
+      {entries.map((e) => (
+        <button
+          className="story"
+          key={e.id}
+          onClick={() => go("detail/" + e.id)}
+        >
+          {safeUrl(e.data.photo) ? (
+            <img src={safeUrl(e.data.photo)} alt="" />
+          ) : (
+            <div className="story-placeholder">
+              {e.kind === "activity" ? (
+                <CalendarDays size={36} />
+              ) : (
+                <BookOpen size={36} />
+              )}
+            </div>
+          )}
+          <div className="story-body">
+            <small>
+              {e.data.category || modules[e.kind].label} ·{" "}
+              {readableDate(e.data.date)}
+            </small>
+            <h3>{e.title}</h3>
+            <p>{(e.data.description || "").slice(0, 120)}</p>
+            <span>
+              Baca selengkapnya <ArrowRight size={15} />
+            </span>
+          </div>
+        </button>
+      ))}
+    </div>
+  ) : (
+    <div className="empty">
+      <BookOpen size={30} />
+      <strong>Belum ada publikasi</strong>
+      <p>Berita dan kegiatan akan muncul setelah diterbitkan oleh pengurus.</p>
+    </div>
+  );
+}
+function PublicForm({
+  profile,
+  kind,
+  onSuccess,
+}: {
+  profile: Profile;
+  kind: "member" | "aspiration";
+  onSuccess: () => Promise<void>;
+}) {
+  const [busy, SB] = useState(false),
+    [err, SE] = useState(""),
+    [done, SD] = useState(false);
+  const member = kind === "member";
+  const [token, T] = useState(""),
+    [captchaId, C] = useState(0);
+  if (
+    (member ? profile.registrationOpen : profile.aspirationOpen) !== "Ya" ||
+    (!demo && !profile.privacy.trim())
+  )
+    return (
+      <PublicPage
+        title={member ? "Pendaftaran anggota" : "Aspirasi masyarakat"}
+        subtitle="Formulir sedang ditutup"
+      >
+        <div className="empty">
+          Hubungi pengurus untuk informasi lebih lanjut.
+        </div>
+      </PublicPage>
+    );
+  return (
+    <PublicPage
+      title={member ? "Pendaftaran anggota" : "Aspirasi masyarakat"}
+      subtitle={
+        member
+          ? "Ajukan pendaftaran untuk ditinjau oleh pengurus."
+          : "Sampaikan masukan kepada organisasi."
+      }
+    >
+      <form
+        className="panel form-panel"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const values = Object.fromEntries(new FormData(form)) as Record<
+            string,
+            string
+          >;
+          const { title, ...data } = values;
+          data.consent = "Ya";
+          SB(true);
+          SE("");
+          try {
+            await submitPublic(kind, title, data, token);
+            SD(true);
+            form.reset();
+            await onSuccess();
+          } catch (e) {
+            SE((e as Error).message);
+          } finally {
+            SB(false);
+            T("");
+            C((i) => i + 1);
+          }
+        }}
+      >
+        <h2>{member ? "Data calon anggota" : "Form aspirasi"}</h2>
+        {done && (
+          <div className="success">
+            Pengajuan diterima dan menunggu tindak lanjut pengurus.
+          </div>
+        )}
+        {err && <div className="error">{err}</div>}
+        <label>
+          {member ? "Nama lengkap" : "Judul aspirasi"}
+          <input name="title" required maxLength={160} />
+        </label>
+        {!member && (
+          <label>
+            Nama pengirim (opsional)
+            <input name="sender" maxLength={160} />
+          </label>
+        )}
+        <label>
+          Kontak{!member ? " (opsional)" : ""}
+          <input name="contact" required={member} maxLength={100} />
+        </label>
+        {member && (
+          <>
+            <label>
+              Email (opsional)
+              <input name="email" type="email" />
+            </label>
+            <label>
+              Domisili
+              <input name="domicile" required maxLength={200} />
+            </label>
+          </>
+        )}
+        <label>
+          {member ? "Alasan bergabung (opsional)" : "Isi aspirasi"}
+          <textarea
+            name="description"
+            rows={5}
+            required={!member}
+            maxLength={4000}
+          />
+        </label>
+        {profile.privacy && (
+          <details className="privacy-details">
+            <summary>Kebijakan privasi pengajuan</summary>
+            <p className="preserve">{profile.privacy}</p>
+          </details>
+        )}
+        <label className="consent">
+          <input type="checkbox" name="consent" required /> Saya menyetujui
+          penggunaan data ini untuk menindaklanjuti pengajuan.
+        </label>
+        <Captcha key={captchaId} onToken={T} />
+        <button disabled={busy || (!demo && !token)} className="btn primary">
+          {busy ? "Mengirim…" : "Kirim pengajuan"} <ArrowRight size={17} />
+        </button>
+      </form>
+    </PublicPage>
+  );
+}
+function Login({ onLogin }: { onLogin: (r: Role) => Promise<void> }) {
+  const [error, SE] = useState(""),
+    [busy, SB] = useState(false);
+  return (
+    <PublicPage
+      title="Akses pengurus"
+      subtitle="Ruang kerja internal organisasi"
+    >
+      <form
+        className="panel form-panel"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          SB(true);
+          SE("");
+          const d = new FormData(e.currentTarget);
+          try {
+            await onLogin(
+              await signIn(
+                String(d.get("email") || ""),
+                String(d.get("password") || ""),
+                String(d.get("role") || "admin") as Role,
+              ),
+            );
+          } catch (e) {
+            SE((e as Error).message);
+          } finally {
+            SB(false);
+          }
+        }}
+      >
+        <h2>Masuk ke dashboard</h2>
+        {demo ? (
+          <>
+            <div className="notice">
+              Mode pratinjau: akses simulasi tanpa kata sandi. Bukan autentikasi
+              produksi.
+            </div>
+            <label>
+              Peran demo
+              <select name="role" aria-label="Peran demo">
+                {Object.entries(roles).map(([key, label]) => (
+                  <option value={key} key={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : (
+          <>
+            <label>
+              Email
+              <input name="email" type="email" required />
+            </label>
+            <label>
+              Kata sandi
+              <input name="password" type="password" required />
+            </label>
+          </>
+        )}
+        {error && <div className="error">{error}</div>}
+        <button className="btn primary" disabled={busy}>
+          {busy ? "Memproses…" : demo ? "Masuk sebagai admin demo" : "Masuk"}{" "}
+          <LogIn size={17} />
+        </button>
+      </form>
+    </PublicPage>
+  );
+}
+function Dashboard({
+  records,
+  role,
+  go,
+}: {
+  records: Entry[];
+  role: Role;
+  go: (s: string) => void;
+}) {
+  const permitted = kinds.filter((k) => modules[k].roles.includes(role));
+  const count = (k: Kind) => records.filter((e) => e.kind === k).length;
+  return (
+    <>
+      <div className="desk-welcome">
+        <div>
+          <span className="kicker">Ruang kerja organisasi</span>
+          <h1>Selamat datang, {roles[role]}.</h1>
+          <p>
+            Kelola data dan pantau perkembangan organisasi dalam satu tempat.
+          </p>
+        </div>
+        <button className="btn primary" onClick={() => go("home")}>
+          <Globe size={17} /> Buka portal publik
+        </button>
+      </div>
+      <div className="metric-grid">
+        {permitted.slice(0, 4).map((k) => {
+          const I = iconMap[k];
+          return (
+            <div className="metric" key={k}>
+              <span className="metric-icon">
+                <I />
+              </span>
+              <span>{modules[k].label}</span>
+              <strong>{count(k)}</strong>
+              <button className="text-btn" onClick={() => go("admin/" + k)}>
+                Lihat data <ArrowRight size={15} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <div className="panel">
+        <div className="heading-row">
+          <h2>Data terbaru</h2>
+          <small>{records.length} data</small>
+        </div>
+        {records.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama / judul</th>
+                  <th>Modul</th>
+                  <th>Status</th>
+                  <th>Tanggal input</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.slice(0, 8).map((e) => (
+                  <tr key={e.id}>
+                    <td>{e.title}</td>
+                    <td>{modules[e.kind].label}</td>
+                    <td>
+                      <span className="pill">{e.status}</span>
+                    </td>
+                    <td>{readableDate(e.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="empty">
+            <ClipboardList size={30} />
+            <strong>Belum ada data</strong>
+            <p>Mulai dengan memilih menu pengelolaan.</p>
+          </div>
+        )}
+      </div>
+      <div className="panel">
+        <h2>Modul pengelolaan</h2>
+        <div className="module-links">
+          {permitted.map((k) => {
+            const I = iconMap[k];
+            return (
+              <button key={k} onClick={() => go("admin/" + k)}>
+                <I size={20} />
+                <span>
+                  <strong>{modules[k].label}</strong>
+                  <small>{modules[k].summary}</small>
+                </span>
+                <ArrowRight size={16} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
+function ModuleView({
+  role,
+  profile,
+  kind,
+  records,
+  onSave,
+  onDelete,
+}: {
+  role: Role;
+  profile: Profile;
+  kind: Kind;
+  records: Entry[];
+  onSave: (e: Entry) => Promise<void>;
+  onDelete: (e: Entry) => Promise<void>;
+}) {
+  const m = modules[kind];
+  const [q, SQ] = useState(""),
+    [filter, SF] = useState(""),
+    [editing, SE] = useState<Entry | null>(null),
+    [busy, SB] = useState(false),
+    [err, SR] = useState("");
+  const rows = records.filter(
+    (e) =>
+      e.kind === kind &&
+      (!filter || e.status === filter) &&
+      e.title.toLowerCase().includes(q.toLowerCase()),
+  );
+  const programs = records.filter((r) => r.kind === "program");
+  const units = records.filter((r) => r.kind === "unit");
+  const [attachment, SA] = useState<Entry | null>(null),
+    [kta, SK] = useState<Entry | null>(null),
+    [output, SO] = useState<Output | null>(null);
+  const makeDoc = async (e: Entry) => {
+    const t = templateFor(e, role);
+    if (!t || !confirm("Buat snapshot draf baru dan nomor register internal?"))
+      return;
+    SB(true);
+    try {
+      SO(await createOutput(e, t));
+    } catch (err) {
+      SR((err as Error).message);
+    } finally {
+      SB(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="heading-row module-head">
+        <div>
+          <h1>{m.label}</h1>
+          <p>{m.summary}</p>
+        </div>
+        <button
+          className="btn primary"
+          onClick={() => {
+            SR("");
+            SE(entry(kind, "", m.statuses[0], {}));
+          }}
+        >
+          <Plus size={18} /> Tambah {m.single.toLowerCase()}
+        </button>
+      </div>
+      {err && !editing && <div className="error">{err}</div>}
+      <div className="panel">
+        <div className="filters">
+          <label className="search">
+            <Search size={17} />
+            <input
+              placeholder="Cari nama atau judul…"
+              value={q}
+              onChange={(e) => SQ(e.target.value)}
+            />
+          </label>
+          <select
+            aria-label="Filter status"
+            value={filter}
+            onChange={(e) => SF(e.target.value)}
+          >
+            <option value="">Semua status</option>
+            {m.statuses.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <button className="btn secondary" onClick={() => csv(rows, m.label)}>
+            <Download size={16} /> CSV
+          </button>
+        </div>
+        {rows.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama / judul</th>
+                  <th>Status</th>
+                  <th>Informasi</th>
+                  <th>Ditambahkan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((e) => (
+                  <tr key={e.id}>
+                    <td>
+                      <strong>{e.title}</strong>
+                    </td>
+                    <td>
+                      <span className="pill">{e.status}</span>
+                    </td>
+                    <td>
+                      {kind === "finance"
+                        ? rupiah(Number(e.data.amount || 0))
+                        : kind === "member"
+                          ? e.member_number || e.data.domicile || "—"
+                          : e.data.unitId && kind === "unit"
+                            ? units.find((u) => u.id === e.data.unitId)
+                                ?.title || "—"
+                            : e.data.programId
+                              ? programs.find((p) => p.id === e.data.programId)
+                                  ?.title || "Program tidak tersedia"
+                              : e.data.category ||
+                                e.data.position ||
+                                e.data.number ||
+                                e.data.domicile ||
+                                "—"}
+                    </td>
+                    <td>{readableDate(e.created_at)}</td>
+                    <td>
+                      <div className="actions">
+                        {kind === "member" &&
+                          e.status === "Aktif" &&
+                          e.verification_token && (
+                            <button
+                              className="icon-btn"
+                              title="Cetak KTA"
+                              onClick={() => SK(e)}
+                            >
+                              <CreditCard size={16} />
+                            </button>
+                          )}
+                        {templateFor(e, role) && (
+                          <button
+                            className="icon-btn"
+                            disabled={busy}
+                            title="Buat dokumen otomatis"
+                            onClick={() => makeDoc(e)}
+                          >
+                            <Printer size={16} />
+                          </button>
+                        )}
+                        <button
+                          className="icon-btn"
+                          title="Lampiran"
+                          onClick={() => SA(e)}
+                        >
+                          <Paperclip size={16} />
+                        </button>
+                        <button
+                          className="icon-btn"
+                          title="Edit"
+                          onClick={() => {
+                            SR("");
+                            SE({ ...e, data: { ...e.data } });
+                          }}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          className="icon-btn danger"
+                          title="Hapus"
+                          onClick={async () => {
+                            if (!confirm("Hapus data ini?")) return;
+                            try {
+                              await onDelete(e);
+                            } catch (e) {
+                              SR((e as Error).message);
+                            }
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="empty">
+            <Search size={29} />
+            <strong>
+              {q || filter ? "Tidak ada hasil" : "Belum ada data"}
+            </strong>
+            <p>
+              {q || filter
+                ? "Coba kata kunci atau status lain."
+                : "Tambahkan data untuk memulai."}
+            </p>
+          </div>
+        )}
+      </div>
+      {attachment && (
+        <AttachmentModal entry={attachment} onClose={() => SA(null)} />
+      )}
+      {kta && (
+        <KtaModal
+          entry={kta}
+          profile={profile}
+          unit={units.find((u) => u.id === kta.data.unitId)?.title || ""}
+          onClose={() => SK(null)}
+        />
+      )}
+      {output && <OutputModal output={output} onClose={() => SO(null)} />}
+      {editing && (
+        <div className="modal-backdrop">
+          <form
+            className="modal"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              SB(true);
+              SR("");
+              try {
+                await onSave(editing);
+                SE(null);
+              } catch (e) {
+                SR((e as Error).message);
+              } finally {
+                SB(false);
+              }
+            }}
+          >
+            <header>
+              <h2>
+                {editing.title ? "Kelola" : "Tambah"} {m.single.toLowerCase()}
+              </h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => SE(null)}
+                aria-label="Tutup"
+              >
+                <X />
+              </button>
+            </header>
+            {err && <div className="error">{err}</div>}
+            <div className="modal-fields">
+              <label>
+                Nama / judul
+                <input
+                  value={editing.title}
+                  onChange={(e) => SE({ ...editing, title: e.target.value })}
+                  required
+                  maxLength={160}
+                />
+              </label>
+              <label>
+                Status
+                <select
+                  aria-label="Status"
+                  value={editing.status}
+                  onChange={(e) => SE({ ...editing, status: e.target.value })}
+                >
+                  {m.statuses.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              {kind === "member" && editing.status === "Aktif" && (
+                <div className="notice">
+                  Nomor anggota dan token KTA dibuat otomatis saat disimpan.
+                  Menonaktifkan anggota mencabut QR.
+                </div>
+              )}
+              {(editing.status === "Dipublikasikan" ||
+                editing.data.public === "Ya") && (
+                <div className="notice">
+                  Data ini akan tampil di portal publik. Pastikan tidak memuat
+                  informasi rahasia.
+                </div>
+              )}
+              {m.fields.map((f) => {
+                const val = editing.data[f.name] || "";
+                const update = (value: string) =>
+                  SE({
+                    ...editing,
+                    data: { ...editing.data, [f.name]: value },
+                  });
+                return (
+                  <label key={f.name}>
+                    {f.label}
+                    {f.type === "textarea" ? (
+                      <textarea
+                        rows={4}
+                        value={val}
+                        onChange={(e) => update(e.target.value)}
+                        required={f.required}
+                      />
+                    ) : f.type === "select" ||
+                      f.type === "program" ||
+                      f.type === "unit" ? (
+                      <select
+                        aria-label={f.label}
+                        value={val}
+                        onChange={(e) => update(e.target.value)}
+                        required={f.required}
+                      >
+                        <option value="">Pilih…</option>
+                        {f.type === "program" || f.type === "unit"
+                          ? (f.type === "program"
+                              ? programs
+                              : units.filter((u) => u.id !== editing.id)
+                            ).map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.title}
+                              </option>
+                            ))
+                          : f.options?.map((o) => <option key={o}>{o}</option>)}
+                      </select>
+                    ) : (
+                      <input
+                        type={f.type || "text"}
+                        min={f.type === "number" ? 0 : undefined}
+                        step={f.type === "number" ? 1 : undefined}
+                        value={val}
+                        onChange={(e) => update(e.target.value)}
+                        required={f.required}
+                      />
+                    )}
+                    {f.name === "photo" && (
+                      <UploadImage
+                        folder="media"
+                        onChange={(url) =>
+                          SE((old) =>
+                            old
+                              ? { ...old, data: { ...old.data, photo: url } }
+                              : old,
+                          )
+                        }
+                      />
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            <footer>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => SE(null)}
+              >
+                Batal
+              </button>
+              <button className="btn primary" disabled={busy}>
+                {busy ? "Menyimpan…" : "Simpan data"}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
+function csv(records: Entry[], name: string) {
+  const fields = [...new Set(records.flatMap((e) => Object.keys(e.data)))];
+  const c = (v: string) =>
+    '"' + (/^[=+\-@]/.test(v) ? "'" + v : v).replaceAll('"', '""') + '"';
+  const text = [
+    ["ID", "Modul", "Judul", "Status", "Dibuat", "Nomor anggota", ...fields],
+    ...records.map((e) => [
+      e.id,
+      modules[e.kind].label,
+      e.title,
+      e.status,
+      e.created_at,
+      e.member_number || "",
+      ...fields.map((f) => e.data[f] || ""),
+    ]),
+  ]
+    .map((row) => row.map(c).join(","))
+    .join("\n");
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name.replaceAll(" ", "_") + ".csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function Report({ records, role }: { records: Entry[]; role: Role }) {
+  const [year, SY] = useState("");
+  const rows = records.filter(
+    (e) =>
+      !year || (e.data.date || e.data.year || e.created_at).startsWith(year),
+  );
+  const finance = rows.filter(
+    (e) => e.kind === "finance" && e.status === "Tercatat",
+  );
+  const sum = (s: string) =>
+    finance
+      .filter((e) => e.data.direction === s)
+      .reduce((n, e) => n + Number(e.data.amount || 0), 0);
+  return (
+    <>
+      <div className="heading-row">
+        <div>
+          <h1>Laporan organisasi</h1>
+          <p>Rekap otomatis dari data yang sama, tanpa penginputan ulang.</p>
+        </div>
+        <button className="btn secondary" onClick={() => window.print()}>
+          Cetak laporan
+        </button>
+      </div>
+      <div className="panel">
+        <div className="filters">
+          <label>
+            Tahun{" "}
+            <input
+              type="number"
+              placeholder="Semua tahun"
+              value={year}
+              onChange={(e) => SY(e.target.value)}
+            />
+          </label>
+          <button
+            className="btn secondary"
+            onClick={() => csv(rows, "Laporan_BMS")}
+          >
+            <Download size={16} /> Ekspor rekap
+          </button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Modul</th>
+              <th>Total data</th>
+            </tr>
+          </thead>
+          <tbody>
+            {kinds
+              .filter((k) => modules[k].roles.includes(role))
+              .map((k) => (
+                <tr key={k}>
+                  <td>{modules[k].label}</td>
+                  <td>{rows.filter((e) => e.kind === k).length}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      {["admin", "bendahara"].includes(role) && (
+        <div className="metric-grid">
+          {[
+            ["Penerimaan", sum("Penerimaan")],
+            ["Pengeluaran", sum("Pengeluaran")],
+            ["Saldo tercatat", sum("Penerimaan") - sum("Pengeluaran")],
+          ].map(([s, n]) => (
+            <div className="metric" key={s}>
+              <span>{s}</span>
+              <strong className="money">{rupiah(Number(n))}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+function SettingsView({
+  profile,
+  onSave,
+}: {
+  profile: Profile;
+  onSave: (p: Profile) => Promise<void>;
+}) {
+  const [p, SP] = useState(profile),
+    [busy, SB] = useState(false),
+    [err, SE] = useState("");
+  return (
+    <form
+      className="panel form-panel settings"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        SB(true);
+        SE("");
+        try {
+          if (
+            !demo &&
+            (p.registrationOpen === "Ya" || p.aspirationOpen === "Ya") &&
+            !p.privacy.trim()
+          )
+            throw Error("Isi kebijakan privasi sebelum membuka formulir.");
+          await onSave(p);
+        } catch (e) {
+          SE((e as Error).message);
+        } finally {
+          SB(false);
+        }
+      }}
+    >
+      <h1>Profil website</h1>
+      <p>
+        Isikan identitas resmi. Perubahan langsung tampil pada portal publik.
+      </p>
+      {err && <div className="error">{err}</div>}
+      {(
+        Object.entries({
+          tagline: "Slogan",
+          about: "Profil / sejarah organisasi",
+          vision: "Visi",
+          mission: "Misi",
+          address: "Alamat sekretariat",
+          contact: "Kontak resmi",
+          logo: "URL logo resmi",
+          legal: "Legalitas / informasi dasar organisasi",
+          adart: "Ringkasan AD/ART yang boleh dipublikasikan",
+          privacy: "Kebijakan privasi dan pengelolaan data",
+          signatory: "Nama pejabat penandatangan draf (internal)",
+          position: "Jabatan penandatangan (internal)",
+          place: "Tempat penerbitan dokumen (internal)",
+          primary: "Warna utama",
+          gold: "Warna aksen",
+          registrationOpen: "Buka formulir pendaftaran",
+          aspirationOpen: "Buka formulir aspirasi",
+        }) as [keyof Profile, string][]
+      ).map(([key, label]) => (
+        <label key={key}>
+          {label}
+          {[
+            "about",
+            "vision",
+            "mission",
+            "address",
+            "legal",
+            "adart",
+            "privacy",
+          ].includes(key) ? (
+            <textarea
+              value={p[key]}
+              rows={4}
+              onChange={(e) => SP({ ...p, [key]: e.target.value })}
+            />
+          ) : ["registrationOpen", "aspirationOpen"].includes(key) ? (
+            <select
+              aria-label={label}
+              value={p[key]}
+              onChange={(e) => SP({ ...p, [key]: e.target.value })}
+            >
+              <option>Tidak</option>
+              <option>Ya</option>
+            </select>
+          ) : (
+            <input
+              type={["primary", "gold"].includes(key) ? "color" : "text"}
+              value={p[key]}
+              onChange={(e) => SP({ ...p, [key]: e.target.value })}
+            />
+          )}
+          {key === "logo" && (
+            <UploadImage
+              folder="logo"
+              onChange={(url) => SP((old) => ({ ...old, logo: url }))}
+            />
+          )}
+        </label>
+      ))}
+      <button className="btn primary" disabled={busy}>
+        {busy ? "Menyimpan…" : "Simpan profil"}
+      </button>
+    </form>
+  );
+}
+function AuditView() {
+  const [rows, S] = useState<Awaited<ReturnType<typeof getAudit>>>([]),
+    [err, SE] = useState("");
+  useEffect(() => {
+    getAudit()
+      .then(S)
+      .catch((e) => SE(e.message));
+  }, []);
+  return (
+    <div className="panel">
+      <h1>Riwayat aktivitas</h1>
+      {err && <div className="error">{err}</div>}
+      {rows.length ? (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Aksi</th>
+                <th>Modul</th>
+                <th>ID data</th>
+                <th>Aktor (ID)</th>
+                <th>Waktu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((e, i) => (
+                <tr key={i}>
+                  <td>{e.action}</td>
+                  <td>{e.kind}</td>
+                  <td>{e.record_id}</td>
+                  <td>{e.actor || "Sistem/publik"}</td>
+                  <td>{new Date(e.created_at).toLocaleString("id-ID")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="empty">Belum ada catatan aktivitas.</div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
