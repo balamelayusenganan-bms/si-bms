@@ -3327,3 +3327,87 @@ td strong {
     min-width: 105px;
   }
 }
+
+/* 2.1.5: collective account activation */
+.bala-bulk-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bala-bulk-toolbar {
+  background: #f7f5ee;
+  border: 1px solid #d9c791;
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.bala-bulk-toolbar h3,
+.bala-bulk-toolbar p,
+.bala-bulk-results h3 {
+  margin: 0 0 4px;
+}
+.mp-table .bala-check-cell {
+  width: 40px;
+  min-width: 40px;
+  text-align: center;
+}
+.mp-table .bala-check-cell input {
+  width: 18px;
+  height: 18px;
+  accent-color: #9a751e;
+}
+.bala-bulk-results progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #b68c2d;
+}
+.bala-bulk-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bala-bulk-stats span {
+  border: 1px solid #e1ddd1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #fff;
+}
+.bala-bulk-result-list {
+  display: grid;
+  gap: 10px;
+  max-height: 680px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.bala-bulk-result-list article small {
+  display: block;
+}
+.bala-bulk-status {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  background: #eeeae0;
+  color: #333;
+}
+.bala-bulk-status.created {
+  background: #e3f1e6;
+  color: #1e5630;
+}
+.bala-bulk-status.failed {
+  background: #f8e4e4;
+  color: #872828;
+}
+.bala-bulk-status.processing {
+  background: #f3e7c8;
+  color: #6c5013;
+}
+@media (max-width: 760px) {
+  .bala-bulk-filters {
+    grid-template-columns: 1fr;
+  }
+  .bala-bulk-toolbar .btn {
+    width: 100%;
+  }
+  .bala-bulk-result-list {
+    max-height: none;
+  }
+}

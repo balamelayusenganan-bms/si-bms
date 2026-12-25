@@ -1,0 +1,48 @@
+"""Run with npm run dev -- --host 127.0.0.1 --port 5175 (mock local harness only)."""
+from playwright.sync_api import sync_playwright
+import os,re
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv("BMS_CHROME","/usr/bin/chromium"),headless=True,args=["--no-sandbox"])
+ p=b.new_page(viewport={"width":1440,"height":960})
+ errors=[]; p.on("pageerror",lambda e:errors.append(str(e)))
+ p.on("dialog",lambda d:d.accept())
+ p.set_default_timeout(12000)
+ p.goto("http://127.0.0.1:5175/tests/bala-bulk-harness.html")
+ p.get_by_label("Unit organisasi",exact=True).select_option("u")
+ p.get_by_label("Status akun",exact=True).select_option("eligible")
+ p.get_by_role("button",name="Pilih semua hasil filter").click()
+ p.get_by_role("button",name="Buat 2 akun sekaligus").wait_for()
+ p.get_by_label("Unit organisasi",exact=True).select_option("all")
+ p.get_by_role("button",name="Pilih semua hasil filter").click()
+ p.get_by_role("button",name="Buat 3 akun sekaligus").click()
+ p.get_by_text("Simulasi kegagalan",exact=True).wait_for()
+ p.get_by_role("button",name="Lanjutkan 1 akun tersisa").wait_for()
+ assert p.get_by_test_id("calls").inner_text()=="a,b"
+ p.get_by_role("button",name="Lanjutkan 1 akun tersisa").click()
+ p.get_by_text("3/3 diproses",exact=True).wait_for()
+ assert p.get_by_test_id("calls").inner_text()=="a,b,c"
+ r1=p.locator("article").filter(has_text="Bala Uji A")
+ r3=p.locator("article").filter(has_text="Bala Uji C")
+ r1.get_by_role("button",name="Lihat pesan privat").click()
+ v1=r1.locator("textarea").input_value()
+ r3.get_by_role("button",name="Lihat pesan privat").click()
+ v3=r3.locator("textarea").input_value()
+ getpw=lambda t:re.search(r"Kata sandi sementara: (.+)",t).group(1)
+ assert getpw(v1)!=getpw(v3)
+ assert "BMS-2026-000001" in v1 and "BMS-2026-000003" in v3
+ assert r3.get_by_role("button",name="Salin & buka WhatsApp").is_disabled()
+ p.screenshot(path="/tmp/bms215-desktop.png",full_page=True)
+ p.set_viewport_size({"width":390,"height":844})
+ p.screenshot(path="/tmp/bms215-mobile.png",full_page=True)
+ assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+ r1.get_by_role("button",name="Hapus password setelah dikirim").click()
+ assert not r1.locator("textarea").count()
+ p.get_by_role("button",name="Tutup hasil & hapus password").click()
+ p.get_by_label("Status akun",exact=True).select_option("all")
+ assert p.get_by_label("Pilih Bala Uji A",exact=True).is_disabled()
+ assert p.get_by_label("Pilih Bala Uji D",exact=True).is_disabled()
+ assert p.get_by_label("Pilih Bala Uji E",exact=True).is_disabled()
+ assert p.get_by_label("Pilih Bala Uji F",exact=True).is_disabled()
+ assert not errors,errors
+ b.close()
+ print("PASS browser mock: unit filter, 3 selections, failure pause, resume, unique private messages, contact guard, deletion, old accounts disabled and mobile width.")

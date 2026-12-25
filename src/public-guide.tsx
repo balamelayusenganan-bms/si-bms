@@ -441,9 +441,10 @@ export function PublicGuide({
           <li>
             <strong>Terima kata sandi sementara secara pribadi</strong>
             <span>
-              Admin membuat akun untuk anggota aktif. Tidak perlu alamat email,
-              OTP atau undangan. Jangan meminta atau membagikan kata sandi di
-              grup.
+              Admin dapat membuat akun anggota aktif satuan atau kolektif;
+              masing-masing menerima kata sandi sementara unik melalui pesan
+              pribadi. Tidak perlu email, OTP atau undangan. Jangan meminta atau
+              membagikan kata sandi di grup.
             </span>
           </li>
           <li>

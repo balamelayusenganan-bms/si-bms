@@ -1,0 +1,605 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { generatePassword, type BalaAccountRow } from "./bala-accounts";
+import {
+  type BulkResult,
+  type BulkRow,
+  bulkSummary,
+  eligibleForBulk,
+  enrichDirectory,
+  filterBulkRows,
+  privateCredentialMessage,
+  processBulkAccounts,
+  selectedBulkRows,
+  toggleVisibleSelection,
+  whatsappNumber,
+} from "./bala-bulk";
+import type { Entry } from "./model";
+
+export function BalaAccountDirectory({
+  directory,
+  records,
+  demo,
+  busy,
+  manualOpen,
+  onManual,
+  onBusy,
+  reload,
+  createAccount,
+}: {
+  directory: BalaAccountRow[];
+  records: Entry[];
+  demo: boolean;
+  busy: boolean;
+  manualOpen: boolean;
+  onManual: (id: string) => void;
+  onBusy: (v: boolean) => void;
+  reload: () => Promise<BalaAccountRow[]>;
+  createAccount: (password: string, memberId: string) => Promise<void>;
+}) {
+  const [search, setSearch] = useState("");
+  const [unit, setUnit] = useState("all");
+  const [account, setAccount] = useState("all");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [results, setResults] = useState<BulkResult[]>([]);
+  const [running, setRunning] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [revealed, setRevealed] = useState("");
+  const stop = useRef(false);
+  const mounted = useRef(true);
+  const inFlight = useRef(false);
+  const used = useRef(new Set<string>());
+  const rows = useMemo(
+    () => enrichDirectory(directory, records),
+    [directory, records],
+  );
+  const visible = filterBulkRows(rows, search, unit, account);
+  const selectable = visible.filter(eligibleForBulk);
+  const selectedRows = selectedBulkRows(rows, selected);
+  const selectedIds = new Set(selectedRows.map((r) => r.member_id));
+  const allVisible =
+    selectable.length > 0 &&
+    selectable.every((r) => selectedIds.has(r.member_id));
+  const visibleIds = new Set(visible.map((r) => r.member_id));
+  const selectedHidden = selectedRows.filter(
+    (r) => !visibleIds.has(r.member_id),
+  ).length;
+  const summary = bulkSummary(results);
+  const locked = demo || busy || running || manualOpen || results.length > 0;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      stop.current = true;
+      used.current.clear();
+    };
+  }, []);
+  useEffect(() => {
+    if (!running && !summary.secrets) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [running, summary.secrets]);
+
+  const resultVisible = results.length > 0;
+  useEffect(() => {
+    if (resultVisible)
+      document
+        .getElementById("bala-bulk-results")
+        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [resultVisible]);
+
+  const process = async (queue: BulkRow[]) => {
+    if (inFlight.current || !queue.length || demo || manualOpen) return;
+    inFlight.current = true;
+    stop.current = false;
+    setRunning(true);
+    setPausing(false);
+    setError("");
+    setNote("");
+    onBusy(true);
+    try {
+      // Fetch fresh membership/account state before beginning or resuming.
+      const fresh = await reload();
+      await processBulkAccounts(
+        queue,
+        fresh,
+        createAccount,
+        generatePassword,
+        used.current,
+        () => stop.current || !mounted.current,
+        (result) => {
+          if (!mounted.current) return;
+          setResults((prev) =>
+            prev.map((r) =>
+              r.row.member_id === result.row.member_id ? result : r,
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      if (mounted.current)
+        setError(
+          e instanceof Error
+            ? e.message
+            : "Daftar akun belum dapat diperbarui.",
+        );
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) {
+        setRunning(false);
+        setPausing(false);
+        try {
+          await reload();
+        } catch {
+          if (mounted.current)
+            setError(
+              "Daftar belum dapat dimuat ulang. Periksa koneksi sebelum membuat atau melanjutkan akun.",
+            );
+        }
+        if (mounted.current) onBusy(false);
+      }
+    }
+  };
+  const start = () => {
+    if (locked || !selectedRows.length || inFlight.current) return;
+    if (
+      !confirm(
+        "Buat " +
+          selectedRows.length +
+          " akun Bala dengan kata sandi sementara berbeda? Akun yang sudah ada tidak direset. Biarkan halaman terbuka hingga selesai dan kirim password hanya secara pribadi.",
+      )
+    )
+      return;
+    const queue = [...selectedRows];
+    used.current.clear();
+    setResults(queue.map((row) => ({ row, status: "pending" })));
+    setSelected([]);
+    setRevealed("");
+    void process(queue);
+  };
+  const forget = (id: string) => {
+    if (
+      !confirm(
+        "Hapus password dari layar? Kata sandi tidak dapat dilihat ulang; jika belum disampaikan, admin perlu melakukan reset.",
+      )
+    )
+      return;
+    setResults((prev) =>
+      prev.map((r) =>
+        r.row.member_id === id ? { ...r, password: undefined } : r,
+      ),
+    );
+    if (revealed === id) setRevealed("");
+    setNote("Kata sandi sementara dihapus dari layar.");
+  };
+  const close = () => {
+    if (running || busy) return;
+    if (
+      (summary.secrets || summary.pending) &&
+      !confirm(
+        "Tutup hasil aktivasi? Password yang tersisa hilang dari layar dan antrean yang belum diproses dibatalkan. Akun yang berhasil tetap ada.",
+      )
+    )
+      return;
+    setResults([]);
+    setError("");
+    setNote("");
+    setRevealed("");
+    used.current.clear();
+  };
+  const textFor = (r: BulkResult) =>
+    privateCredentialMessage(
+      r.row,
+      r.password || "",
+      location.origin + location.pathname + "#login",
+    );
+  const copy = async (r: BulkResult, openChat: boolean) => {
+    if (!r.password) return;
+    const phone = whatsappNumber(r.row.contact);
+    if (
+      openChat &&
+      (!phone ||
+        !confirm(
+          "Pastikan nomor WhatsApp " +
+            r.row.title +
+            " benar: +" +
+            phone +
+            ". Pesan akan disalin, lalu chat pribadi dibuka. Bapak tetap harus menempel dan mengirimnya.",
+        ))
+    )
+      return;
+    setNote("");
+    setError("");
+    // Do not put a password in any WhatsApp URL, history or query string.
+    // Start clipboard and open the verified contact within the user gesture.
+    let promise: Promise<void>;
+    try {
+      promise = navigator.clipboard.writeText(textFor(r));
+    } catch {
+      setRevealed(r.row.member_id);
+      setError("Papan klip tidak tersedia. Salin pesan privat secara manual.");
+      return;
+    }
+    if (openChat)
+      window.open("https://wa.me/" + phone, "_blank", "noopener,noreferrer");
+    try {
+      await promise;
+      if (mounted.current)
+        setNote(
+          openChat
+            ? "Pesan disalin. Tempel dan kirim ke chat pribadi yang benar. Jika chat tidak terbuka, buka WhatsApp manual."
+            : "Pesan privat disalin. Kirim hanya kepada anggota yang bersangkutan.",
+        );
+    } catch {
+      if (mounted.current) {
+        setRevealed(r.row.member_id);
+        setError(
+          "Tidak dapat menyalin otomatis. Salin pesan privat secara manual.",
+        );
+      }
+    }
+  };
+  const unitOptions = [
+    ...new Map(rows.map((r) => [r.unitId, r.unitName])).entries(),
+  ].sort((a, b) => a[1].localeCompare(b[1], "id"));
+  return (
+    <div className="mp-stack">
+      <div className="mp-grid bala-bulk-filters">
+        <label>
+          Cari nama / nomor KTA / status
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari anggota"
+          />
+        </label>
+        <label>
+          Unit organisasi
+          <select value={unit} onChange={(e) => setUnit(e.target.value)}>
+            <option value="all">Semua unit</option>
+            {unitOptions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Status akun
+          <select value={account} onChange={(e) => setAccount(e.target.value)}>
+            <option value="all">Semua status</option>
+            <option value="eligible">
+              Siap dibuat (aktif, bernomor, belum punya akun)
+            </option>
+            <option value="linked">Sudah memiliki akun</option>
+            <option value="blocked">
+              Belum memenuhi syarat / akun peran lain
+            </option>
+          </select>
+        </label>
+      </div>
+      <div className="bala-bulk-toolbar">
+        <div>
+          <h3>Aktivasi akun kolektif</h3>
+          <p>
+            {selectable.length} siap dibuat pada hasil filter ·{" "}
+            <strong>{selectedRows.length} dipilih</strong>
+            {selectedHidden > 0 &&
+              " (" + selectedHidden + " di luar filter ini)"}
+          </p>
+          <small>
+            Pilih sejumlah anggota atau seluruh hasil filter. Password sementara
+            dibuat unik otomatis.
+          </small>
+        </div>
+        <div className="mp-actions">
+          <button
+            className="btn secondary"
+            disabled={locked || !selectable.length}
+            onClick={() =>
+              setSelected((old) => toggleVisibleSelection(old, visible, true))
+            }
+          >
+            Pilih semua hasil filter
+          </button>
+          <button
+            className="btn secondary"
+            disabled={locked || !selectedRows.length}
+            onClick={() => setSelected([])}
+          >
+            Kosongkan pilihan
+          </button>
+          <button
+            className="btn primary"
+            disabled={locked || !selectedRows.length}
+            onClick={start}
+          >
+            Buat {selectedRows.length} akun sekaligus
+          </button>
+        </div>
+        {manualOpen && (
+          <small>
+            Tutup formulir atau pesan privat akun satuan sebelum aktivasi
+            kolektif.
+          </small>
+        )}
+        {results.length > 0 && (
+          <small>
+            Selesaikan atau tutup hasil aktivasi sebelum membuat kelompok
+            berikutnya atau mengelola akun satuan.
+          </small>
+        )}
+      </div>
+      <div className="mp-table" style={{ maxHeight: 440, overflowY: "auto" }}>
+        <table>
+          <thead>
+            <tr>
+              <th className="bala-check-cell">
+                <input
+                  type="checkbox"
+                  aria-label="Pilih semua anggota yang memenuhi syarat pada hasil filter"
+                  checked={allVisible}
+                  disabled={locked || !selectable.length}
+                  onChange={(e) =>
+                    setSelected((old) =>
+                      toggleVisibleSelection(old, visible, e.target.checked),
+                    )
+                  }
+                />
+              </th>
+              <th>Bala / nomor KTA</th>
+              <th>Unit</th>
+              <th>Keanggotaan</th>
+              <th>Akun</th>
+              <th>Tindakan satuan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((row) => (
+              <tr key={row.member_id}>
+                <td className="bala-check-cell">
+                  <input
+                    type="checkbox"
+                    aria-label={"Pilih " + row.title}
+                    disabled={locked || !eligibleForBulk(row)}
+                    checked={selectedIds.has(row.member_id)}
+                    onChange={(e) =>
+                      setSelected((old) =>
+                        toggleVisibleSelection(old, [row], e.target.checked),
+                      )
+                    }
+                  />
+                </td>
+                <td>
+                  {row.title}
+                  <small>{row.number || "Belum bernomor"}</small>
+                </td>
+                <td>{row.unitName}</td>
+                <td>{row.status}</td>
+                <td>
+                  {row.account_conflict
+                    ? "Akun peran lain"
+                    : row.account_linked
+                      ? row.must_change
+                        ? "Perlu ganti kata sandi"
+                        : "Terhubung"
+                      : "Belum ada akun"}
+                </td>
+                <td>
+                  {!row.account_conflict &&
+                    row.status === "Aktif" &&
+                    row.number && (
+                      <button
+                        className="btn secondary"
+                        disabled={
+                          demo ||
+                          busy ||
+                          running ||
+                          manualOpen ||
+                          results.length > 0
+                        }
+                        onClick={() => onManual(row.member_id)}
+                      >
+                        {row.account_linked ? "Reset kata sandi" : "Buat akun"}
+                      </button>
+                    )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!visible.length && (
+          <p className="mp-empty">Tidak ada anggota sesuai filter.</p>
+        )}
+      </div>
+      {results.length > 0 && (
+        <section
+          className="mp-stack mp-request bala-bulk-results"
+          id="bala-bulk-results"
+          aria-label="Hasil aktivasi kolektif"
+        >
+          <div className="mp-split">
+            <h3>Hasil aktivasi kolektif</h3>
+            <strong aria-live="polite">
+              {summary.total - summary.pending}/{summary.total} diproses
+            </strong>
+          </div>
+          <progress
+            max={summary.total}
+            value={summary.total - summary.pending}
+            aria-label="Kemajuan pembuatan akun"
+          />
+          <div className="bala-bulk-stats" aria-live="polite">
+            <span>
+              <strong>{summary.created}</strong> berhasil
+            </span>
+            <span>
+              <strong>{summary.failed}</strong> gagal / belum terkonfirmasi
+            </span>
+            <span>
+              <strong>{summary.skipped}</strong> dilewati
+            </span>
+            <span>
+              <strong>{summary.pending}</strong> belum selesai
+            </span>
+          </div>
+          <p className="notice">
+            Biarkan halaman terbuka hingga selesai. Jika ada kegagalan, antrean
+            berhenti dan akun yang berhasil tetap ada. Password hanya ada
+            sementara di layar; jangan memuat ulang atau meninggalkan halaman
+            sebelum dikirim pribadi. Tidak ada pengiriman WhatsApp otomatis.
+          </p>
+          {error && (
+            <div className="error" role="alert">
+              {error}
+            </div>
+          )}
+          {note && (
+            <div className="notice" role="status">
+              {note}
+            </div>
+          )}
+          <div className="mp-actions">
+            {running ? (
+              <button
+                className="btn secondary"
+                disabled={pausing}
+                onClick={() => {
+                  stop.current = true;
+                  setPausing(true);
+                }}
+              >
+                {pausing
+                  ? "Menunggu proses berjalan…"
+                  : "Jeda setelah akun ini"}
+              </button>
+            ) : (
+              summary.pending > 0 && (
+                <button
+                  className="btn primary"
+                  disabled={busy}
+                  onClick={() =>
+                    void process(
+                      results
+                        .filter((r) => r.status === "pending")
+                        .map((r) => r.row),
+                    )
+                  }
+                >
+                  Lanjutkan {summary.pending} akun tersisa
+                </button>
+              )
+            )}
+            <button
+              className="btn secondary"
+              disabled={running || busy}
+              onClick={close}
+            >
+              Tutup hasil & hapus password
+            </button>
+          </div>
+          {summary.failed > 0 && (
+            <p className="notice">
+              Baris gagal tidak dicoba ulang otomatis. Periksa status akun
+              terkini; jika penautan belum terkonfirmasi, cek Auth Users sebelum
+              mencoba lagi. Jika sudah terhubung tetapi password tidak
+              diketahui, gunakan reset satuan setelah verifikasi identitas.
+            </p>
+          )}
+          <div className="bala-bulk-result-list">
+            {results.map((r) => {
+              const phone = whatsappNumber(r.row.contact);
+              return (
+                <article className="mp-request" key={r.row.member_id}>
+                  <div className="mp-split">
+                    <div>
+                      <strong>{r.row.title}</strong>
+                      <small>
+                        {r.row.number} · {r.row.unitName}
+                      </small>
+                    </div>
+                    <span className={"bala-bulk-status " + r.status}>
+                      {
+                        {
+                          pending: "Menunggu",
+                          processing: "Sedang dibuat",
+                          created: "Berhasil",
+                          failed: "Gagal / cek",
+                          skipped: "Dilewati",
+                        }[r.status]
+                      }
+                    </span>
+                  </div>
+                  {r.detail && <small>{r.detail}</small>}
+                  {r.status === "created" &&
+                    (r.password ? (
+                      <div className="mp-stack">
+                        <small>
+                          {phone
+                            ? "Kontak WhatsApp: +" +
+                              phone +
+                              " — pastikan pemiliknya benar."
+                            : "Kontak WhatsApp belum valid. Salin dan kirim sendiri melalui chat pribadi yang terverifikasi."}
+                        </small>
+                        <div className="mp-actions">
+                          <button
+                            className="btn primary"
+                            disabled={!phone}
+                            onClick={() => void copy(r, true)}
+                          >
+                            Salin & buka WhatsApp
+                          </button>
+                          <button
+                            className="btn secondary"
+                            onClick={() => void copy(r, false)}
+                          >
+                            Salin pesan privat
+                          </button>
+                          <button
+                            className="btn secondary"
+                            onClick={() =>
+                              setRevealed((old) =>
+                                old === r.row.member_id ? "" : r.row.member_id,
+                              )
+                            }
+                          >
+                            {revealed === r.row.member_id
+                              ? "Sembunyikan pesan"
+                              : "Lihat pesan privat"}
+                          </button>
+                          <button
+                            className="btn secondary"
+                            onClick={() => forget(r.row.member_id)}
+                          >
+                            Hapus password setelah dikirim
+                          </button>
+                        </div>
+                        {revealed === r.row.member_id && (
+                          <textarea
+                            rows={7}
+                            readOnly
+                            value={textFor(r)}
+                            aria-label={"Pesan privat untuk " + r.row.title}
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <small>
+                        Password sudah dihapus dari layar. Gunakan reset satuan
+                        jika diperlukan.
+                      </small>
+                    ))}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

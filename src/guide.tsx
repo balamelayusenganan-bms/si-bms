@@ -179,12 +179,12 @@ const topics: Topic[] = [
     menu: "Akun & layanan Bala",
     route: "admin/accounts",
     summary:
-      "SI-BMS 2.1.4: Admin Utama membuat akun di aplikasi, tanpa hosting email, OTP atau undangan.",
+      "SI-BMS 2.1.5: Admin Utama membuat akun satuan atau kolektif di aplikasi, tanpa hosting email, OTP atau undangan.",
     steps: [
-      "Sebelum deploy, cadangkan data dan jalankan supabase/migration_2_1_4.sql sekali pada basis data 2.1.3. Jangan menjalankan ulang koreksi nomor.",
+      "Dari 2.1.4 yang sudah berfungsi, 2.1.5 cukup push source terbaru; tidak perlu SQL atau secret baru. Jika belum pernah memasang 2.1.4, jalankan migration_2_1_4.sql sesuai README. Jangan jalankan ulang koreksi nomor.",
       "Di Cloudflare pastikan URL, public key, SUPABASE_SERVER_KEY dan Turnstile yang sudah dipakai layanan publik tersedia juga saat runtime Functions.",
-      "Setelah migrasi/deploy, Supabase Authentication → Sign In / Providers → Allow new users to sign up OFF. Akun lama tetap dapat login. Confirm email tidak diperlukan untuk akun Bala yang dibuat server. Email admin yang nyata tetap dapat memakai pemulihan email.",
-      "Buka Akun & layanan Bala → 2. Buat & kelola akun Bala; pilih anggota aktif bernomor lalu Buat akun. Kata sandi sementara dapat diisi admin atau dibuat acak.",
+      "Pertahankan pengaturan Supabase Authentication → Sign In / Providers → Allow new users to sign up OFF. Akun lama tetap dapat login. Confirm email tidak diperlukan untuk akun Bala yang dibuat server. Email admin yang nyata tetap dapat memakai pemulihan email.",
+      "Buka Akun & layanan Bala → 2. Buat & kelola akun Bala; pilih anggota aktif bernomor, buat akun satuan atau gunakan Aktivasi akun kolektif. Kata sandi satuan dapat diisi admin atau dibuat acak; kolektif unik otomatis.",
     ],
     result:
       "Akun langsung ditautkan ke satu anggota aktif; tidak mengubah nomor KTA, status atau jabatan.",
@@ -210,6 +210,26 @@ const topics: Topic[] = [
       "Akun Bala hanya membuka data sendiri setelah kata sandi sementara diganti.",
     caution:
       "Jangan memakai nomor KTA sebagai password atau membagikan password di grup. Admin tidak dapat melihat ulang kata sandi asli.",
+  },
+  {
+    group: "Akun Bala",
+    title: "Aktivasi akun Bala kolektif",
+    menu: "Akun & layanan Bala",
+    route: "admin/accounts",
+    summary:
+      "Sekali klik untuk beberapa anggota aktif bernomor KTA yang belum mempunyai akun. Setiap anggota mendapat kata sandi sementara acak berbeda.",
+    steps: [
+      "Buka 2. Buat & kelola akun Bala. Cari nama/nomor KTA, pilih Unit organisasi dan Status akun Siap dibuat. Tandai nama yang dikehendaki atau Pilih semua hasil filter; jumlah pilihan termasuk yang tersembunyi akibat perubahan filter.",
+      "Klik Buat N akun sekaligus lalu konfirmasi. Sistem membuat satu akun pada satu waktu, memeriksa ulang data, melewati akun yang sudah ada atau tidak memenuhi syarat, dan menampilkan hasil berhasil, gagal/belum terkonfirmasi, dilewati serta belum selesai.",
+      "Jangan tutup atau muat ulang halaman saat proses dan sebelum password dikirim. Jika perlu, Jeda setelah akun ini. Klik Lanjutkan N akun tersisa untuk melanjutkan. Jika sebuah operasi gagal, antrean berhenti; yang berhasil tidak dibatalkan.",
+      "Jika ada kegagalan penautan, periksa daftar terbaru dan Auth Users sebelum mencoba lagi. Baris gagal tidak diulang otomatis; jika sudah terhubung tetapi password tidak diketahui, reset satuan setelah verifikasi identitas.",
+      "Untuk setiap baris berhasil, periksa kontak WhatsApp dan identitas penerima. Klik Salin & buka WhatsApp, tempel pesan ke chat pribadi, periksa penerima lalu kirim. Alternatif Salin pesan privat atau Lihat pesan privat untuk menyalin manual. Jangan gunakan grup.",
+      "Setelah pesan dikirim, klik Hapus password setelah dikirim. Tutup hasil & hapus password ketika selesai. Password tidak disimpan oleh aplikasi di penyimpanan lokal atau daftar kolektif dan tidak dapat ditampilkan ulang; reset satuan bila diperlukan.",
+    ],
+    result:
+      "Akun berhasil tetap terhubung; anggota masuk dengan nomor KTA dan wajib mengganti kata sandi sementara. Akun yang sudah ada tidak direset.",
+    caution:
+      "Jangan menggunakan satu kata sandi untuk semua Bala. Tidak ada pengiriman WhatsApp otomatis; admin memeriksa penerima dan mengirim sendiri. Aktifkan akun berdasarkan persetujuan anggota.",
   },
   {
     group: "Akun Bala",

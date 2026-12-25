@@ -23,6 +23,7 @@ import {
   type PasswordStatus,
 } from "./bala-accounts";
 import { Tagline } from "./public-guide";
+import { BalaAccountDirectory } from "./bala-bulk-ui";
 import { roleLabels } from "./adart";
 import QRCode from "qrcode";
 const labels: Record<string, string> = {
@@ -114,7 +115,6 @@ export function AdminMemberHub({
     [err, ER] = useState(""),
     [ok, O] = useState(""),
     [busy, B] = useState(false),
-    [search, S] = useState(""),
     [selected, Sel] = useState(""),
     [password, PW] = useState(""),
     [show, Show] = useState(false),
@@ -378,9 +378,10 @@ export function AdminMemberHub({
       <section className="panel mp-stack" id="bala-accounts-section">
         <h2>2. Buat & kelola akun Bala</h2>
         <p>
-          Hanya anggota aktif bernomor KTA. Admin menetapkan kata sandi
-          sementara, anggota masuk dengan nomor anggota dan wajib menggantinya.
-          Tidak perlu email atau undangan.
+          Hanya anggota aktif bernomor KTA. Buat akun satuan atau pilih beberapa
+          anggota sekaligus dengan kata sandi sementara unik. Anggota masuk
+          dengan nomor KTA dan wajib menggantinya. Tidak perlu email atau
+          undangan.
         </p>
         <div className="mp-metrics">
           <div>
@@ -425,71 +426,26 @@ export function AdminMemberHub({
             deployment produksi.
           </p>
         )}
-        <Field
-          label="Cari nama / nomor / status"
-          value={search}
-          set={S}
-          required={false}
+        <BalaAccountDirectory
+          directory={directory}
+          records={records}
+          demo={demo}
+          busy={busy}
+          manualOpen={!!selectedRow || !!privateMessage}
+          onManual={(id) => {
+            Sel(id);
+            PW(generatePassword());
+            Show(false);
+            Private("");
+          }}
+          onBusy={B}
+          createAccount={(pw, id) => accountAction("create", pw, id)}
+          reload={async () => {
+            const rows = await rpc<BalaAccountRow[]>("bms_bala_directory_v214");
+            D(rows);
+            return rows;
+          }}
         />
-        <div className="mp-table" style={{ maxHeight: 440, overflowY: "auto" }}>
-          <table>
-            <thead>
-              <tr>
-                <th>Bala / nomor KTA</th>
-                <th>Keanggotaan</th>
-                <th>Akun</th>
-                <th>Tindakan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {directory
-                .filter((x) =>
-                  (x.title + " " + (x.number || "") + " " + x.status)
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-                )
-                .map((x) => (
-                  <tr key={x.member_id}>
-                    <td>
-                      {x.title}
-                      <small>{x.number || "Belum bernomor"}</small>
-                    </td>
-                    <td>{x.status}</td>
-                    <td>
-                      {x.account_conflict
-                        ? "Akun peran lain"
-                        : x.account_linked
-                          ? x.must_change
-                            ? "Perlu ganti kata sandi"
-                            : "Terhubung"
-                          : "Belum ada akun"}
-                    </td>
-                    <td>
-                      {!x.account_conflict &&
-                        x.status === "Aktif" &&
-                        x.number && (
-                          <button
-                            className="btn secondary"
-                            disabled={demo || busy}
-                            onClick={() => {
-                              Sel(x.member_id);
-                              PW(generatePassword());
-                              Show(false);
-                              Private("");
-                            }}
-                          >
-                            {x.account_linked
-                              ? "Reset kata sandi"
-                              : "Buat akun"}
-                          </button>
-                        )}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-          {!directory.length && <Empty>Belum ada data Bala.</Empty>}
-        </div>
         {selectedRow && (
           <form
             id="bala-password-admin"
