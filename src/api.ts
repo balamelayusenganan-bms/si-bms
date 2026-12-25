@@ -388,14 +388,48 @@ export async function signIn(
   email: string,
   password: string,
   role: Role = "admin",
+  token = "",
 ) {
   if (!supabase) {
     writeLocal("role", role);
     return role;
   }
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  check(error);
+  const identity = email.trim();
+  const isNumber = /^BMS-\d{4}-\d{6,}$/i.test(identity);
+  if (isNumber) {
+    const res = await fetch("/api/bala-account", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({
+        action: "login",
+        number: identity.toUpperCase(),
+        password,
+        token,
+      }),
+    });
+    const result = await res
+      .json()
+      .catch(() => ({ error: "Layanan login Bala belum tersedia." }));
+    if (!res.ok || !result.access_token || !result.refresh_token)
+      throw Error(result.error || "Login Bala gagal.");
+    const { error } = await supabase.auth.setSession({
+      access_token: result.access_token,
+      refresh_token: result.refresh_token,
+    });
+    check(error);
+  } else {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: identity,
+      password,
+    });
+    check(error);
+  }
   const r = await currentRole();
+  if (isNumber && r !== "bala") {
+    await supabase.auth.signOut();
+    throw Error("Akun Bala tidak tersedia.");
+  }
   if (!r) {
     await supabase.auth.signOut();
     throw Error("Akun belum memiliki peran pengurus. Hubungi admin.");

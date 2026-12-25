@@ -1,8 +1,18 @@
-# SI-BMS 2.1.3 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.1.4 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.1.3 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.1.4 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
 
-## Pembaruan tampilan KTA 2.1.3
+## PENTING — upgrade 2.1.3 → 2.1.4 (login Bala dengan nomor KTA)
+1. Cadangkan Supabase dan catat commit lama. Pastikan saat ini memakai 2.1.3 dan migration_2_1_2.sql sudah terpasang. Tunda pembuatan/undangan akun. **Jalankan hanya supabase/migration_2_1_4.sql** di SQL Editor, New query, Run. Jangan jalankan schema.sql, repair nomor atau migrasi lama ulang. Undangan lama yang belum dipakai dicabut. Akun lama tetap terhubung.
+2. Cloudflare Pages → Settings → Variables & Secrets (Production): URL proyek (SUPABASE_URL atau VITE_SUPABASE_URL), VITE_SUPABASE_PUBLISHABLE_KEY atau VITE_SUPABASE_ANON_KEY, SUPABASE_SERVER_KEY, TURNSTILE_SECRET_KEY dan hostname sesuai domain. Gunakan nilai yang sudah digunakan layanan publik. Public key juga harus tersedia saat runtime; jika hanya build, tambahkan sebagai variable runtime. Jangan menambahkan secret dengan awalan VITE_. Tidak ada hosting email/SMTP baru untuk Bala.
+3. Ekstrak ZIP ke root repo lama dan push sekali. Tunggu Cloudflare Pages deploy success. Pastikan /api/bala-account ikut terdeploy. Muat ulang SI-BMS dan login admin seperti sebelumnya. Supabase Auth → Sign In / Providers → **Allow new users to sign up OFF** → Save changes. Email provider tetap enabled; anonymous sign-in OFF, manual linking OFF. Confirm email dapat tetap OFF untuk konfigurasi Bapak; server membuat akun internal yang terkonfirmasi dan pendaftaran bebas ditutup. Jangan ubah email/password Admin Utama. Akun email lama tidak dihapus.
+4. Admin → Akun & layanan Bala → 2. Buat & kelola akun Bala. Pilih satu anggota aktif bernomor. Tetapkan password kuat (12–72 byte dengan huruf besar, kecil, angka, simbol) atau Buat acak. Kirim pesan sementara sekali secara privat, bukan di grup. Catatan audit menyimpan tindakan, bukan password.
+5. Uji di Incognito/perangkat lain: login menggunakan nomor lengkap KTA dan password sementara, selesaikan Turnstile. Wajib ganti password sebelum data privat, lalu login kembali dengan password baru. Uji password lama gagal, reset oleh admin, nonaktif, QR, dan akun admin. Bila ganti password berhasil tetapi sesi lama masih tampil, keluar, tunggu 2 detik, login kembali. Token Auth yang telah terbit dapat bertahan hingga kedaluwarsa; database memblokir data Bala saat reset/rotasi dan token lama setelah rotasi berhasil. Akun Bala lama yang sudah terhubung dapat login nomor KTA/kata sandi lama tanpa perubahan otomatis; email login lama masih didukung untuk kompatibilitas.
+6. Bagikan daftar nomor pada bagian 3. Periksa nama dan nomor KTA aktif; klik Bagikan ke WhatsApp (pilih aplikasi dan grup internal, jika tidak tersedia teks disalin), Salin daftar, atau Unduh TXT. Tidak memasukkan password, email, kontak, QR, token atau data lain. Pastikan izin sebelum share. Tidak ada pengiriman WhatsApp otomatis.
+7. Jika lupa password, admin memeriksa identitas lalu Reset kata sandi. Akun internal menggunakan alias acak pada domain contoh example.com (bukan email sungguhan); tidak memerlukan inbox. Pemulihan email untuk akun nyata lama saja. Jika penautan tidak terkonfirmasi, segarkan daftar dahulu; cek Auth Users untuk akun internal tanpa peran dan jangan menautkan/mereset akun pengurus lain. Bila operasi kata sandi gagal, data pribadi tetap ditahan demi keamanan; tunggu paling lama 5 menit jika operasi belum selesai, lalu admin reset ulang.
+8. Uji produksi diperlukan: Auth, Cloudflare Functions, Turnstile dan email admin lama. Pengujian lokal memakai PGlite dan mock HTTP, bukan proyek BMS produksi.
+
+## RIWAYAT — Pembaruan tampilan KTA 2.1.3
 
 Jika sudah menggunakan 2.1.2, langsung ekstrak ZIP, salin ke root repository, commit/push, tunggu deployment Cloudflare Pages dan muat ulang. Tidak ada SQL, migrasi atau secret baru. Tidak perlu menjalankan ulang koreksi nomor. Semboyan Satu Tanah • Satu Darah • Satu Hati tampil di bawah judul KARTU TANDA ANGGOTA dalam tampilan dan cetak/PDF serta PNG portal Bala. Cetak atau unduh ulang KTA untuk format baru; nomor, QR, status, dan informasi tetap sama. Panduan Admin dan Publik diselaraskan.
 
@@ -19,7 +29,7 @@ Untuk pengguna SI-BMS 2.1.0/2.1.1 yang sudah menerapkan migration_2_1_0.sql:
 
 Uji lokal: npm run test:member-number (reproduksi 000003, koreksi, migrasi ulang, gagal transaksi, rollback, upsert, do nothing, perubahan status, QR, batas akses). Uji database produksi tetap dilakukan setelah backup dan migrasi. Pengujian lokal menggunakan PGlite; tidak mensimulasikan beberapa koneksi produksi secara serentak.
 
-## Pembaruan panduan 2.1.1 (23 Desember 2026)
+## ARSIP — Pembaruan panduan 2.1.1 (23 Desember 2026)
 
 Untuk rilis 2.1.1 saja, jika versi 2.1.0 sudah aktif, **tidak ada migrasi SQL baru**. Rilis 2.1.2 tetap memerlukan migrasi di atas. Cadangkan proyek, salin file paket ke root repository yang sama, lalu commit dan push sekali. Tidak perlu menambah Cloudflare secret atau membuat ulang database. Jika masih 2.0 dan belum menjalankan migrasi 2.1, ikuti petunjuk pada bagian berikut.
 
@@ -28,7 +38,7 @@ Untuk rilis 2.1.1 saja, jika versi 2.1.0 sudah aktif, **tidak ada migrasi SQL ba
 - Panduan publik mencakup pengurus hasil impor, aktivasi akun, KTA, koreksi dan layanan.
 - Setiap rilis yang mengubah fitur/alur harus memperbarui kedua panduan, README dan materi sosialisasi bila relevan. Lihat AGENTS.md dan docs/PANDUAN_RILIS.md. Pemeriksaan build mengecek kesamaan versi panduan/aplikasi, tetapi bukan pengganti tinjauan isi.
 
-## Mulai di sini: pengguna SI-BMS 2.0 yang sudah beroperasi
+## ARSIP — Upgrade dari SI-BMS 2.0 ke 2.1.0 (bukan untuk pengguna 2.1.3)
 
 1. Buat cadangan basis data, Storage, dan catat commit/deployment 2.0. Uji dahulu di proyek terpisah bila memungkinkan.
 2. **Supabase SQL Editor → New query → jalankan seluruh isi `supabase/migration_2_1_0.sql`**. Hanya bila versi 2.0 sudah terpasang. Jangan menjalankan schema.sql, jangan hapus data/akun. Migrasi transaksi, tambahan; eksekusi ulang telah diuji secara lokal. Bila SQL error, hentikan dan minta bantuan.
@@ -39,7 +49,7 @@ Untuk rilis 2.1.1 saja, jika versi 2.1.0 sudah aktif, **tidak ada migrasi SQL ba
 7. Keanggotaan → calon Bala → cek syarat AD/ART, jenis Bala, dasar persetujuan dan unit bila relevan. Ubah ke Aktif hanya setelah memenuhi syarat. Nomor dan QR KTA dibuat oleh database. Hubungan dengan jabatan tidak mengubah status jabatan, tidak mengaktifkan akun, dan tidak dengan sendirinya mempublikasikan profil.
 8. Sosialisasikan ke internal. Akun pengurus per bidang, Ketua, Bendahara, dll. belum perlu dibuat. Peran 2.0 tetap tersedia untuk pengembangan selanjutnya; persetujuan oleh pejabat yang diwajibkan AD/ART tidak otomatis dialihkan ke Admin Utama.
 
-## Pengaktifan portal Bala (konfigurasi sekali, bukan membuat akun satu per satu)
+## ARSIP — Pengaktifan portal Bala 2.1.0 (undangan dihentikan di 2.1.4, jangan ikuti)
 
 - Supabase → Authentication: izinkan email/password signup, **Confirm email ON**, minimum kata sandi yang sesuai (UI aktivasi minimal 10 karakter).
 - Authentication → URL Configuration: Site URL `https://si-bms.pages.dev`; Redirect URLs tambahkan `https://si-bms.pages.dev/?bms_flow=activate` dan `https://si-bms.pages.dev/?bms_flow=recovery`. Jika domain berbeda, sesuaikan dengan domain produksi. Uji link email pada domain yang sebenarnya. Jangan gunakan wildcard domain lain.
@@ -53,9 +63,9 @@ Untuk rilis 2.1.1 saja, jika versi 2.1.0 sudah aktif, **tidak ada migrasi SQL ba
 
 ## Portal pribadi Bala
 
-Masuk SI-BMS → Ringkasan, Profil & koreksi, KTA digital (tampilan/cetak PDF dan unduh PNG), Iuran sukarela tercatat atas relasi anggota sendiri, Kegiatan publik, Ringkasan laporan disetujui dan dibagikan, Layanan masyarakat dan pengaduan internal rahasia. Data KTA dan profil berasal dari sumber yang sama. Koreksi nama/kontak/domisili/email kontak masuk antrean admin, tidak mengubah email akun, nomor/status keanggotaan. KTA PNG menggunakan kartu hitam emas dengan QR dan informasi tekstual; logo resmi tampil pada kartu cetak/PDF. Pembaruan profil/antrean berkala saat tab aktif. Pengaduan internal hanya tersedia jika ada akun penerima sesuai AD/ART; jangan alihkan ke admin umum. Layanan publik menggunakan bukti penerimaan dan kode pelacakan seperti sebelumnya.
+Masuk SI-BMS dengan nomor KTA → Ringkasan, Profil & koreksi, Ubah kata sandi, KTA digital (tampilan/cetak PDF dan unduh PNG), Iuran sukarela tercatat atas relasi anggota sendiri, Kegiatan publik, Ringkasan laporan disetujui dan dibagikan, Layanan masyarakat dan pengaduan internal rahasia. Data KTA dan profil berasal dari sumber yang sama. Koreksi nama/kontak/domisili/email kontak masuk antrean admin, tidak mengubah email akun, nomor/status keanggotaan. KTA PNG menggunakan kartu hitam emas dengan QR dan informasi tekstual; logo resmi tampil pada kartu cetak/PDF. Pembaruan profil/antrean berkala saat tab aktif. Pengaduan internal hanya tersedia jika ada akun penerima sesuai AD/ART; jangan alihkan ke admin umum. Layanan publik menggunakan bukti penerimaan dan kode pelacakan seperti sebelumnya.
 
-## Checklist uji produksi setelah push (gunakan data fiktif atau data yang diizinkan)
+## ARSIP — Checklist versi 2.1.0 (gunakan checklist 2.1.4 di atas)
 
 - [ ] Login Admin Utama, cek versi, data sebelumnya dan pengajuan lama.
 - [ ] Impor contoh kepengurusan atau data sah, pilih tautkan existing Bala, pastikan tidak duplikat.
@@ -94,7 +104,7 @@ Rilis 2.0.0 | React + TypeScript + Vite, Supabase Auth/Postgres/Storage, Cloudfl
 
 ## Instalasi baru (hanya proyek kosong)
 
-Jalankan supabase/schema.sql, kemudian migration_1_3_0.sql, lalu migration_2_0_0.sql. Buat akun Auth Admin dan insert mapping melalui SQL Editor sebagaimana panduan schema awal. Konfigurasi env/secret mengikuti petunjuk 1.x di bagian arsip.
+Jalankan supabase/schema.sql, kemudian migration_1_3_0.sql, migration_2_0_0.sql, migration_2_1_0.sql, migration_2_1_2.sql dan migration_2_1_4.sql secara berurutan. Jangan jalankan repair_first_member_number_2026 pada proyek baru. Buat akun Auth Admin dan insert mapping melalui SQL Editor sebagaimana panduan schema awal. Konfigurasi env/secret mengikuti petunjuk 1.x di bagian arsip.
 
 ## Empat chapter dalam satu paket
 
@@ -109,7 +119,7 @@ Jalankan supabase/schema.sql, kemudian migration_1_3_0.sql, lalu migration_2_0_0
 - Dokumen pengurus tidak memuat tanggal awal/akhir tiap jabatan atau daftar anggota pendiri yang lengkap. Impor bersifat draf nonaktif; periksa nama yang mirip, ejaan dan jabatan sebelum publikasi.
 - Draf AD/ART tidak otomatis dipublikasikan atau mengklaim legalitas. Pengurus perlu memastikan versi yang disahkan.
 - Peran aplikasi merupakan rancangan kontrol digital, bukan pengganti mandat organisasi. Admin teknis tidak diberi akses pengaduan internal di aplikasi; pengelola database Supabase secara teknis tetap dapat mengakses database, sehingga harus terikat kebijakan kerahasiaan.
-- Pada 2.1 akun aplikasi Bala diberikan setelah verifikasi keanggotaan, undangan privat, dan verifikasi email. Auth signup saja tidak memberikan hak akses. Koreksi data anggota melalui persetujuan Admin Utama. Pemungutan suara bukan e-voting; tidak ada tanda tangan elektronik resmi.
+- Pada 2.1.4 akun Bala diberikan setelah verifikasi dan pembuatan akun oleh Admin Utama; undangan email lama dinonaktifkan. Pendaftaran Auth bebas harus OFF. Koreksi data anggota melalui persetujuan Admin Utama. Pemungutan suara bukan e-voting; tidak ada tanda tangan elektronik resmi.
 - Demo hanya simulasi lokal. Pengujian database menggunakan PostgreSQL PGlite, Auth dan Storage disimulasikan. Build dan SQL tidak membuktikan koneksi produksi Anda; uji setelah deploy. Pengujian Playwright disediakan, tetapi pada sesi pembuatan ini Chromium lokal tidak dapat dijalankan karena executable belum tersedia.
 
 ## Pengujian
@@ -117,6 +127,8 @@ Jalankan supabase/schema.sql, kemudian migration_1_3_0.sql, lalu migration_2_0_0
 - npm run test:schema (schema lama, regresi)
 - npm run test:v2 (SQL migrasi data lama, idempotensi, peran dan isolasi bidang, persetujuan, privasi Bala/pengaduan, publikasi laporan)
 - npm run test:submit (Cloudflare Pages Functions dengan mock)
+- npm run test:v214 (SQL tambahan, isolasi, login, penggantian password wajib dan migrasi ulang)
+- npm run test:bala-account (API akun mock dan daftar KTA kolektif)
 - npm run build lalu BMS_CHROME=/path/to/chromium python tests/governance-ui-test.py (uji UI simulasi; browser harus tersedia).
 - Uji fitur lama menggunakan checklist manual produksi, jangan menganggap pengujian simulasi sebagai verifikasi server nyata.
 

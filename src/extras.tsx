@@ -637,7 +637,13 @@ declare global {
   }
 }
 let loadCaptcha: Promise<void> | undefined;
-export function Captcha({ onToken }: { onToken: (t: string) => void }) {
+export function Captcha({
+  onToken,
+  action = "bms_submit",
+}: {
+  onToken: (t: string) => void;
+  action?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null),
     cb = useRef(onToken),
     [error, E] = useState("");
@@ -673,7 +679,7 @@ export function Captcha({ onToken }: { onToken: (t: string) => void }) {
           throw Error("Verifikasi keamanan tidak tersedia.");
         id = window.turnstile.render(ref.current, {
           sitekey: captchaSiteKey,
-          action: "bms_submit",
+          action,
           callback: (t: string) => cb.current(t),
           "expired-callback": () => cb.current(""),
           "error-callback": () => {
@@ -690,7 +696,7 @@ export function Captcha({ onToken }: { onToken: (t: string) => void }) {
       if (id) window.turnstile?.remove(id);
       cb.current("");
     };
-  }, []);
+  }, [action]);
   return demo ? null : (
     <>
       <div ref={ref} />

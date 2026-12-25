@@ -145,12 +145,7 @@ const iconMap: Record<Kind, LucideIcon> = {
   annual_report: ClipboardList,
 };
 const roles = roleLabels;
-import {
-  AdminMemberHub,
-  ActivationView,
-  RecoveryView,
-  BalaPortal,
-} from "./member-portal";
+import { AdminMemberHub, RecoveryView, BalaPortal } from "./member-portal";
 const route = () => {
   const h = location.hash.slice(1);
   const flow = new URLSearchParams(location.search).get("bms_flow");
@@ -1010,11 +1005,20 @@ function App() {
                 <TrackView />
               </PublicPage>
             ) : page === "activate" || page.startsWith("activate/") ? (
-              <ActivationView
-                token={page.split("/")[1] || ""}
-                go={go}
-                onLogin={logged}
-              />
+              <PublicPage
+                title="Aktivasi akun Bala"
+                subtitle="Minta akun kepada Admin Utama; undangan email lama tidak digunakan lagi."
+              >
+                <div className="panel">
+                  <p>
+                    Jika sudah diberikan kata sandi sementara, masuk menggunakan
+                    nomor KTA. Jika belum, hubungi admin.
+                  </p>
+                  <button className="btn primary" onClick={() => go("login")}>
+                    Masuk SI-BMS
+                  </button>
+                </div>
+              </PublicPage>
             ) : page === "forgot" || page === "reset" ? (
               <RecoveryView key={page} reset={page === "reset"} go={go} />
             ) : page === "guide" ? (
@@ -1467,7 +1471,11 @@ function Login({
   go: (s: string) => void;
 }) {
   const [error, SE] = useState(""),
-    [busy, SB] = useState(false);
+    [busy, SB] = useState(false),
+    [identity, I] = useState(""),
+    [token, TK] = useState(""),
+    [captchaId, CI] = useState(0);
+  const isNumber = /^BMS-\d{4}-\d{6,}$/i.test(identity.trim());
   return (
     <PublicPage
       title="Akses SI-BMS"
@@ -1486,16 +1494,21 @@ function Login({
                 String(d.get("email") || ""),
                 String(d.get("password") || ""),
                 String(d.get("role") || "admin") as Role,
+                token,
               ),
             );
           } catch (e) {
             SE((e as Error).message);
           } finally {
             SB(false);
+            if (isNumber) {
+              TK("");
+              CI((x) => x + 1);
+            }
           }
         }}
       >
-        <h2>Masuk ke dashboard</h2>
+        <h2>Masuk SI-BMS</h2>
         {demo ? (
           <>
             <div className="notice">
@@ -1516,17 +1529,40 @@ function Login({
         ) : (
           <>
             <label>
-              Email
-              <input name="email" type="email" required />
+              Nomor anggota / email pengurus
+              <input
+                name="email"
+                type="text"
+                autoComplete="username"
+                value={identity}
+                onChange={(e) => I(e.target.value)}
+                placeholder="BMS-2026-000001 atau email"
+                required
+              />
+              <small>
+                Bala menggunakan nomor KTA. Pengurus tetap memakai email login
+                lama.
+              </small>
             </label>
             <label>
               Kata sandi
-              <input name="password" type="password" required />
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
             </label>
           </>
         )}
+        {!demo && isNumber && (
+          <Captcha key={captchaId} action="bms_login" onToken={TK} />
+        )}
         {error && <div className="error">{error}</div>}
-        <button className="btn primary" disabled={busy}>
+        <button
+          className="btn primary"
+          disabled={busy || (!demo && isNumber && !token)}
+        >
           {busy ? "Memproses…" : demo ? "Masuk mode demo" : "Masuk"}{" "}
           <LogIn size={17} />
         </button>
@@ -1542,9 +1578,9 @@ function Login({
             <button
               type="button"
               className="text-btn"
-              onClick={() => go("activate")}
+              onClick={() => go("contact")}
             >
-              Aktivasi dengan undangan
+              Belum punya akun? Hubungi admin
             </button>
           </div>
         )}
@@ -1595,7 +1631,7 @@ function Dashboard({
               className="btn primary"
               onClick={() => go("admin/accounts")}
             >
-              Hubungkan pengurus & akun Bala
+              Kelola akun & bagikan nomor KTA
             </button>
             <button
               className="btn secondary"
@@ -1900,7 +1936,9 @@ function ModuleView({
               className="btn primary"
               onClick={() => go("admin/accounts")}
             >
-              Hubungkan pengurus & akun Bala
+              {kind === "member"
+                ? "Kelola akun & bagikan nomor KTA"
+                : "Hubungkan pengurus & akun Bala"}
             </button>
             <button className="btn secondary" onClick={() => go("admin/guide")}>
               Panduan terbaru

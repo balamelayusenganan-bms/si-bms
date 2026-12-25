@@ -1,7 +1,7 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.1.3
-Tanggal: 23 Desember 2026
+Versi panduan ditinjau: 2.1.4
+Tanggal: 25 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
 - [ ] Cocokkan menu dan label tombol dengan source aktual, termasuk jalur impor dan akun.
@@ -12,6 +12,7 @@ Tanggal: 23 Desember 2026
 - [ ] Jalankan npm run check:guides, npm run build dan pengujian relevan. Uji produksi setelah push dengan data yang diizinkan. Catat batasan.
 
 ## Riwayat
+- 2.1.4 — login nomor anggota, pengelolaan akun dan rotasi kata sandi, kolektif KTA; Admin, Publik, tata kelola, portal Bala, README dan sosialisasi ditinjau. Migrasi tambahan, daftar hanya nama/nomor aktif, password privat, pendaftaran Auth bebas OFF.
 - 2.1.3 — semboyan di bawah judul KTA pada tampilan, cetak/PDF, PNG; Panduan Admin, Publik, tata kelola, portal Bala, README dan materi sosialisasi diperbarui. Tidak ada perubahan migrasi, QR, nomor anggota, hak akses atau logika data.
 - 2.1.2 — penghitung anggota transaksional serta koreksi awal dengan pemeriksaan kondisi aktual; panduan KTA, admin, publik dan rilis ditinjau serta materi sosialisasi diselaraskan.
 - 2.1.1 — panduan rinci admin/publik, navigasi cepat, impor melalui Pusat tata kelola, penautan, KTA, akun, koreksi, layanan. Tidak ada perubahan migrasi, hak akses, atau logika data. Bahan sosialisasi versi 2.1.1 diterbitkan sebagai PDF terpisah.

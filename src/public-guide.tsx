@@ -424,67 +424,71 @@ export function PublicGuide({
         </div>
       </section>
       <section className="panel public-followup" id="bala-guide">
-        <h2>Sudah menjadi Bala? Aktivasi akun pribadi</h2>
+        <h2>Sudah menjadi Bala? Masuk dengan nomor anggota</h2>
         <p>
-          Jika nama Anda telah didata melalui kepengurusan, tanyakan status
-          verifikasi kepada admin; tidak perlu mengisi pendaftaran ulang apabila
-          data sudah terhubung. Bala aktif dapat menerima undangan privat untuk
-          akun pribadi. Setelah membuat kata sandi sendiri dan mengonfirmasi
-          email, buka kembali undangan untuk menghubungkan akun.
+          Jika telah didata melalui kepengurusan, tidak perlu mendaftar ulang.
+          Setelah verifikasi, KTA dapat diterbitkan tanpa akun login. Admin
+          membuat akun atas permintaan atau kebutuhan organisasi.
         </p>
         <ol className="public-steps">
           <li>
-            <strong>Verifikasi keanggotaan</strong>
+            <strong>Terima nomor anggota</strong>
             <span>
-              Admin memeriksa syarat AD/ART. Jika sudah aktif, nomor anggota dan
-              KTA terbit tanpa harus memiliki akun login.
+              Lihat nomor KTA sendiri atau daftar internal yang dibagikan admin.
+              Nomor anggota menjadi username login.
             </span>
           </li>
           <li>
-            <strong>Terima undangan privat</strong>
+            <strong>Terima kata sandi sementara secara pribadi</strong>
             <span>
-              Admin memilih alamat email milik Anda. Tautan berlaku 7 hari dan
-              hanya dapat digunakan sekali. Jangan bagikan kepada orang lain.
+              Admin membuat akun untuk anggota aktif. Tidak perlu alamat email,
+              OTP atau undangan. Jangan meminta atau membagikan kata sandi di
+              grup.
             </span>
           </li>
           <li>
-            <strong>Buat kata sandi</strong>
+            <strong>Masuk SI-BMS</strong>
             <span>
-              Buka tautan, pilih Buat kata sandi, isi email undangan dan kata
-              sandi minimal 10 karakter. Klik Buat akun & kirim konfirmasi.
+              Masukkan nomor anggota lengkap dan kata sandi sementara;
+              selesaikan pemeriksaan keamanan Turnstile. Akun lama yang sudah
+              terhubung dapat memakai nomor anggota dengan kata sandi lamanya.
             </span>
           </li>
           <li>
-            <strong>Konfirmasi email dan hubungkan akun</strong>
+            <strong>Ganti kata sandi sementara</strong>
             <span>
-              Buka email konfirmasi lalu kembali ke tautan privat. Klik
-              Hubungkan akun Bala, atau pilih Sudah konfirmasi email / sudah
-              punya akun untuk masuk dan mengaktifkan akun.
+              Masukkan kata sandi saat ini, kata sandi baru minimal 12 karakter
+              (huruf besar, kecil, angka, simbol) dan ulangannya. Masuk kembali
+              dengan kata sandi baru.
             </span>
           </li>
           <li>
             <strong>Gunakan portal Bala</strong>
             <span>
-              Masuk SI-BMS untuk melihat profil, KTA digital (PDF/PNG, keduanya
-              memuat semboyan BMS), iuran
-              sukarela sendiri, kegiatan dan ringkasan laporan yang dibagikan.
-              Ajukan koreksi profil bila perlu. Gunakan Lupa kata sandi jika
-              kehilangan akses.
+              Lihat profil, ajukan koreksi, lihat/cetak PDF atau unduh PNG KTA,
+              riwayat iuran sendiri, kegiatan, dan laporan yang dibagikan. Menu
+              Ubah kata sandi dapat digunakan kapan saja.
+            </span>
+          </li>
+          <li>
+            <strong>Lupa kata sandi?</strong>
+            <span>
+              Hubungi Admin Utama secara pribadi. Setelah verifikasi identitas,
+              admin membuat kata sandi sementara baru. Masuk dan ganti lagi.
             </span>
           </li>
         </ol>
         <p className="notice">
           Pengaduan internal hanya tersedia jika ada akun penerima berwenang.
-          Gunakan jalur layanan masyarakat untuk bantuan publik; hubungi
-          sekretariat secara privat jika belum tersedia penerima internal.
-          Jangan kirim kata sandi atau kode undangan ke grup.
+          Hubungi sekretariat melalui jalur pribadi jika belum tersedia. Jangan
+          bagikan kata sandi, OTP, atau kode pelacakan.
         </p>
         <div className="guide-actions">
           <button className="btn primary" onClick={() => go("login")}>
             Masuk SI-BMS
           </button>
-          <button className="btn secondary" onClick={() => go("activate")}>
-            Aktivasi dengan undangan
+          <button className="btn secondary" onClick={() => go("contact")}>
+            Hubungi pengurus
           </button>
         </div>
       </section>

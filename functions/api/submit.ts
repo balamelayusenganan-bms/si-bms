@@ -1,4 +1,4 @@
-interface Env {
+export interface Env {
   SUPABASE_URL?: string;
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
@@ -18,7 +18,7 @@ const json = (body: unknown, status: number) =>
     },
   });
 // Compatible with Cloudflare Pages and Wrangler without an SDK dependency.
-function serverHeaders(key: string): Record<string, string> | null {
+export function serverHeaders(key: string): Record<string, string> | null {
   const headers: Record<string, string> = {
     "content-type": "application/json",
     apikey: key,
@@ -42,7 +42,7 @@ function serverHeaders(key: string): Record<string, string> | null {
 // Runtime only. Reuse the public project URL when the duplicate runtime URL
 // was not configured. Never substitute a public API key for a server secret.
 const defaultHostname = "si-bms.pages.dev";
-const config = (env: Env, request: Request) => {
+export const config = (env: Env, request: Request) => {
   const clean = (s?: string) => (typeof s === "string" ? s.trim() : "");
   const url = clean(env.SUPABASE_URL).replace(/\/+$/, "");
   const publicUrl = clean(env.VITE_SUPABASE_URL).replace(/\/+$/, "");

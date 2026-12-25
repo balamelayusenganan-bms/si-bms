@@ -6,7 +6,10 @@ assert.equal(KTA_MOTTO, "Satu Tanah • Satu Darah • Satu Hati");
 const html = fs.readFileSync(new URL("../src/extras.tsx", import.meta.url), "utf8");
 assert.match(html, /KARTU TANDA ANGGOTA[^\n]*<\/span>\s*<span className="kta-motto">\{KTA_MOTTO\}<\/span>/);
 const portal = fs.readFileSync(new URL("../src/member-portal.tsx", import.meta.url), "utf8");
-const source = portal.slice(portal.indexOf("async function downloadKta("), portal.indexOf("export function BalaPortal("));
+const ast=ts.createSourceFile("member-portal.tsx",portal,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);
+const node=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==="downloadKta");
+assert(node,"downloadKta exists");
+const source=node.getText(ast);
 const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022 });
 const calls = [];
 const ctx = {

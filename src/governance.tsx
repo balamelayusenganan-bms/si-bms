@@ -885,14 +885,14 @@ export function GovernanceGuide() {
         <li>
           Verifikasi calon Bala sesuai Pasal 13, jenis dan dasar persetujuan.
           KTA hanya untuk status aktif. Nomor anggota tetap saat edit atau
-          perubahan status; QR tidak aktif dicabut. KTA memuat semboyan Satu Tanah,
-          Satu Darah, Satu Hati. Catat peristiwa di Riwayat
-          kebalaan.
+          perubahan status; QR tidak aktif dicabut. KTA memuat semboyan Satu
+          Tanah, Satu Darah, Satu Hati. Catat peristiwa di Riwayat kebalaan.
         </li>
         <li>
-          Saat ini cukup Admin Utama. Tautkan pengurus dan undang Bala aktif
-          melalui Akun & layanan Bala. Hak akses akun pengurus per bidang di
-          Pusat tata kelola disiapkan untuk tahap berikutnya.
+          Saat ini cukup Admin Utama. Tautkan pengurus dan buat akun Bala aktif
+          berdasarkan nomor anggota melalui Akun & layanan Bala. Bagikan daftar
+          KTA secara internal tanpa kata sandi. Hak akses akun pengurus per
+          bidang di Pusat tata kelola disiapkan untuk tahap berikutnya.
         </li>
         <li>
           Catat forum, daftar hadir, kuorum, berita acara dan keputusan.

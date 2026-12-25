@@ -175,39 +175,58 @@ const topics: Topic[] = [
   },
   {
     group: "Akun Bala",
-    title: "Siapkan email dan aktifkan undangan",
+    title: "Siapkan login nomor anggota",
     menu: "Akun & layanan Bala",
     route: "admin/accounts",
     summary:
-      "Selesaikan pengaturan Auth sekali, bukan membuat akun tiap anggota secara manual.",
+      "SI-BMS 2.1.4: Admin Utama membuat akun di aplikasi, tanpa hosting email, OTP atau undangan.",
     steps: [
-      "Di Supabase Authentication, pastikan email/password signup diizinkan dan Confirm email aktif. Siapkan custom SMTP untuk email pengguna nyata.",
-      "URL Configuration: Site URL https://si-bms.pages.dev dan redirect https://si-bms.pages.dev/?bms_flow=activate serta https://si-bms.pages.dev/?bms_flow=recovery. Jika domain berubah, sesuaikan.",
-      "Uji email konfirmasi dan pemulihan kata sandi menggunakan alamat uji. Jangan memasukkan password atau secret SMTP ke GitHub.",
-      "Di Akun & layanan Bala bagian 2. Aktivasi akun pribadi, klik Buka undangan setelah email berjalan; undangan awal dijeda.",
+      "Sebelum deploy, cadangkan data dan jalankan supabase/migration_2_1_4.sql sekali pada basis data 2.1.3. Jangan menjalankan ulang koreksi nomor.",
+      "Di Cloudflare pastikan URL, public key, SUPABASE_SERVER_KEY dan Turnstile yang sudah dipakai layanan publik tersedia juga saat runtime Functions.",
+      "Setelah migrasi/deploy, Supabase Authentication → Sign In / Providers → Allow new users to sign up OFF. Akun lama tetap dapat login. Confirm email tidak diperlukan untuk akun Bala yang dibuat server. Email admin yang nyata tetap dapat memakai pemulihan email.",
+      "Buka Akun & layanan Bala → 2. Buat & kelola akun Bala; pilih anggota aktif bernomor lalu Buat akun. Kata sandi sementara dapat diisi admin atau dibuat acak.",
     ],
     result:
-      "Admin dapat menerbitkan undangan privat untuk Bala aktif bernomor anggota.",
+      "Akun langsung ditautkan ke satu anggota aktif; tidak mengubah nomor KTA, status atau jabatan.",
     caution:
-      "Tidak perlu secret Cloudflare baru untuk fitur akun. Jika SMTP belum siap, tetap lakukan pendataan dan KTA, tetapi tunda undangan.",
+      "Kunci server hanya ada sebagai secret runtime, bukan VITE_/frontend. Jangan aktifkan kembali pendaftaran Auth bebas atau undangan lama.",
   },
   {
     group: "Akun Bala",
     title: "Uji aktivasi akun pribadi dan KTA digital",
     menu: "Akun & layanan Bala",
     route: "admin/accounts",
-    summary: "Uji satu akun Bala sebelum sosialisasi luas.",
+    summary:
+      "Buat satu akun, uji login nomor KTA dan ganti kata sandi sebelum penggunaan massal.",
     steps: [
-      "Pilih Bala aktif yang belum terhubung; masukkan email yang benar milik Bala tersebut. Klik Buat tautan aktivasi, lalu salin. Tautan hanya tampil saat dibuat.",
-      "Kirim tautan privat sekali pakai, berlaku 7 hari, hanya kepada yang bersangkutan. Cabut undangan jika salah kirim atau tidak dibutuhkan.",
-      "Di browser lain atau Incognito, buka tautan. Pilih Buat kata sandi, isi email undangan dan kata sandi minimal 10 karakter. Klik Buat akun & kirim konfirmasi.",
-      "Konfirmasi email, lalu buka ulang tautan undangan. Pilih Hubungkan akun Bala jika sesi sudah aktif, atau Sudah konfirmasi email / sudah punya akun lalu Masuk dan aktifkan akun.",
-      "Buka portal Bala. Periksa Ringkasan, Profil & koreksi, KTA digital (Lihat / cetak PDF atau Unduh KTA PNG; keduanya memuat semboyan BMS), Iuran sukarela, Kegiatan, Laporan dan Layanan. Uji keluar dan masuk lagi.",
+      "Buka 2. Buat & kelola akun Bala. Cari dan klik Buat akun untuk anggota aktif bernomor. Isi kata sandi sementara 12 karakter atau lebih, huruf besar, kecil, angka dan simbol; atau klik Buat acak.",
+      "Klik Buat akun Bala. Salin pesan privat dan kirim hanya ke chat pribadi anggota. Tutup & hapus dari layar setelah dikirim.",
+      "Di browser lain atau Incognito, buka Masuk SI-BMS. Isi nomor KTA sebagai username, kata sandi sementara, selesaikan Turnstile dan masuk.",
+      "Ganti kata sandi sementara melalui form wajib: isi kata sandi saat ini, kata sandi baru dan ulangannya. Masuk kembali dengan nomor KTA dan kata sandi baru; kata sandi lama harus gagal.",
+      "Periksa Ringkasan, Profil & koreksi, Ubah kata sandi, KTA digital (PDF/PNG), Iuran sukarela, Kegiatan, Laporan dan Layanan. Akun yang sudah terhubung sebelumnya juga dapat masuk dengan nomor KTA dan kata sandi lamanya.",
+      "Untuk lupa kata sandi, verifikasi identitas anggota terlebih dahulu lalu pilih Reset kata sandi; kirim kata sandi sementara privat. Uji login dan ganti kata sandi kembali.",
     ],
     result:
-      "Akun terhubung tepat ke satu anggota aktif; KTA dan data sendiri tampil tanpa melihat data pribadi anggota lain.",
+      "Akun Bala hanya membuka data sendiri setelah kata sandi sementara diganti.",
     caution:
-      "Jangan menggunakan email Admin Utama sebagai email Bala. Jangan bagikan kata sandi, undangan atau kode akses di grup. Uji Lupa kata sandi dari halaman Masuk SI-BMS.",
+      "Jangan memakai nomor KTA sebagai password atau membagikan password di grup. Admin tidak dapat melihat ulang kata sandi asli.",
+  },
+  {
+    group: "Akun Bala",
+    title: "Bagikan daftar nomor KTA kolektif",
+    menu: "Akun & layanan Bala",
+    route: "admin/accounts",
+    summary:
+      "Satu kali bagikan nama dan nomor KTA anggota aktif agar Bala mengetahui username.",
+    steps: [
+      "Buka 3. Bagikan daftar nomor KTA. Periksa jumlah dan versi daftar pada pratinjau. Anggota aktif bernomor tercakup meskipun akun belum dibuat.",
+      "Klik Bagikan ke WhatsApp untuk membuka pilihan berbagi perangkat atau menyalin teks jika berbagi tidak tersedia. Pilih grup internal BMS yang sesuai; periksa izin dan penerima sebelum mengirim.",
+      "Alternatif: Salin daftar lalu tempel sekali di grup WhatsApp, atau Unduh TXT.",
+    ],
+    result:
+      "Daftar nama dan nomor KTA tersusun menurut nomor; bukan daftar password, kontak atau QR.",
+    caution:
+      "Pastikan persetujuan organisasi dan anggota untuk membagikan nama dan nomor. Jangan bagikan daftar ke publik, atau pesan kredensial pribadi ke grup.",
   },
   {
     group: "Akun Bala",
@@ -218,14 +237,14 @@ const topics: Topic[] = [
       "Bala dapat mengajukan koreksi tanpa mengubah data terverifikasi sendiri.",
     steps: [
       "Pada portal Bala, buka Profil & koreksi, lengkapi koreksi nama, kontak, domisili atau email kontak dan alasannya; klik Ajukan koreksi.",
-      "Admin membuka bagian 3. Koreksi profil Bala, bandingkan data lama dan data baru. Setujui atau Tolak dengan alasan jika identitas belum sesuai.",
-      "Untuk lupa kata sandi: pada Masuk SI-BMS pilih Lupa kata sandi, buka email pemulihan, isi kata sandi baru, kemudian login.",
+      "Admin membuka bagian 4. Koreksi profil Bala, bandingkan data lama dan data baru. Setujui atau Tolak dengan alasan jika identitas belum sesuai.",
+      "Untuk lupa kata sandi Bala: admin verifikasi identitas, pilih Reset kata sandi pada bagian 2, kirim sementara secara pribadi; anggota login dan wajib mengganti.",
       "Jika Bala tidak lagi aktif, ubah status keanggotaan sesuai keputusan yang sah. Uji bahwa akses privat dan validasi KTA aktif tidak tersedia.",
     ],
     result:
-      "Data profil tetap berasal dari master keanggotaan; nomor, status dan email login tidak berubah melalui koreksi profil biasa.",
+      "Data profil tetap berasal dari master keanggotaan; nomor, status dan akun login tidak berubah melalui koreksi profil biasa.",
     caution:
-      "Koreksi email kontak tidak mengubah email akun. Jangan meminta kata sandi anggota.",
+      "Koreksi email kontak tidak mengubah username nomor anggota. Jangan meminta kata sandi anggota.",
   },
   {
     group: "Operasional",
@@ -559,7 +578,7 @@ export function AdminGuide({
             </span>
             <span>
               <strong>Tautkan pengurus & uji akun Bala</strong>
-              <small>Penautan, undangan, koreksi profil</small>
+              <small>Penautan, akun, daftar KTA, koreksi profil</small>
             </span>
             <ArrowRight size={18} />
           </button>
