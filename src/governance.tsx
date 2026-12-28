@@ -903,6 +903,9 @@ export function GovernanceGuide() {
           Relasikan program/kegiatan dan transaksi.
         </li>
         <li>
+          Verifikasi duplikasi dengan identitas nyata; arsipkan hanya pengajuan belum bernomor, pertahankan anggota utama. Pemulihan kembali ke antrean verifikasi, bukan otomatis aktif. ID card pengurus memerlukan jabatan aktif yang tertaut ke Bala aktif; QR hanya menguji keanggotaan. Diagram publik mengelompokkan jabatan sesuai data aktif, unit dan kode bidang tanpa menetapkan kewenangan baru.
+        </li>
+        <li>
           Pada Partisipasi & layanan Bala, verifikasi iuran sukarela hanya setelah
           bukti nyata sesuai; jangan gandakan transaksi. Bendahara dapat memverifikasi
           iuran; Admin mengelola informasi, konfirmasi kegiatan, kehadiran aktual,

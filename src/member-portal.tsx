@@ -1,3 +1,4 @@
+import { IdentityCardModal } from "./identity";
 import { MemberEngagement } from "./engagement";
 import { releaseVersion } from "./release";
 import { requestPwaUpdateCheck } from "./pwa-update";
@@ -1120,6 +1121,7 @@ export function BalaPortal({
     [ok, O] = useState(""),
     [busy, B] = useState(false),
     [kta, K] = useState(false),
+    [idCard, setIdCard] = useState(false),
     [form, F] = useState<Record<string, string>>({}),
     [reason, Reason] = useState(""),
     [recipient, Recipient] = useState(""),
@@ -1150,7 +1152,7 @@ export function BalaPortal({
       R(r);
       CP(c);
       ER("");
-      if (!s.active) K(false);
+      if (!s.active) {K(false);setIdCard(false);}
     } catch (e) {
       if (mounted.current && n === epoch.current) {
         PS(null);
@@ -1328,7 +1330,7 @@ export function BalaPortal({
                   <div className="bala-service-grid">
                     {[
                       ["profile", "Profil & koreksi data", "Lihat profil terverifikasi dan ajukan perubahan."],
-                      ["kta", "KTA digital", "Lihat dan cetak kartu anggota sendiri."],
+                      ["kta", "KTA & ID card", "Lihat dan cetak KTA digital serta ID card sendiri."],
                       ["dues", "Iuran & bukti penerimaan", "Konfirmasi pembayaran, lihat riwayat dan cetak bukti."],
                       ["notices","Notifikasi","Baca informasi organisasi."],
                       ["participation","Partisipasi","Konfirmasi kehadiran dan lihat riwayat aktual."],
@@ -1525,6 +1527,11 @@ export function BalaPortal({
                     Unduh KTA PNG
                   </button>
                 </div>
+                <div className="mp-stack">
+                  <h3>ID card Bala</h3>
+                  <p>Kartu pengenal vertikal 54 × 86 mm dua sisi untuk kegiatan organisasi. KTA asli tetap berlaku.</p>
+                  <button className="btn secondary" disabled={!m.verification_token||!m.member_number} onClick={()=>setIdCard(true)}>Lihat / cetak ID card</button>
+                </div>
                 <p>
                   KTA cetak/PDF dan PNG memuat semboyan Satu Tanah, Satu Darah,
                   Satu Hati. QR KTA memeriksa status keanggotaan aktif. Jangan
@@ -1709,6 +1716,7 @@ export function BalaPortal({
       <footer className="admin-footer">
         <Tagline />
       </footer>
+      {idCard && snapshot?.active && m && <IdentityCardModal member={m} profile={profile} unit={snapshot.unit||""} onClose={()=>setIdCard(false)}/>}
       {kta && m && (
         <KtaModal
           entry={m}

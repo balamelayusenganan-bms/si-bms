@@ -1,6 +1,6 @@
 {
   "name": "si-bms",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,7 +20,9 @@
     "test:pwa-update": "node tests/pwa-update-test.mjs",
     "test:v216": "BMS_TEST_V214=1 BMS_TEST_V216=1 node tests/schema-v21-test.mjs",
     "test:v218": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 node tests/schema-v21-test.mjs",
-    "test:v220": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 node tests/schema-v21-test.mjs"
+    "test:v220": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 node tests/schema-v21-test.mjs",
+    "test:v221": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 BMS_TEST_V221=1 node tests/schema-v21-test.mjs",
+    "test:identity": "node --experimental-strip-types tests/identity-model-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

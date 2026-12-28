@@ -1,3 +1,5 @@
+import { DuplicatePanel, IdentityCardModal, PublicHierarchy } from "./identity";
+import { duplicateReasons, linkedBoardMember, eligibleMain } from "./identity-model";
 import { AdminEngagement } from "./engagement";
 import { releaseVersion } from "./release";
 import { PwaUpdateMonitor } from "./pwa-update";
@@ -939,37 +941,7 @@ function App() {
                     Dewan Sesepuh Kehormatan, Pembina dan Pakar; Ketua, Wakil
                     Ketua, Sekretariat, Bendahara, serta bidang organisasi.
                   </p>
-                  {published.filter((e) => e.kind === "board").length ? (
-                    <div className="board-grid">
-                      {published
-                        .filter((e) => e.kind === "board")
-                        .map((e) => (
-                          <div className="board-card" key={e.id}>
-                            <span className="quick-icon">
-                              <Users />
-                            </span>
-                            <div>
-                              <strong>{e.title}</strong>
-                              <p>
-                                {e.data.position}{" "}
-                                {e.data.unitName ? " · " + e.data.unitName : ""}
-                                {e.data.bidang
-                                  ? " · " + bidangName(e.data.bidang)
-                                  : ""}
-                              </p>
-                              <small>
-                                {e.data.start ? readableDate(e.data.start) : ""}
-                                {e.data.end
-                                  ? " – " + readableDate(e.data.end)
-                                  : ""}
-                              </small>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  ) : (
-                    <p>Struktur resmi belum diterbitkan.</p>
-                  )}
+                  <PublicHierarchy rows={published.filter(e=>e.kind==="board")} />
                 </section>
                 <section className="panel">
                   <h2>12 bidang organisasi</h2>
@@ -1818,6 +1790,7 @@ function ModuleView({
   const createAllowed =
     writable && (kind !== "internal_complaint" || role === "bala");
   const [viewOnly, setViewOnly] = useState(false);
+  const [archivedMemberIds,setArchivedMemberIds]=useState<string[]>([]);
   const [existing, setExisting] = useState(false);
   const protectedKinds = [
     "aspiration",
@@ -1875,22 +1848,11 @@ function ModuleView({
     ? serviceById.get(selectedService)
     : undefined;
   const memberRows = records.filter((e) => e.kind === "member");
-  const potentialDuplicates =
-    kind === "member" && editing
-      ? memberRows.filter(
-          (e) =>
-            e.id !== editing.id &&
-            ((!!normalizeContact(editing.data.contact) &&
-              normalizeContact(e.data.contact) ===
-                normalizeContact(editing.data.contact)) ||
-              (!!editing.data.email?.trim() &&
-                e.data.email?.trim().toLowerCase() ===
-                  editing.data.email.trim().toLowerCase())),
-        )
-      : [];
+  const potentialDuplicates = kind === "member" && editing ? memberRows.filter(e => ["Aktif","Menunggu verifikasi"].includes(e.status) && duplicateReasons(editing,e).length>0) : [];
   const rows = records.filter(
     (e) =>
       e.kind === kind &&
+      !(kind==="member"&&archivedMemberIds.includes(e.id)) &&
       (!filter || e.status === filter) &&
       (kind !== "aspiration" ||
         !serviceFilter ||
@@ -1928,6 +1890,7 @@ function ModuleView({
   const units = records.filter((r) => r.kind === "unit");
   const [attachment, SA] = useState<Entry | null>(null),
     [kta, SK] = useState<Entry | null>(null),
+    [identityCard, setIdentityCard] = useState<{member:Entry;board?:Entry}|null>(null),
     [output, SO] = useState<Output | null>(null);
   const makeDoc = async (e: Entry) => {
     const t = templateFor(e, role);
@@ -1982,7 +1945,7 @@ function ModuleView({
           <p>
             {kind === "board"
               ? "Impor CSV tersedia di Pusat tata kelola. Tautkan jabatan dengan data Bala tanpa mendaftar ulang."
-              : "Verifikasi calon sebelum mengaktifkan. Pada anggota aktif, gunakan ikon Cetak KTA. Penerbitan kartu terpisah dari aktivasi akun."}
+              : "Verifikasi calon sebelum mengaktifkan. Pada anggota aktif, gunakan ikon Cetak KTA. Penerbitan kartu terpisah dari aktivasi akun. Gunakan ikon ID untuk ID card tambahan. Jika ada pengajuan berulang, gunakan Manajemen duplikasi."}
           </p>
           <div className="guide-actions">
             {kind === "board" && (
@@ -2062,6 +2025,7 @@ function ModuleView({
           <RegistrationShare profile={profile} go={go} compact />
         </section>
       )}
+      {kind === "member" && role === "admin" && <DuplicatePanel records={records} refresh={onRefresh} onArchives={setArchivedMemberIds}/>}
       {kind === "internal_complaint" && (
         <div className="notice">
           <strong>Rahasia · Pasal 39</strong>
@@ -2240,6 +2204,8 @@ function ModuleView({
                               <CreditCard size={16} />
                             </button>
                           )}
+                        {role==="admin"&&kind==="member"&&eligibleMain(e)&&<button className="icon-btn" title="Cetak ID card Bala" aria-label="Cetak ID card Bala" onClick={()=>setIdentityCard({member:e})}><CreditCard size={16}/><small>ID</small></button>}
+                        {role==="admin"&&kind==="board"&&e.status==="Aktif"&&<button className="icon-btn" title={linkedBoardMember(e,records)?"Cetak ID card pengurus":"ID card pengurus: tautkan Bala aktif dan periksa masa bakti"} aria-label="Cetak ID card pengurus" disabled={!linkedBoardMember(e,records)} onClick={()=>{const member=linkedBoardMember(e,records);if(member)setIdentityCard({member,board:e});}}><CreditCard size={16}/><small>ID</small></button>}
                         {templateFor(e, role) && (
                           <button
                             className="icon-btn"
@@ -2364,6 +2330,7 @@ function ModuleView({
           onClose={() => SK(null)}
         />
       )}
+      {identityCard && <IdentityCardModal member={identityCard.member} board={identityCard.board} profile={profile} unit={units.find(u=>u.id===(identityCard.board?.data.unitId||identityCard.member.data.unitId))?.title||""} onClose={()=>setIdentityCard(null)}/>}
       {output && <OutputModal output={output} onClose={() => SO(null)} />}
       {editing && (
         <div className="modal-backdrop">
@@ -2381,6 +2348,9 @@ function ModuleView({
                   "Isi judul dan pastikan panjang judul termasuk kategori tidak melebihi 160 karakter.",
                 );
                 return;
+              }
+              if(kind==="member"&&editing.status==="Aktif"&&records.find(r=>r.id===editing.id)?.status!=="Aktif"&&potentialDuplicates.length>0){
+                if(!window.confirm("Ada indikasi nama, HP, atau email yang sama. Pastikan identitas berbeda. Jika orang yang sama, tutup formulir dan gunakan Manajemen duplikasi. Lanjutkan aktivasi?"))return;
               }
               SB(true);
               SR("");
@@ -2506,7 +2476,7 @@ function ModuleView({
               </label>
               {kind === "member" && potentialDuplicates.length > 0 && (
                 <div className="notice">
-                  <strong>Kemungkinan data ganda.</strong> Kontak atau email
+                  <strong>Kemungkinan data ganda.</strong> Nama, kontak atau email
                   cocok dengan {potentialDuplicates.length} rekaman anggota
                   lain. Periksa dan konfirmasi identitas sebelum disetujui.
                   Kontak yang dipakai bersama tidak selalu berarti anggota

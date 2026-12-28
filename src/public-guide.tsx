@@ -243,6 +243,13 @@ export function PublicGuide({
         Panduan SI-BMS {releaseVersion} · Diperbarui {guideUpdated}
       </p>
       <section className="panel mp-stack">
+        <h2>Identitas Bala dan struktur organisasi</h2>
+        <p>Daftar cukup satu kali. Jika sudah menjadi Bala aktif, gunakan nomor KTA yang telah diterbitkan dan hubungi admin untuk koreksi profil; jangan mendaftar ulang. Pengajuan duplikat dapat diarsipkan setelah identitas dikonfirmasi.</p>
+        <p>Masuk akun pribadi → KTA digital → Lihat / cetak ID card. ID card tambahan berukuran 54 × 86 mm dua sisi; KTA tetap berlaku. Foto opsional hanya untuk cetak pada perangkat, tidak disimpan server. QR memeriksa keanggotaan aktif.</p>
+        <p>Profil → Struktur kepengurusan: pilih unit dan Diagram/Daftar. Sistem hanya menampilkan jabatan aktif dan diizinkan tampil publik.</p>
+        <button className="btn secondary" onClick={()=>go("profile")}>Lihat struktur kepengurusan</button>
+      </section>
+      <section className="panel mp-stack">
         <h2>Layanan akun pribadi Bala 2.2.0</h2>
         <p>Setelah calon Bala diverifikasi dan akun pribadi dibuat Admin Utama, masuk dengan nomor KTA dan password pribadi pada halaman login yang sama. Akun sosialisasi tidak memberikan akses ini.</p>
         <ol>

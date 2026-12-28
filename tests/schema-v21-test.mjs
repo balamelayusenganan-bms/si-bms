@@ -432,6 +432,51 @@ if(process.env.BMS_TEST_V216==="1"){
    await as('authenticated',ids.admin);await db.query("update public.records set status='Nonaktif' where id=$1",[t.id]);
    await as('authenticated',uid218);await mustFail('select public.bms_eng_member_v220()');await deny('proposal_submit',{title:'X',body:'X'});
    console.log('PASS 2.2.0: additive rerun, private member/role/storage isolation, no double ledger, existing receipt link, notifications, RSVP versus actual attendance, proposal review, published/archived PDF access, inactive denial.');
+   if(process.env.BMS_TEST_V221==="1"){
+    await db.exec('reset role');const m221=fs.readFileSync(new URL('../supabase/migration_2_2_1.sql',import.meta.url),'utf8');
+    await db.exec(m221);await db.exec(m221);
+    await as('authenticated',ids.admin);
+    const canon=(await db.query('select * from public.records where id=$1',[member2.id])).rows[0];
+    assert.equal(canon.status,'Aktif');
+    const duplicate=await add('member',canon.title,'Menunggu verifikasi',{contact:'081234567000',domicile:'Uji'});
+    const pendingOther=await add('member','Uji berbeda','Menunggu verifikasi',{contact:'081234567001',domicile:'Uji'});
+    const rel=await add('board','Pengurus terhubung uji','Nonaktif',{position:'Ketua bidang',memberId:pendingOther.id});
+    const arc=(id,main,why='Identitas terkonfirmasi')=>db.query('select public.bms_archive_duplicate_v221($1,$2,$3)',[id,main,why]);
+    const archived=()=>db.query('select public.bms_duplicate_list_v221() as v');
+    const history=()=>db.query('select public.bms_duplicate_history_v221() as v');
+    const counter=async()=>{await db.exec('reset role');const n=(await db.query('select last_number from public.bms_member_counter_v212')).rows[0].last_number;await as('authenticated',ids.admin);return n;};
+    const n=await counter();
+    await mustFail('select public.bms_archive_duplicate_v221($1,$2,$3)',[duplicate.id,duplicate.id,'Sama']);
+    await mustFail('select public.bms_archive_duplicate_v221($1,$2,$3)',[pendingOther.id,canon.id,'Relasi']);
+    await mustFail('select public.bms_archive_duplicate_v221($1,$2,$3)',[canon.id,member3.id,'Aktif']);
+    await as('anon');await mustFail('select public.bms_duplicate_list_v221()');await mustFail('select public.bms_duplicate_history_v221()');
+    await as('authenticated',v2ids.bala);await mustFail('select public.bms_duplicate_list_v221()');await mustFail('select public.bms_archive_duplicate_v221($1,$2,$3)',[duplicate.id,canon.id,'Tidak boleh']);
+    await as('authenticated',ids.reviewer);await mustFail('select public.bms_archive_duplicate_v221($1,$2,$3)',[duplicate.id,canon.id,'Tidak boleh']);
+    await as('authenticated',ids.admin);await arc(duplicate.id,canon.id);
+    const result=(await archived()).rows[0].v;assert.equal(result.length,1);assert.equal(result[0].canonical_id,canon.id);
+    const d=(await db.query('select * from public.records where id=$1',[duplicate.id])).rows[0];assert.equal(d.status,'Ditolak');assert.equal(d.member_number,null);
+    const unchanged=(await db.query('select * from public.records where id=$1',[canon.id])).rows[0];assert.deepEqual(unchanged,canon);
+    await mustFail('select public.bms_archive_duplicate_v221($1,$2,$3)',[duplicate.id,canon.id,'Ulang']);
+    await mustFail("update public.records set status='Aktif' where id=$1",[duplicate.id]);
+    await mustFail("update public.records set data=data||jsonb_build_object('contact','EDIT') where id=$1",[duplicate.id]);
+    await mustFail("insert into public.records(kind,title,status,data) values('board','Tautan salah','Nonaktif',jsonb_build_object('position','Pengurus','memberId',$1::text))",[duplicate.id]);
+    await mustFail('select * from public.bms_member_duplicates');
+    await mustFail('select * from public.bms_member_duplicate_events');
+    assert.equal(await counter(),n);
+    await db.query('select public.bms_restore_duplicate_v221($1,$2)',[duplicate.id,'Uji pulihkan salah klasifikasi']);
+    assert.equal((await db.query('select status from public.records where id=$1',[duplicate.id])).rows[0].status,'Menunggu verifikasi');
+    assert.equal((await archived()).rows[0].v.length,0);const logs=(await history()).rows[0].v;assert.equal(logs.length,2);assert(logs.some(x=>x.action==='ARSIP'));assert(logs.some(x=>x.action==='PULIHKAN'));
+    await arc(duplicate.id,canon.id,'Setelah tinjau kembali');assert.equal((await history()).rows[0].v.length,3);
+    assert.equal(await counter(),n);
+    // Public profile continues to project only active, explicitly published board entries.
+    const publishedBoard=await add('board','Ketua Uji Publik','Aktif',{position:'Ketua Umum',public:'Ya',memberId:canon.id,description:'PRIVATE-DO-NOT-EXPOSE'});
+    const hiddenBoard=await add('board','Jabatan Tersembunyi Uji','Aktif',{position:'Bendahara',public:'Tidak'});
+    await as('anon');const pub=(await db.query('select public.public_feed() v')).rows[0].v;
+    assert(pub.some(x=>x.id===publishedBoard.id));assert(!pub.some(x=>x.id===hiddenBoard.id));assert(!JSON.stringify(pub).includes('PRIVATE-DO-NOT-EXPOSE'));assert(!JSON.stringify(pub).includes(canon.member_number));assert(!JSON.stringify(pub).includes(canon.verification_token));
+    await as('authenticated',v2ids.bala);assert.equal((await db.query('select public.bms_portal_snapshot_v21() as v')).rows[0].v.member.member_number,canon.member_number);
+    console.log('PASS 2.2.1: rerun, admin-only archive/history, active canonical unchanged, linked/active source blocked, archive prevents reactivation/ref, restore, audit, counter unchanged, public board whitelist.');
+   }
+
   }
 
  }
