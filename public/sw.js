@@ -1,8 +1,14 @@
-/* SI-BMS PWA v2.1.9. No API, authenticated data, forms or app shell caching. */
-const CACHE = "si-bms-offline-v2.1.9";
+/* SI-BMS PWA v2.1.10. No API, authenticated data, forms or app shell caching. */
+const CACHE = "si-bms-offline-v2.1.10";
 const ASSETS = ["/offline.html", "/icons/bms-192.png"];
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(ASSETS.map(path => new Request(path, { cache: "reload", credentials: "omit" })));
+    // Offline assets only, never cached application JS/HTML. Activation is
+    // safe without forcing any old window to reload or losing a form.
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {

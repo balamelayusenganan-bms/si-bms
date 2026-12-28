@@ -1,6 +1,6 @@
 {
   "name": "si-bms",
-  "version": "2.1.9",
+  "version": "2.1.10",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "test:v214": "BMS_TEST_V214=1 node tests/schema-v21-test.mjs",
     "test:bala-account": "node --experimental-strip-types tests/bala-account-test.mjs",
     "test:bala-bulk": "node tests/bala-bulk-test.mjs",
+    "test:pwa-update": "node tests/pwa-update-test.mjs",
     "test:v216": "BMS_TEST_V214=1 BMS_TEST_V216=1 node tests/schema-v21-test.mjs",
     "test:v218": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 node tests/schema-v21-test.mjs"
   },

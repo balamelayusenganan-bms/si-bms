@@ -1,4 +1,5 @@
 import { releaseVersion } from "./release";
+import { PwaUpdateMonitor } from "./pwa-update";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -426,6 +427,7 @@ function App() {
   ];
   return (
     <>
+      <PwaUpdateMonitor enabled={!demo} page={page} role={role} ready={ready} />
       {demo && (
         <div className="demo-strip">
           <span>
@@ -3232,17 +3234,3 @@ function AuditView() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
-
-// Register only on the operational HTTPS site (including localhost production tests).
-if (
-  !demo &&
-  window.isSecureContext &&
-  "serviceWorker" in navigator &&
-  /^https?:$/.test(location.protocol)
-) {
-  window.addEventListener("load", () => {
-    void navigator.serviceWorker
-      .register("/sw.js", { scope: "/", updateViaCache: "none" })
-      .catch((err) => console.warn("PWA tidak dapat diaktifkan:", err));
-  });
-}

@@ -1,4 +1,5 @@
 import { releaseVersion } from "./release";
+import { requestPwaUpdateCheck } from "./pwa-update";
 import { KTA_MOTTO } from "./kta-brand";
 import React, { useEffect, useRef, useState } from "react";
 import { supabase, demo, signOut, getRecords, saveRecord } from "./api";
@@ -1218,6 +1219,7 @@ export function BalaPortal({
           <h2>Ruang Bala</h2>
         </div>
         <div className="mp-actions">
+          {!demo && <button className="btn secondary" onClick={requestPwaUpdateCheck}>Periksa pembaruan</button>}
           <button className="btn secondary" onClick={() => go("home")}>
             Website publik
           </button>

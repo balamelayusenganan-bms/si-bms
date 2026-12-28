@@ -3433,3 +3433,27 @@ td strong {
 .bala-service-link:hover,.bala-service-link:focus-visible { border-color:#aa8532; background:#f5edd5; }
 @media(max-width:850px){ .bala-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
 @media(max-width:480px){ .bala-service-grid{grid-template-columns:1fr;} }
+
+/* PWA release notification — readable on phone, no interference with native dialogs. */
+.pwa-update-notice {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 85;
+  width: min(390px, calc(100% - 32px));
+  background: #fff;
+  color: #171717;
+  border: 1px solid #b89636;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #11111126;
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+}
+.pwa-update-heading { display: flex; align-items: center; gap: 8px; }
+.pwa-update-heading > svg { flex-shrink: 0; color: #9b771b; }
+.pwa-update-heading strong { flex: 1; }
+.pwa-update-heading .icon-btn { flex-shrink: 0; }
+.pwa-update-notice p { margin: 0; font-size: .89rem; line-height: 1.5; }
+.pwa-update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pwa-update-actions .btn { font-size: .85rem; }

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { captchaSiteKey, demo } from "./api";
 import { releaseVersion, guideUpdated, guideChanges } from "./release";
+import { requestPwaUpdateCheck } from "./pwa-update";
 import type { Entry, Profile } from "./model";
 
 type Group =
@@ -36,6 +37,21 @@ type Topic = {
   caution?: string;
 };
 const topics: Topic[] = [
+  {
+    group: "Persiapan",
+    title: "Pembaruan versi aplikasi PWA",
+    menu: "Panduan Admin / Panduan & layanan",
+    route: "admin/guide",
+    summary: "PWA mengikuti versi yang sudah berhasil dideploy ke Cloudflare Pages tanpa pemasangan ulang.",
+    steps: [
+      "Buka SI-BMS dengan internet. Aplikasi memeriksa versi saat awal, kembali aktif, tersambung internet, atau setiap tiga menit selama halaman aktif.",
+      "Versi baru pada halaman baca yang aman dimuat ulang otomatis. Jika sedang mengelola data, akun, password, login atau formulir, aplikasi menampilkan pemberitahuan pembaruan tanpa memaksa muat ulang.",
+      "Simpan dan selesaikan pekerjaan, termasuk pembagian password yang belum selesai. Klik Perbarui sekarang atau kembali ke halaman baca yang aman.",
+      "Gunakan Periksa pembaruan pada panduan atau header Ruang Bala untuk cek manual. Jika versi masih lama, pastikan deploy sukses dan tunggu sebentar; tutup lalu buka kembali ikon aplikasi jika diperlukan.",
+    ],
+    result: "Ikon dan instalasi PWA lama tetap digunakan. Data dan sesi tidak dihapus oleh mekanisme pembaruan; akses tetap memerlukan internet.",
+    caution: "Saat perangkat offline atau aplikasi ditutup, tidak dijamin mengunduh pembaruan di latar belakang. Pada versi sebelum 2.1.10, muat ulang/tutup lalu buka kembali satu kali agar mekanisme baru aktif.",
+  },
   {
     group: "Persiapan",
     title: "Lengkapi identitas resmi",
@@ -568,6 +584,7 @@ export function AdminGuide({
           Kembali ke dashboard <ArrowRight size={16} />
         </button>
       </div>
+      {!demo && <section className="panel mp-stack"><h2>Pembaruan aplikasi</h2><p>Versi {releaseVersion}. Pembaruan otomatis tidak memutus pengisian formulir atau aktivasi akun. Simpan pekerjaan sebelum memuat ulang.</p><div className="mp-actions"><button type="button" className="btn secondary" onClick={requestPwaUpdateCheck}>Periksa pembaruan</button></div></section>}
       <section className="guide-start">
         <h2>Mulai dari sini</h2>
         <div className="guide-start-grid">

@@ -889,6 +889,9 @@ export function GovernanceGuide() {
           Tanah, Satu Darah, Satu Hati. Catat peristiwa di Riwayat kebalaan.
         </li>
         <li>
+          PWA memeriksa versi terbaru secara otomatis. Saat sedang mengelola organisasi atau membagikan password, simpan pekerjaan dahulu sebelum memilih Perbarui sekarang. Tidak perlu memasang PWA ulang.
+        </li>
+        <li>
           Saat ini cukup Admin Utama. Tautkan pengurus dan buat akun Bala aktif
           berdasarkan nomor anggota melalui Akun & layanan Bala, satuan atau
           kolektif melalui akun layanan pribadi. Periksa popup hasil dan antrean pengiriman; password awal seragam pilihan admin atau password unik otomatis dikirim secara privat dan ditandai setelah dikirim. Password seragam bergantung pada integritas anggota; jangan membuka akun orang lain. Akses sosialisasi lama hanya untuk transisi. Bagikan daftar KTA

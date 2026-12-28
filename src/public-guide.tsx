@@ -1,4 +1,5 @@
 import { releaseVersion, guideUpdated } from "./release";
+import { requestPwaUpdateCheck } from "./pwa-update";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -183,6 +184,13 @@ export function InstallPanel() {
         Pendaftaran, pengaduan, login, dan pengelolaan data memerlukan internet.
         Tidak ada penyimpanan pengajuan atau data pengurus secara offline.
       </p>
+      <p className="public-guide-note">
+        PWA yang sudah dipasang tidak perlu dipasang ulang untuk versi aplikasi baru.
+        Saat online, SI-BMS memeriksa versi saat dibuka, kembali aktif, atau setiap tiga menit selama aktif.
+        Pembaruan otomatis berlangsung di halaman baca yang aman; jika sedang mengisi data, selesaikan pekerjaan lalu pilih Perbarui sekarang.
+        Pembaruan hanya tersedia saat terhubung ke internet.
+      </p>
+      {!demo && <div className="mp-actions"><small>Versi aplikasi: {releaseVersion}</small><button type="button" className="btn secondary" onClick={requestPwaUpdateCheck}>Periksa pembaruan</button></div>}
       {message && (
         <p role="status" className="notice">
           {message}
