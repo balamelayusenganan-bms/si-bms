@@ -179,17 +179,16 @@ const topics: Topic[] = [
     menu: "Akun & layanan Bala",
     route: "admin/accounts",
     summary:
-      "SI-BMS 2.1.5: Admin Utama membuat akun satuan atau kolektif di aplikasi, tanpa hosting email, OTP atau undangan.",
+      "SI-BMS 2.1.6 memisahkan akses sosialisasi dengan kata sandi bersama dari akun pribadi. Tidak ada kewajiban mengganti password saat pertama masuk.",
     steps: [
-      "Dari 2.1.4 yang sudah berfungsi, 2.1.5 cukup push source terbaru; tidak perlu SQL atau secret baru. Jika belum pernah memasang 2.1.4, jalankan migration_2_1_4.sql sesuai README. Jangan jalankan ulang koreksi nomor.",
-      "Di Cloudflare pastikan URL, public key, SUPABASE_SERVER_KEY dan Turnstile yang sudah dipakai layanan publik tersedia juga saat runtime Functions.",
-      "Pertahankan pengaturan Supabase Authentication → Sign In / Providers → Allow new users to sign up OFF. Akun lama tetap dapat login. Confirm email tidak diperlukan untuk akun Bala yang dibuat server. Email admin yang nyata tetap dapat memakai pemulihan email.",
-      "Buka Akun & layanan Bala → 2. Buat & kelola akun Bala; pilih anggota aktif bernomor, buat akun satuan atau gunakan Aktivasi akun kolektif. Kata sandi satuan dapat diisi admin atau dibuat acak; kolektif unik otomatis.",
+      "Cadangkan database. Dari 2.1.5, jalankan hanya supabase/migration_2_1_6.sql lalu push ZIP terbaru ke GitHub. Tunggu Cloudflare Pages berhasil.",
+      "Pertahankan URL, public key runtime, SUPABASE_SERVER_KEY dan Turnstile. Supabase Auth: Allow new users to sign up OFF, Email Provider enabled. Tidak ada secret baru.",
+      "Buka Akun & layanan Bala → 2. Buat & kelola akun Bala. Pilih mode Sosialisasi atau Pribadi sesuai kebutuhan.",
     ],
     result:
-      "Akun langsung ditautkan ke satu anggota aktif; tidak mengubah nomor KTA, status atau jabatan.",
+      "Sosialisasi menggunakan nomor anggota dan password bersama tanpa sesi Auth pribadi. Akun pribadi lama dan data anggota tetap ada.",
     caution:
-      "Kunci server hanya ada sebagai secret runtime, bukan VITE_/frontend. Jangan aktifkan kembali pendaftaran Auth bebas atau undangan lama.",
+      "Jangan gunakan password pribadi sebagai password sosialisasi. Hanya akun pribadi yang memberi hak akses data anggota.",
   },
   {
     group: "Akun Bala",
@@ -197,19 +196,18 @@ const topics: Topic[] = [
     menu: "Akun & layanan Bala",
     route: "admin/accounts",
     summary:
-      "Buat satu akun, uji login nomor KTA dan ganti kata sandi sebelum penggunaan massal.",
+      "Aktifkan akun pribadi bila anggota membutuhkan KTA digital, profil, koreksi, iuran, laporan dan layanan privat.",
     steps: [
-      "Buka 2. Buat & kelola akun Bala. Cari dan klik Buat akun untuk anggota aktif bernomor. Isi kata sandi sementara 12 karakter atau lebih, huruf besar, kecil, angka dan simbol; atau klik Buat acak.",
-      "Klik Buat akun Bala. Salin pesan privat dan kirim hanya ke chat pribadi anggota. Tutup & hapus dari layar setelah dikirim.",
-      "Di browser lain atau Incognito, buka Masuk SI-BMS. Isi nomor KTA sebagai username, kata sandi sementara, selesaikan Turnstile dan masuk.",
-      "Ganti kata sandi sementara melalui form wajib: isi kata sandi saat ini, kata sandi baru dan ulangannya. Masuk kembali dengan nomor KTA dan kata sandi baru; kata sandi lama harus gagal.",
-      "Periksa Ringkasan, Profil & koreksi, Ubah kata sandi, KTA digital (PDF/PNG), Iuran sukarela, Kegiatan, Laporan dan Layanan. Akun yang sudah terhubung sebelumnya juga dapat masuk dengan nomor KTA dan kata sandi lamanya.",
-      "Untuk lupa kata sandi, verifikasi identitas anggota terlebih dahulu lalu pilih Reset kata sandi; kirim kata sandi sementara privat. Uji login dan ganti kata sandi kembali.",
+      "Periksa identitas penerima melalui kontak yang terverifikasi. Pilih Aktifkan pribadi atau mode Pribadi untuk beberapa anggota; password unik dibuat acak.",
+      "Kirim pesan privat hanya kepada Bala yang benar. Password tidak dapat dilihat ulang setelah halaman ditutup. Jangan bagikan password pribadi ke grup.",
+      "Masuk melalui nomor KTA dan password pribadi awal. Selesaikan Turnstile; layanan pribadi dapat dibuka tanpa wajib mengganti password. Anggota dapat memilih Ubah kata sandi kapan saja.",
+      "Akun pribadi lama yang masih terbatas dapat memakai ruang sosialisasi atau memilih perubahan password secara sukarela; admin juga dapat melakukan Reset pribadi setelah verifikasi.",
+      "Periksa Ringkasan, Profil & koreksi, KTA digital (PDF/PNG), Iuran sukarela, Kegiatan, Laporan dan Layanan. Reset pribadi mengganti password lama dan menolak sesi lama; masuk ulang dengan password baru.",
     ],
     result:
-      "Akun Bala hanya membuka data sendiri setelah kata sandi sementara diganti.",
+      "Hanya akun pribadi membuka data sendiri. Akun sosialisasi tidak mempunyai akses RLS atau token Auth pribadi.",
     caution:
-      "Jangan memakai nomor KTA sebagai password atau membagikan password di grup. Admin tidak dapat melihat ulang kata sandi asli.",
+      "Jangan menyamakan password pribadi dengan password sosialisasi. Admin tidak mengetahui password pribadi setelah anggota menggantinya.",
   },
   {
     group: "Akun Bala",
@@ -217,19 +215,21 @@ const topics: Topic[] = [
     menu: "Akun & layanan Bala",
     route: "admin/accounts",
     summary:
-      "Sekali klik untuk beberapa anggota aktif bernomor KTA yang belum mempunyai akun. Setiap anggota mendapat kata sandi sementara acak berbeda.",
+      "Beri akses sosialisasi seluruh Bala aktif bernomor KTA dengan satu password bersama. Opsi pribadi tetap tersedia.",
     steps: [
-      "Buka 2. Buat & kelola akun Bala. Cari nama/nomor KTA, pilih Unit organisasi dan Status akun Siap dibuat. Tandai nama yang dikehendaki atau Pilih semua hasil filter; jumlah pilihan termasuk yang tersembunyi akibat perubahan filter.",
-      "Klik Buat N akun sekaligus lalu konfirmasi. Sistem membuat satu akun pada satu waktu, memeriksa ulang data, melewati akun yang sudah ada atau tidak memenuhi syarat, dan menampilkan hasil berhasil, gagal/belum terkonfirmasi, dilewati serta belum selesai.",
-      "Jangan tutup atau muat ulang halaman saat proses dan sebelum password dikirim. Jika perlu, Jeda setelah akun ini. Klik Lanjutkan N akun tersisa untuk melanjutkan. Jika sebuah operasi gagal, antrean berhenti; yang berhasil tidak dibatalkan.",
-      "Jika ada kegagalan penautan, periksa daftar terbaru dan Auth Users sebelum mencoba lagi. Baris gagal tidak diulang otomatis; jika sudah terhubung tetapi password tidak diketahui, reset satuan setelah verifikasi identitas.",
-      "Untuk setiap baris berhasil, periksa kontak WhatsApp dan identitas penerima. Klik Salin & buka WhatsApp, tempel pesan ke chat pribadi, periksa penerima lalu kirim. Alternatif Salin pesan privat atau Lihat pesan privat untuk menyalin manual. Jangan gunakan grup.",
-      "Setelah pesan dikirim, klik Hapus password setelah dikirim. Tutup hasil & hapus password ketika selesai. Password tidak disimpan oleh aplikasi di penyimpanan lokal atau daftar kolektif dan tidak dapat ditampilkan ulang; reset satuan bila diperlukan.",
+      "Pilih mode Sosialisasi. Tentukan satu password bersama minimal 12 karakter dengan huruf besar, kecil, angka dan simbol; jangan gunakan password pribadi.",
+      "Cari nama/nomor KTA, pilih unit/status, centang anggota atau Pilih semua hasil filter. Periksa jumlah pilihan termasuk yang berada di luar filter.",
+      "Klik Buat/perbarui N akses sosialisasi sekaligus. Anggota aktif bernomor yang sudah punya akun pribadi juga boleh diberi akses sosialisasi terpisah; credential pribadi tidak diubah.",
+      "Pantau berhasil, gagal, dilewati dan belum selesai. Jeda setelah akun ini atau lanjutkan sisanya. Baris gagal tidak diulang otomatis; periksa daftar terbaru sebelum mencoba ulang.",
+      "Setelah selesai, gunakan pratinjau pesan sosialisasi: nama dan nomor KTA pada hasil berhasil, password bersama, alamat login. Bagikan ke WhatsApp atau Salin pesan kolektif lalu tempel di grup internal. Tidak ada pengiriman otomatis.",
+      "Anggota login dengan nomor KTA dan password bersama tanpa wajib mengganti password. Hanya panduan, profil organisasi, berita dan kegiatan publik yang tersedia. Monitor akses sosialisasi dan waktu login terakhir (indikator penggunaan, bukan verifikasi identitas).",
+      "Untuk mencabut, pilih Cabut sosialisasi. Untuk mengganti password bersama, pilih ulang anggota terkait lalu buat/perbarui dengan password baru. Akun pribadi yang sudah ada tidak direset. Jika server key berubah, terbitkan ulang akses sosialisasi.",
+      "Mode Pribadi tetap menghasilkan password unik untuk setiap anggota. Aktifkan hanya setelah identitas diverifikasi; kirim via chat pribadi. Tutup hasil dan hapus password setelah disampaikan.",
     ],
     result:
-      "Akun berhasil tetap terhubung; anggota masuk dengan nomor KTA dan wajib mengganti kata sandi sementara. Akun yang sudah ada tidak direset.",
+      "Satu kali bagikan akses pengenalan, tanpa memberikan akses KTA digital, profil pribadi, iuran, koreksi atau pengaduan internal.",
     caution:
-      "Jangan menggunakan satu kata sandi untuk semua Bala. Tidak ada pengiriman WhatsApp otomatis; admin memeriksa penerima dan mengirim sendiri. Aktifkan akun berdasarkan persetujuan anggota.",
+      "Password bersama hanya untuk ruang sosialisasi. Jangan membagikan password pribadi, kontak, token QR atau kode pelacakan.",
   },
   {
     group: "Akun Bala",
@@ -258,7 +258,7 @@ const topics: Topic[] = [
     steps: [
       "Pada portal Bala, buka Profil & koreksi, lengkapi koreksi nama, kontak, domisili atau email kontak dan alasannya; klik Ajukan koreksi.",
       "Admin membuka bagian 4. Koreksi profil Bala, bandingkan data lama dan data baru. Setujui atau Tolak dengan alasan jika identitas belum sesuai.",
-      "Untuk lupa kata sandi Bala: admin verifikasi identitas, pilih Reset kata sandi pada bagian 2, kirim sementara secara pribadi; anggota login dan wajib mengganti.",
+      "Untuk lupa kata sandi pribadi: verifikasi identitas, pilih Reset pribadi dan kirim secara privat. Anggota dapat masuk tanpa wajib mengganti. Untuk sosialisasi, buat/perbarui password bersama bagi anggota terkait.",
       "Jika Bala tidak lagi aktif, ubah status keanggotaan sesuai keputusan yang sah. Uji bahwa akses privat dan validasi KTA aktif tidak tersedia.",
     ],
     result:

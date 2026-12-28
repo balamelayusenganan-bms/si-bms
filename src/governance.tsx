@@ -891,10 +891,10 @@ export function GovernanceGuide() {
         <li>
           Saat ini cukup Admin Utama. Tautkan pengurus dan buat akun Bala aktif
           berdasarkan nomor anggota melalui Akun & layanan Bala, satuan atau
-          kolektif. Kirim kata sandi sementara unik ke chat pribadi
-          masing-masing. Bagikan daftar KTA secara internal tanpa kata sandi.
-          Hak akses akun pengurus per bidang di Pusat tata kelola disiapkan
-          untuk tahap berikutnya.
+          kolektif. Password bersama hanya untuk ruang sosialisasi; akun pribadi
+          menggunakan password unik dikirim secara privat. Bagikan daftar KTA
+          secara internal tanpa kata sandi. Hak akses akun pengurus per bidang
+          di Pusat tata kelola disiapkan untuk tahap berikutnya.
         </li>
         <li>
           Catat forum, daftar hadir, kuorum, berita acara dan keputusan.

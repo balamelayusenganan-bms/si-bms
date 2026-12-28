@@ -24,6 +24,7 @@ import {
 } from "./bala-accounts";
 import { Tagline } from "./public-guide";
 import { BalaAccountDirectory } from "./bala-bulk-ui";
+import { SocialContent } from "./bala-social";
 import { roleLabels } from "./adart";
 import QRCode from "qrcode";
 const labels: Record<string, string> = {
@@ -128,7 +129,7 @@ export function AdminMemberHub({
   const load = async () => {
     if (!demo) {
       const [rows, req] = await Promise.all([
-        rpc<BalaAccountRow[]>("bms_bala_directory_v214"),
+        rpc<BalaAccountRow[]>("bms_bala_directory_v216"),
         profileRequests(),
       ]);
       D(rows);
@@ -167,7 +168,7 @@ export function AdminMemberHub({
   const boards = records
     .filter((x) => x.kind === "board")
     .sort((a, b) => a.title.localeCompare(b.title, "id"));
-  const demoDir = members.map((x) => ({
+  const demoDir: BalaAccountRow[] = members.map((x) => ({
     member_id: x.id,
     title: x.title,
     number: x.member_number || null,
@@ -378,10 +379,10 @@ export function AdminMemberHub({
       <section className="panel mp-stack" id="bala-accounts-section">
         <h2>2. Buat & kelola akun Bala</h2>
         <p>
-          Hanya anggota aktif bernomor KTA. Buat akun satuan atau pilih beberapa
-          anggota sekaligus dengan kata sandi sementara unik. Anggota masuk
-          dengan nomor KTA dan wajib menggantinya. Tidak perlu email atau
-          undangan.
+          Beri akses sosialisasi kolektif dengan satu kata sandi bersama, atau
+          aktifkan akun pribadi dengan kata sandi unik. Tidak wajib mengganti
+          kata sandi saat pertama masuk. Hanya Bala aktif bernomor KTA; tanpa
+          email, OTP atau undangan.
         </p>
         <div className="mp-metrics">
           <div>
@@ -398,7 +399,7 @@ export function AdminMemberHub({
                 ).length
               }
             </strong>{" "}
-            akun terhubung
+            akun pribadi terhubung
           </div>
           <div>
             <strong>
@@ -409,7 +410,30 @@ export function AdminMemberHub({
                 ).length
               }
             </strong>{" "}
-            perlu ganti kata sandi
+            akun pribadi lama terbatas
+          </div>
+          <div>
+            <strong>
+              {
+                directory.filter(
+                  (x) => x.status === "Aktif" && x.social_enabled,
+                ).length
+              }
+            </strong>{" "}
+            akses sosialisasi aktif
+          </div>
+          <div>
+            <strong>
+              {
+                directory.filter(
+                  (x) =>
+                    x.status === "Aktif" &&
+                    x.social_enabled &&
+                    x.social_last_login_at,
+                ).length
+              }
+            </strong>{" "}
+            pernah masuk sosialisasi
           </div>
         </div>
         <div className="mp-actions">
@@ -439,9 +463,16 @@ export function AdminMemberHub({
             Private("");
           }}
           onBusy={B}
-          createAccount={(pw, id) => accountAction("create", pw, id)}
+          createAccount={(pw, id, mode) =>
+            accountAction(
+              mode === "social" ? "social_issue" : "create_private",
+              pw,
+              id,
+            )
+          }
+          revokeSocial={(id) => accountAction("social_revoke", "", id)}
           reload={async () => {
-            const rows = await rpc<BalaAccountRow[]>("bms_bala_directory_v214");
+            const rows = await rpc<BalaAccountRow[]>("bms_bala_directory_v216");
             D(rows);
             return rows;
           }}
@@ -461,8 +492,8 @@ export function AdminMemberHub({
               if (
                 !confirm(
                   selectedRow.account_linked
-                    ? "Identitas Bala telah diperiksa? Reset ini mengganti kata sandi lama dan mewajibkan perubahan berikutnya."
-                    : "Buat akun untuk Bala yang dipilih? Kirim kata sandi secara pribadi.",
+                    ? "Identitas Bala telah diperiksa? Reset ini mengganti kata sandi lama. Kirim password unik secara pribadi."
+                    : "Identitas penerima telah diverifikasi secara pribadi? Aktifkan layanan pribadi dan kirim kata sandi unik secara privat.",
                 )
               )
                 return;
@@ -470,7 +501,9 @@ export function AdminMemberHub({
                 n = selectedRow.number!,
                 title = selectedRow.title,
                 memberId = selectedRow.member_id,
-                action = selectedRow.account_linked ? "reset" : "create";
+                action = selectedRow.account_linked
+                  ? "reset_private"
+                  : "create_private";
               Private("");
               PW("");
               Show(false);
@@ -483,14 +516,14 @@ export function AdminMemberHub({
                       title +
                       "\nUsername: " +
                       n +
-                      "\nKata sandi sementara: " +
+                      "\nKata sandi pribadi awal: " +
                       pw +
                       "\nMasuk: " +
                       base() +
-                      "#login\nGanti kata sandi saat pertama masuk. Jangan teruskan pesan ini.",
+                      "#login\nGanti kata sandi kapan saja bila siap. Jangan teruskan pesan ini.",
                   );
                 },
-                action === "create"
+                action === "create_private"
                   ? "Akun dibuat. Sampaikan kata sandi secara privat."
                   : "Kata sandi direset. Sampaikan kata sandi sementara secara privat.",
               );
@@ -504,11 +537,11 @@ export function AdminMemberHub({
               Username: <strong>{selectedRow.number}</strong>
             </p>
             <label>
-              Kata sandi sementara{" "}
+              Kata sandi pribadi awal{" "}
               <input
                 type={show ? "text" : "password"}
                 value={password}
-                onChange={(e) => PW(e.target.value)}
+                readOnly
                 autoComplete="new-password"
                 required
                 minLength={12}
@@ -532,8 +565,9 @@ export function AdminMemberHub({
               </button>
             </div>
             <small>
-              Min. 12 karakter, huruf besar, kecil, angka, dan simbol. Jangan
-              gunakan tanggal lahir atau nomor KTA sebagai kata sandi.
+              Kata sandi pribadi dibuat acak untuk melindungi data Bala. Jangan
+              gunakan atau bagikan kata sandi sosialisasi sebagai password
+              pribadi.
             </small>
             <div className="mp-actions">
               <button
@@ -542,7 +576,7 @@ export function AdminMemberHub({
               >
                 {selectedRow.account_linked
                   ? "Reset sekarang"
-                  : "Buat akun Bala"}
+                  : "Aktifkan akun pribadi"}
               </button>
               <button
                 type="button"
@@ -561,7 +595,7 @@ export function AdminMemberHub({
         {privateMessage && (
           <div className="mp-stack notice" id="bala-private-message">
             <strong>
-              Kredensial sementara — kirim hanya kepada Bala tersebut!
+              Password pribadi awal — kirim hanya kepada Bala tersebut!
             </strong>
             <p>
               Teks hanya tersedia di layar ini. Jangan bagikan ke grup, jangan
@@ -597,10 +631,10 @@ export function AdminMemberHub({
       <section className="panel mp-stack" id="bala-share-section">
         <h2>3. Bagikan daftar nomor KTA</h2>
         <p>
-          Daftar mencakup semua Bala aktif yang memiliki nomor KTA, termasuk
-          yang belum punya akun. Hanya nama dan nomor anggota, tanpa kata sandi,
-          kontak, alamat, atau QR. Bagikan di grup internal BMS yang berwenang
-          setelah memastikan persetujuan organisasi dan anggota.
+          Daftar umum mencakup semua Bala aktif yang memiliki nomor KTA,
+          termasuk yang belum punya akun. Hanya nama dan nomor anggota, tanpa
+          kata sandi, kontak, alamat, atau QR. Bagikan di grup internal BMS yang
+          berwenang setelah memastikan persetujuan organisasi dan anggota.
         </p>
         <div className="mp-metrics">
           <div>
@@ -940,13 +974,7 @@ async function downloadKta(m: Entry, unit: string) {
   a.download = "KTA-" + m.member_number + ".png";
   a.click();
 }
-function BalaPasswordForm({
-  forced,
-  onDone,
-}: {
-  forced: boolean;
-  onDone: () => Promise<void>;
-}) {
+function BalaPasswordForm({ onDone }: { onDone: () => Promise<void> }) {
   const [current, C] = useState(""),
     [password, P] = useState(""),
     [repeat, R] = useState(""),
@@ -954,15 +982,11 @@ function BalaPasswordForm({
     [error, E] = useState("");
   return (
     <section className="panel mp-stack">
-      <h2>
-        {forced ? "Wajib mengganti kata sandi sementara" : "Ubah kata sandi"}
-      </h2>
+      <h2>Ubah kata sandi (opsional)</h2>
       <p>
-        {forced
-          ? "Ganti kata sandi sementara sebelum membuka KTA, profil dan layanan pribadi."
-          : "Gunakan kata sandi baru yang hanya Anda ketahui."}{" "}
-        Minimal 12 karakter dengan huruf besar, kecil, angka dan simbol. Setelah
-        berhasil, masuk kembali.
+        Gunakan kata sandi baru yang hanya Anda ketahui. Minimal 12 karakter
+        dengan huruf besar, kecil, angka dan simbol. Setelah berhasil, masuk
+        kembali.
       </p>
       {demo ? (
         <Empty>Perubahan kata sandi nyata hanya tersedia di produksi.</Empty>
@@ -1184,13 +1208,20 @@ export function BalaPortal({
             </button>
           </div>
         ) : passwordStatus?.active && passwordStatus.must_change ? (
-          <BalaPasswordForm
-            forced
-            onDone={async () => {
-              await supabase?.auth.signOut({ scope: "local" });
-              go("login");
-            }}
-          />
+          <>
+            <SocialContent published={published} go={go} legacy />
+            <details className="panel">
+              <summary>
+                Ubah kata sandi secara sukarela untuk membuka layanan pribadi
+              </summary>
+              <BalaPasswordForm
+                onDone={async () => {
+                  await supabase?.auth.signOut({ scope: "local" });
+                  go("login");
+                }}
+              />
+            </details>
+          </>
         ) : passwordStatus?.active && passwordStatus.stale_session ? (
           <div className="panel mp-stack">
             <h2>Sesi harus diperbarui</h2>
@@ -1300,7 +1331,6 @@ export function BalaPortal({
             )}
             {tab === "password" && (
               <BalaPasswordForm
-                forced={false}
                 onDone={async () => {
                   await supabase?.auth.signOut({ scope: "local" });
                   go("login");

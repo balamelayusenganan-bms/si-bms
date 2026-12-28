@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {build} from "esbuild";
 const bundle=await build({entryPoints:["src/bala-bulk.ts"],bundle:true,platform:"node",format:"esm",write:false});
-const {enrichDirectory,filterBulkRows,eligibleForBulk,toggleVisibleSelection,selectedBulkRows,whatsappNumber,privateCredentialMessage,bulkSummary,processBulkAccounts}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const {enrichDirectory,filterBulkRows,eligibleForBulk,toggleVisibleSelection,selectedBulkRows,whatsappNumber,privateCredentialMessage,bulkSummary,processBulkAccounts,socialGroupMessage}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
 const sample=(id,name,num,status="Aktif",account_linked=false,account_conflict=false)=>({member_id:id,title:name,number:num,status,account_linked,account_conflict,must_change:false});
 const d=[sample("a","Uji A","BMS-2026-000001"),sample("b","Uji B","BMS-2026-000002"),sample("c","Uji C","BMS-2026-000003"),sample("d","Uji D","BMS-2026-000004","Aktif",true),sample("e","Uji E","BMS-2026-000005","Nonaktif"),sample("f","Uji F",null),sample("g","Uji G","BMS-2026-000007","Aktif",false,true)];
 const records=[{id:"u",kind:"unit",title:"Mabes",data:{}},{id:"v",kind:"unit",title:"Wilayah A",data:{}},...d.map((r,i)=>({id:r.member_id,kind:"member",data:{unitId:i%2===0?"u":"v",contact:"081234567890"}}))];
@@ -42,3 +42,12 @@ await processBulkAccounts(rows.slice(0,3),d,async(p,id)=>{calls.push(id);stop=tr
 assert.deepEqual(calls,["a"]);assert.equal(updates.at(-1).status,"created");
 assert.deepEqual(bulkSummary([{row:rows[0],status:"created",password:"x"},{row:rows[1],status:"failed"},{row:rows[2],status:"pending"}]),{total:3,created:1,failed:1,skipped:0,pending:1,secrets:1});
 console.log("PASS 2.1.5 bulk: eligibility, units, search, selection, unique passwords, sequential requests, pause on failure, resume, stale-state skip, private contact normalization and summary.");
+
+const socialCalls=[],socialResults=[];
+assert(eligibleForBulk(rows[3],"social"));assert(!eligibleForBulk(rows[3],"private"));
+await processBulkAccounts([rows[0],rows[3]],d,async(p,id)=>{socialCalls.push([p,id])},()=>{throw Error("Must not generate unique password in social mode")},new Set(),()=>false,r=>socialResults.push(r),{mode:"social",sharedPassword:"Group-Password12!"});
+assert.deepEqual(socialCalls,[["Group-Password12!","a"],["Group-Password12!","d"]]);
+assert(socialResults.every(r=>!("password" in r)));
+const group=socialGroupMessage([...socialResults,{row:rows[2],status:"failed",password:"NEVER_SHARE"}],"Group-Password12!","https://example.test/#login");
+assert.equal(group.count,2);assert(group.text.includes("Group-Password12!")&&group.text.includes("BMS-2026-000001"));assert(!group.text.includes("NEVER_SHARE")&&!group.text.includes(rows[0].contact)&&!group.text.includes("BMS-2026-000003"));
+console.log("PASS 2.1.6 bulk: same social password for selected members including existing private, no per-row secrets, group message only successful rows.");

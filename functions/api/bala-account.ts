@@ -46,6 +46,26 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     );
   const root = cfg.projectUrl,
     headers = cfg.headers;
+  // Domain-separated HMAC: the password is never persisted or returned.
+  // Rotating the runtime server key invalidates social verifiers (reissue from admin).
+  const socialVerifier = async (n: string, password: string) => {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(headers.apikey),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const digest = await crypto.subtle.sign(
+      "HMAC",
+      key,
+      new TextEncoder().encode("SI-BMS-SOCIAL-216|" + n + "|" + password),
+    );
+    return Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+  };
+
   const publicHeaders: Record<string, string> = {
     "content-type": "application/json",
     apikey: publicKey,
@@ -169,6 +189,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           { error: "Terlalu banyak percobaan. Tunggu beberapa menit." },
           429,
         );
+      // Shared access is checked first and never yields an Auth token, even if
+      // the same member also owns an individual account.
+      const social = await rpc<boolean>("bms_bala_social_login_v216", {
+        p_number: n,
+        p_verifier: await socialVerifier(n, password),
+      });
+      if (social) return json({ social: true });
       const t = await rpc<Target | null>("bms_bala_login_target_v214", {
         p_number: n,
       });
@@ -191,13 +218,31 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     });
     if (!actor?.id || !uuid.test(actor.id))
       return json({ error: "Sesi tidak valid." }, 401);
+    if (d.action === "social_revoke") {
+      const mid = typeof d.memberId === "string" ? d.memberId : "";
+      if (!uuid.test(mid))
+        return json({ error: "Pilih anggota yang sah." }, 400);
+      await rpc("bms_bala_social_revoke_v216", {
+        p_actor: actor.id,
+        p_member: mid,
+      });
+      return json({ ok: true });
+    }
     if (!strong(d.password))
       return json(
         { error: "Gunakan 12–72 byte, huruf besar, kecil, angka dan simbol." },
         400,
       );
     const password = d.password;
-    if (d.action === "create" || d.action === "reset") {
+    if (
+      [
+        "create",
+        "reset",
+        "create_private",
+        "reset_private",
+        "social_issue",
+      ].includes(String(d.action))
+    ) {
       const mid = typeof d.memberId === "string" ? d.memberId : "";
       if (!uuid.test(mid))
         return json({ error: "Pilih anggota yang sah." }, 400);
@@ -211,7 +256,37 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           { error: "Anggota harus aktif dan memiliki nomor KTA." },
           409,
         );
-      if (d.action === "create") {
+      if (d.action === "social_issue") {
+        if (t.user_id && t.role !== "bala")
+          return json(
+            { error: "Akun pengurus tidak boleh diberi akses bersama." },
+            409,
+          );
+        await rpc("bms_bala_social_issue_v216", {
+          p_actor: actor.id,
+          p_member: mid,
+          p_number: t.number,
+          p_verifier: await socialVerifier(t.number, password),
+        });
+        return json({ ok: true });
+      }
+      if (d.action === "create_private" || d.action === "reset_private") {
+        if (
+          !(await rpc<boolean>("bms_bala_private_password_ok_v216", {
+            p_actor: actor.id,
+            p_member: mid,
+            p_verifier: await socialVerifier(t.number, password),
+          }))
+        )
+          return json(
+            {
+              error:
+                "Kata sandi pribadi tidak boleh sama dengan kata sandi sosialisasi.",
+            },
+            400,
+          );
+      }
+      if (d.action === "create" || d.action === "create_private") {
         if (t.user_id)
           return json(
             { error: "Anggota sudah memiliki akun; jangan membuat duplikat." },
@@ -234,11 +309,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
             502,
           );
         try {
-          await rpc("bms_bala_link_v214", {
-            p_actor: actor.id,
-            p_member: mid,
-            p_user: uid,
-          });
+          await rpc(
+            d.action === "create_private"
+              ? "bms_bala_link_v216"
+              : "bms_bala_link_v214",
+            {
+              p_actor: actor.id,
+              p_member: mid,
+              p_user: uid,
+            },
+          );
         } catch {
           // Network uncertainty: never delete a possibly linked user.
           return json(
@@ -273,12 +353,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           updated !== null &&
           (await revokeSessions(op.email, password, op.user_id));
       } finally {
-        await rpc("bms_bala_finish_password_v214", {
-          p_user: op.user_id,
-          p_operation: op.operation,
-          p_success: success,
-          p_self: false,
-        });
+        await rpc(
+          d.action === "reset_private"
+            ? "bms_bala_finish_password_v216"
+            : "bms_bala_finish_password_v214",
+          {
+            p_user: op.user_id,
+            p_operation: op.operation,
+            p_success: success,
+            ...(d.action === "reset_private" ? {} : { p_self: false }),
+          },
+        );
       }
       return success
         ? json({ ok: true })

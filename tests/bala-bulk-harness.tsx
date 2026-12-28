@@ -22,7 +22,7 @@ function App(){
  return <main className="mp-stack" style={{maxWidth:1100,padding:20,margin:"auto"}}>
   <h1>Akun &amp; layanan Bala — simulasi</h1>
   <div data-testid="calls">{calls.join(",")}</div>
-  <BalaAccountDirectory directory={rows} records={records} demo={false} busy={busy} manualOpen={manual} onManual={()=>M(true)} onBusy={B} reload={reload} createAccount={create}/>
+  <BalaAccountDirectory directory={rows} records={records} demo={false} busy={busy} manualOpen={manual} onManual={()=>M(true)} onBusy={B} reload={reload} createAccount={create} revokeSocial={async()=>{}}/>
   {manual&&<button onClick={()=>M(false)}>Tutup satuan</button>}
  </main>;
 }

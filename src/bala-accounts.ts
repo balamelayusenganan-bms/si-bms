@@ -7,6 +7,8 @@ export type BalaAccountRow = {
   account_linked: boolean;
   account_conflict: boolean;
   must_change: boolean;
+  social_enabled?: boolean;
+  social_last_login_at?: string | null;
 };
 export type PasswordStatus = {
   active: boolean;
@@ -39,7 +41,14 @@ export function generatePassword(): string {
   return validPassword(result) ? result : generatePassword();
 }
 export async function accountAction(
-  action: "create" | "reset" | "change",
+  action:
+    | "create"
+    | "reset"
+    | "change"
+    | "create_private"
+    | "reset_private"
+    | "social_issue"
+    | "social_revoke",
   password: string,
   memberId?: string,
   current?: string,
@@ -85,7 +94,7 @@ export function collectiveKta(rows: BalaAccountRow[]) {
       "",
       "Nomor KTA adalah username login SI-BMS jika akun sudah dibuat admin.",
       "Masuk: https://si-bms.pages.dev/#login",
-      "Kata sandi diberikan secara pribadi oleh Admin Utama. Jangan bagikan kata sandi di grup.",
+      "Gunakan password sosialisasi yang dibagikan admin untuk akses pengenalan. Password akun pribadi hanya disampaikan privat; jangan bagikan password pribadi di grup.",
       "Satu Tanah • Satu Darah • Satu Hati",
     ].join("\n"),
   };

@@ -411,6 +411,15 @@ export async function signIn(
     const result = await res
       .json()
       .catch(() => ({ error: "Layanan login Bala belum tersedia." }));
+    if (res.ok && result.social === true) {
+      // Shared login must not inherit any existing personal/admin Auth session.
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (session)
+        check((await supabase.auth.signOut({ scope: "local" })).error);
+      return "social" as const;
+    }
     if (!res.ok || !result.access_token || !result.refresh_token)
       throw Error(result.error || "Login Bala gagal.");
     const { error } = await supabase.auth.setSession({

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createHmac} from "node:crypto";
 import fs from "node:fs";
 import ts from "typescript";
 import {build} from "esbuild";
@@ -7,7 +8,8 @@ const {onRequestPost}=await import("data:text/javascript;base64,"+Buffer.from(bu
 const env={SUPABASE_URL:"https://example.supabase.co",SUPABASE_SERVER_KEY:"sb_secret_mock_only",VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_mock",TURNSTILE_SECRET_KEY:"mock",TURNSTILE_HOSTNAME:"si-bms.pages.dev"};
 const admin="00000000-0000-4000-8000-000000000001",member="00000000-0000-4000-8000-000000000002",uid="00000000-0000-4000-8000-000000000003",op="00000000-0000-4000-8000-000000000004";
 const email="bala.mock@si-bms.example.com",pass="Mock-Password12!",next="Mock-Password34!";
-let actor=admin,linked=false,active=true,captcha=true,limited=false,wrong=false,failLogout=false,calls=[];
+let actor=admin,linked=false,active=true,captcha=true,limited=false,wrong=false,failLogout=false,calls=[],socialVerifier=null;
+const expectedVerifier=p=>createHmac("sha256",env.SUPABASE_SERVER_KEY).update("SI-BMS-SOCIAL-216|BMS-2026-000001|"+p).digest("hex");
 const original=globalThis.fetch;
 const response=(x)=>Response.json(x);
 globalThis.fetch=async(url,init)=>{
@@ -16,6 +18,17 @@ globalThis.fetch=async(url,init)=>{
  if(url.includes("siteverify"))return response({success:captcha,hostname:"si-bms.pages.dev",action:"bms_login"});
  if(url.endsWith("/auth/v1/user"))return response({id:actor,email:actor===uid?email:"admin@example.test"});
  if(url.endsWith("/bms_bala_login_limit_v214"))return response(!limited);
+ if(url.endsWith("/bms_bala_social_login_v216"))return response(active&&socialVerifier===d.p_verifier);
+ if(url.endsWith("/bms_bala_social_issue_v216")){
+  if(d.p_actor!==admin)return new Response(null,{status:403});
+  assert.equal(d.p_number,"BMS-2026-000001");assert(/^[a-f0-9]{64}$/.test(d.p_verifier));
+  socialVerifier=d.p_verifier;return new Response(null,{status:204});
+ }
+ if(url.endsWith("/bms_bala_social_revoke_v216")){
+  if(d.p_actor!==admin)return new Response(null,{status:403});
+  socialVerifier=null;return new Response(null,{status:204});
+ }
+ if(url.endsWith("/bms_bala_private_password_ok_v216"))return response(socialVerifier!==d.p_verifier);
  if(url.endsWith("/bms_bala_login_target_v214"))return response(active&&linked?{user_id:uid,email}:null);
  if(url.endsWith("/bms_bala_target_v214")){
   assert.equal(d.p_actor,actor);
@@ -25,8 +38,8 @@ globalThis.fetch=async(url,init)=>{
   assert.equal(init.headers.apikey,env.SUPABASE_SERVER_KEY);assert(d.email.endsWith("@si-bms.example.com"));assert.equal(d.email_confirm,true);assert.equal(d.password,pass);
   return response({id:uid});
  }
- if(url.endsWith("/bms_bala_link_v214")){
-  assert.equal(d.p_actor,admin);assert.equal(d.p_member,member);assert.equal(d.p_user,uid);linked=true;return new Response(null,{status:204});
+ if(url.endsWith("/bms_bala_link_v214")||url.endsWith("/bms_bala_link_v216")){
+  assert.equal(d.p_actor,admin);assert.equal(d.p_member,member);assert.equal(d.p_user,uid);linked=true;if(url.endsWith("/bms_bala_link_v216"))socialVerifier=null;return new Response(null,{status:204});
  }
  if(url.endsWith("/token?grant_type=password")){
   assert.equal(init.headers.apikey,env.VITE_SUPABASE_PUBLISHABLE_KEY);
@@ -39,6 +52,7 @@ globalThis.fetch=async(url,init)=>{
  }
  if(url.endsWith("/admin/users/"+uid)&&init.method==="PUT"){assert.equal(d.password,next);return response({id:uid});}
  if(url.endsWith("/logout?scope=global"))return new Response(null,{status:failLogout?500:204});
+ if(url.endsWith("/bms_bala_finish_password_v216")){assert.equal(d.p_user,uid);assert.equal(d.p_operation,op);assert.equal(d.p_success,!failLogout);return new Response(null,{status:204});}
  if(url.endsWith("/bms_bala_finish_password_v214")){assert.equal(d.p_user,uid);assert.equal(d.p_operation,op);assert.equal(d.p_success,!failLogout);return new Response(null,{status:204});}
  throw Error("unexpected test path "+url);
 };
@@ -61,6 +75,25 @@ try{
  actor=uid;wrong=true;calls=[];res=await call({action:"change",current:pass,password:next});assert.equal(res.status,401);assert(!calls.some(x=>x.url.includes("begin_password")));
  wrong=false;res=await call({action:"change",current:pass,password:next});assert.equal(res.status,200);
  failLogout=true;res=await call({action:"change",current:pass,password:next});assert.equal(res.status,502);assert(!JSON.stringify(await res.json()).includes(next));
+
+ // Shared credentials: only HMAC stored, no Auth tokens / password check on successful social login.
+ actor=admin;failLogout=false;wrong=false;active=true;calls=[];
+ const socialPass="Group-Password12!";
+ res=await call({action:"social_issue",memberId:member,password:socialPass});assert.equal(res.status,200);
+ assert.equal(socialVerifier,expectedVerifier(socialPass));
+ assert(!calls.some(x=>x.url.endsWith("/admin/users")));
+ assert(!calls.some(x=>typeof x.init.body==="string"&&x.init.body.includes(socialPass)));
+ calls=[];res=await call({...login,password:socialPass},false);assert.equal(res.status,200);assert.deepEqual(await res.json(),{social:true});
+ assert(!calls.some(x=>x.url.includes("grant_type=password")));
+ // Wrong social password still uses personal path, personal access unaffected.
+ res=await call(login,false);assert.equal(res.status,200);assert.deepEqual(await res.json(),{access_token:"mock-token",refresh_token:"mock-refresh"});
+ actor=uid;res=await call({action:"social_issue",memberId:member,password:socialPass});assert.notEqual(res.status,200);
+ actor=admin;res=await call({action:"reset_private",memberId:member,password:socialPass});assert.equal(res.status,400);
+ res=await call({action:"reset_private",memberId:member,password:next});assert.equal(res.status,200);
+ res=await call({action:"social_revoke",memberId:member,password:""});assert.equal(res.status,200);assert.equal(socialVerifier,null);
+ linked=false;res=await call({action:"social_issue",memberId:member,password:socialPass});assert.equal(res.status,200);
+ res=await call({action:"create_private",memberId:member,password:pass});assert.equal(res.status,200);assert.equal(socialVerifier,null);assert(linked);
+ console.log("PASS 2.1.6 API: HMAC verifier, social returns boolean without Auth token, existing private unaffected, non-admin denied, distinct private password, revoke and promote.");
  const code=fs.readFileSync("src/bala-accounts.ts","utf8").replace('import { supabase } from "./api";','const supabase = null;');
  const js=ts.transpile(code,{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext});
  const {collectiveKta,generatePassword,validPassword}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));

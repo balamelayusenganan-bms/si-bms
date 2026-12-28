@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { generatePassword, type BalaAccountRow } from "./bala-accounts";
+import {
+  generatePassword,
+  validPassword,
+  type BalaAccountRow,
+} from "./bala-accounts";
 import {
   type BulkResult,
+  type BulkMode,
+  socialGroupMessage,
   type BulkRow,
   bulkSummary,
   eligibleForBulk,
@@ -25,6 +31,7 @@ export function BalaAccountDirectory({
   onBusy,
   reload,
   createAccount,
+  revokeSocial,
 }: {
   directory: BalaAccountRow[];
   records: Entry[];
@@ -34,8 +41,16 @@ export function BalaAccountDirectory({
   onManual: (id: string) => void;
   onBusy: (v: boolean) => void;
   reload: () => Promise<BalaAccountRow[]>;
-  createAccount: (password: string, memberId: string) => Promise<void>;
+  createAccount: (
+    password: string,
+    memberId: string,
+    mode: BulkMode,
+  ) => Promise<void>;
+  revokeSocial: (id: string) => Promise<void>;
 }) {
+  const [mode, setMode] = useState<BulkMode>("social");
+  const [socialPassword, setSocialPassword] = useState("");
+  const [showSocial, setShowSocial] = useState(false);
   const [search, setSearch] = useState("");
   const [unit, setUnit] = useState("all");
   const [account, setAccount] = useState("all");
@@ -54,9 +69,9 @@ export function BalaAccountDirectory({
     () => enrichDirectory(directory, records),
     [directory, records],
   );
-  const visible = filterBulkRows(rows, search, unit, account);
-  const selectable = visible.filter(eligibleForBulk);
-  const selectedRows = selectedBulkRows(rows, selected);
+  const visible = filterBulkRows(rows, search, unit, account, mode);
+  const selectable = visible.filter((row) => eligibleForBulk(row, mode));
+  const selectedRows = selectedBulkRows(rows, selected, mode);
   const selectedIds = new Set(selectedRows.map((r) => r.member_id));
   const allVisible =
     selectable.length > 0 &&
@@ -76,14 +91,19 @@ export function BalaAccountDirectory({
     };
   }, []);
   useEffect(() => {
-    if (!running && !summary.secrets) return;
+    if (
+      !running &&
+      !summary.secrets &&
+      !(mode === "social" && results.length && socialPassword)
+    )
+      return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [running, summary.secrets]);
+  }, [running, summary.secrets, mode, results.length, socialPassword]);
 
   const resultVisible = results.length > 0;
   useEffect(() => {
@@ -108,7 +128,7 @@ export function BalaAccountDirectory({
       await processBulkAccounts(
         queue,
         fresh,
-        createAccount,
+        (pw, id) => createAccount(pw, id, mode),
         generatePassword,
         used.current,
         () => stop.current || !mounted.current,
@@ -119,6 +139,10 @@ export function BalaAccountDirectory({
               r.row.member_id === result.row.member_id ? result : r,
             ),
           );
+        },
+        {
+          mode,
+          sharedPassword: mode === "social" ? socialPassword : undefined,
         },
       );
     } catch (e) {
@@ -146,12 +170,20 @@ export function BalaAccountDirectory({
     }
   };
   const start = () => {
-    if (locked || !selectedRows.length || inFlight.current) return;
+    if (
+      locked ||
+      !selectedRows.length ||
+      inFlight.current ||
+      (mode === "social" && !validPassword(socialPassword))
+    )
+      return;
     if (
       !confirm(
         "Buat " +
           selectedRows.length +
-          " akun Bala dengan kata sandi sementara berbeda? Akun yang sudah ada tidak direset. Biarkan halaman terbuka hingga selesai dan kirim password hanya secara pribadi.",
+          (mode === "social"
+            ? " akses sosialisasi dengan kata sandi bersama? Akses sosialisasi lama anggota terpilih diperbarui, tetapi akun pribadi tidak diubah."
+            : " akun pribadi dengan kata sandi berbeda? Pastikan identitas penerima, kirim password secara privat. Akun pribadi yang sudah ada tidak direset."),
       )
     )
       return;
@@ -180,13 +212,17 @@ export function BalaAccountDirectory({
   const close = () => {
     if (running || busy) return;
     if (
-      (summary.secrets || summary.pending) &&
+      (summary.secrets ||
+        summary.pending ||
+        (mode === "social" && socialPassword)) &&
       !confirm(
         "Tutup hasil aktivasi? Password yang tersisa hilang dari layar dan antrean yang belum diproses dibatalkan. Akun yang berhasil tetap ada.",
       )
     )
       return;
     setResults([]);
+    setSocialPassword("");
+    setShowSocial(false);
     setError("");
     setNote("");
     setRevealed("");
@@ -244,11 +280,110 @@ export function BalaAccountDirectory({
       }
     }
   };
+  const group = socialGroupMessage(
+    results,
+    socialPassword,
+    location.origin + location.pathname + "#login",
+  );
+  const shareGroup = async (share: boolean) => {
+    if (!group.count || !socialPassword || running || summary.pending) return;
+    if (
+      !confirm(
+        "Bagikan hanya ke grup internal BMS. Pesan berisi password akses SOSIALISASI, bukan password pribadi. Periksa penerima sebelum mengirim.",
+      )
+    )
+      return;
+    try {
+      if (share && navigator.share) await navigator.share({ text: group.text });
+      else {
+        await navigator.clipboard.writeText(group.text);
+        setNote(
+          "Pesan sosialisasi disalin. Tempel sekali pada grup internal BMS.",
+        );
+      }
+    } catch (e) {
+      if ((e as Error)?.name !== "AbortError")
+        setError("Belum berhasil berbagi. Salin teks pratinjau secara manual.");
+    }
+  };
   const unitOptions = [
     ...new Map(rows.map((r) => [r.unitId, r.unitName])).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1], "id"));
   return (
     <div className="mp-stack">
+      <div className="bala-bulk-toolbar">
+        <label>
+          Mode akses kolektif
+          <select
+            value={mode}
+            disabled={locked}
+            onChange={(e) => {
+              setMode(e.target.value as BulkMode);
+              setSelected([]);
+              setAccount("all");
+              setSocialPassword("");
+              setShowSocial(false);
+            }}
+          >
+            <option value="social">
+              Sosialisasi — satu password bersama (tanpa data pribadi)
+            </option>
+            <option value="private">
+              Pribadi — password unik untuk tiap anggota
+            </option>
+          </select>
+        </label>
+        {mode === "social" ? (
+          <p>
+            Semua Bala aktif bernomor dapat diberi akses sosialisasi, termasuk
+            yang telah memiliki akun pribadi. Akses bersama tidak membuka data
+            pribadi maupun mengganti password pribadi.
+          </p>
+        ) : (
+          <p>
+            Verifikasi identitas penerima sebelum mengaktifkan layanan pribadi.
+            Password unik disampaikan langsung, tanpa wajib ganti saat masuk
+            pertama.
+          </p>
+        )}
+        {mode === "social" && (
+          <label>
+            Password sosialisasi bersama
+            <input
+              type={showSocial ? "text" : "password"}
+              autoComplete="new-password"
+              value={socialPassword}
+              disabled={locked}
+              onChange={(e) => setSocialPassword(e.target.value)}
+              placeholder="Minimal 12 karakter"
+            />
+            <small>
+              Huruf besar, kecil, angka dan simbol; jangan gunakan password akun
+              pribadi.
+            </small>
+          </label>
+        )}
+        {mode === "social" && (
+          <div className="mp-actions">
+            <button
+              className="btn secondary"
+              type="button"
+              disabled={locked}
+              onClick={() => setShowSocial((v) => !v)}
+            >
+              {showSocial ? "Sembunyikan" : "Tampilkan"} password
+            </button>
+            <button
+              className="btn secondary"
+              type="button"
+              disabled={locked}
+              onClick={() => setSocialPassword(generatePassword())}
+            >
+              Buat acak
+            </button>
+          </div>
+        )}
+      </div>
       <div className="mp-grid bala-bulk-filters">
         <label>
           Cari nama / nomor KTA / status
@@ -274,9 +409,15 @@ export function BalaAccountDirectory({
           <select value={account} onChange={(e) => setAccount(e.target.value)}>
             <option value="all">Semua status</option>
             <option value="eligible">
-              Siap dibuat (aktif, bernomor, belum punya akun)
+              {mode === "social"
+                ? "Siap diberi akses sosialisasi"
+                : "Siap dibuat (aktif, bernomor, belum punya akun pribadi)"}
             </option>
-            <option value="linked">Sudah memiliki akun</option>
+            <option value="linked">Sudah memiliki akun pribadi</option>
+            <option value="social">Akses sosialisasi aktif</option>
+            <option value="social_pending">
+              Sosialisasi belum pernah login
+            </option>
             <option value="blocked">
               Belum memenuhi syarat / akun peran lain
             </option>
@@ -293,8 +434,10 @@ export function BalaAccountDirectory({
               " (" + selectedHidden + " di luar filter ini)"}
           </p>
           <small>
-            Pilih sejumlah anggota atau seluruh hasil filter. Password sementara
-            dibuat unik otomatis.
+            Pilih sejumlah anggota atau seluruh hasil filter.{" "}
+            {mode === "social"
+              ? "Gunakan password bersama di atas."
+              : "Password pribadi dibuat unik otomatis."}
           </small>
         </div>
         <div className="mp-actions">
@@ -302,7 +445,9 @@ export function BalaAccountDirectory({
             className="btn secondary"
             disabled={locked || !selectable.length}
             onClick={() =>
-              setSelected((old) => toggleVisibleSelection(old, visible, true))
+              setSelected((old) =>
+                toggleVisibleSelection(old, visible, true, mode),
+              )
             }
           >
             Pilih semua hasil filter
@@ -316,10 +461,16 @@ export function BalaAccountDirectory({
           </button>
           <button
             className="btn primary"
-            disabled={locked || !selectedRows.length}
+            disabled={
+              locked ||
+              !selectedRows.length ||
+              (mode === "social" && !validPassword(socialPassword))
+            }
             onClick={start}
           >
-            Buat {selectedRows.length} akun sekaligus
+            {mode === "social" ? "Buat/perbarui " : "Buat "}
+            {selectedRows.length}{" "}
+            {mode === "social" ? "akses sosialisasi" : "akun pribadi"} sekaligus
           </button>
         </div>
         {manualOpen && (
@@ -347,7 +498,12 @@ export function BalaAccountDirectory({
                   disabled={locked || !selectable.length}
                   onChange={(e) =>
                     setSelected((old) =>
-                      toggleVisibleSelection(old, visible, e.target.checked),
+                      toggleVisibleSelection(
+                        old,
+                        visible,
+                        e.target.checked,
+                        mode,
+                      ),
                     )
                   }
                 />
@@ -366,11 +522,16 @@ export function BalaAccountDirectory({
                   <input
                     type="checkbox"
                     aria-label={"Pilih " + row.title}
-                    disabled={locked || !eligibleForBulk(row)}
+                    disabled={locked || !eligibleForBulk(row, mode)}
                     checked={selectedIds.has(row.member_id)}
                     onChange={(e) =>
                       setSelected((old) =>
-                        toggleVisibleSelection(old, [row], e.target.checked),
+                        toggleVisibleSelection(
+                          old,
+                          [row],
+                          e.target.checked,
+                          mode,
+                        ),
                       )
                     }
                   />
@@ -386,9 +547,21 @@ export function BalaAccountDirectory({
                     ? "Akun peran lain"
                     : row.account_linked
                       ? row.must_change
-                        ? "Perlu ganti kata sandi"
-                        : "Terhubung"
-                      : "Belum ada akun"}
+                        ? "Pribadi lama · terbatas"
+                        : "Pribadi aktif"
+                      : "Belum ada akun pribadi"}
+                  {row.social_enabled && (
+                    <small>
+                      Akses sosialisasi aktif ·{" "}
+                      {row.social_last_login_at
+                        ? "Pernah login " +
+                          new Date(row.social_last_login_at).toLocaleString(
+                            "id-ID",
+                            { timeZone: "Asia/Pontianak" },
+                          )
+                        : "Belum pernah login"}
+                    </small>
+                  )}
                 </td>
                 <td>
                   {!row.account_conflict &&
@@ -405,9 +578,44 @@ export function BalaAccountDirectory({
                         }
                         onClick={() => onManual(row.member_id)}
                       >
-                        {row.account_linked ? "Reset kata sandi" : "Buat akun"}
+                        {row.account_linked
+                          ? "Reset pribadi"
+                          : "Aktifkan pribadi"}
                       </button>
                     )}
+                  {row.social_enabled && (
+                    <button
+                      className="btn secondary"
+                      disabled={locked}
+                      onClick={async () => {
+                        if (
+                          !confirm(
+                            "Cabut akses sosialisasi " +
+                              row.title +
+                              "? Akun pribadi, jika ada, tetap tidak berubah.",
+                          )
+                        )
+                          return;
+                        onBusy(true);
+                        setError("");
+                        try {
+                          await revokeSocial(row.member_id);
+                          await reload();
+                          setNote("Akses sosialisasi dicabut.");
+                        } catch (e) {
+                          setError(
+                            e instanceof Error
+                              ? e.message
+                              : "Gagal mencabut akses.",
+                          );
+                        } finally {
+                          onBusy(false);
+                        }
+                      }}
+                    >
+                      Cabut sosialisasi
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -417,6 +625,16 @@ export function BalaAccountDirectory({
           <p className="mp-empty">Tidak ada anggota sesuai filter.</p>
         )}
       </div>
+      {!results.length && error && (
+        <div className="error" role="alert">
+          {error}
+        </div>
+      )}
+      {!results.length && note && (
+        <div className="notice" role="status">
+          {note}
+        </div>
+      )}
       {results.length > 0 && (
         <section
           className="mp-stack mp-request bala-bulk-results"
@@ -452,7 +670,11 @@ export function BalaAccountDirectory({
             Biarkan halaman terbuka hingga selesai. Jika ada kegagalan, antrean
             berhenti dan akun yang berhasil tetap ada. Password hanya ada
             sementara di layar; jangan memuat ulang atau meninggalkan halaman
-            sebelum dikirim pribadi. Tidak ada pengiriman WhatsApp otomatis.
+            sebelum pesan disiapkan.{" "}
+            {mode === "social"
+              ? "Bagikan pesan SOSIALISASI sekali ke grup internal."
+              : "Kirim password pribadi ke masing-masing anggota."}{" "}
+            Tidak ada pengiriman WhatsApp otomatis.
           </p>
           {error && (
             <div className="error" role="alert">
@@ -511,6 +733,35 @@ export function BalaAccountDirectory({
               diketahui, gunakan reset satuan setelah verifikasi identitas.
             </p>
           )}
+          {mode === "social" && group.count > 0 && (
+            <div className="mp-request mp-stack">
+              <h3>Bagikan akses sosialisasi kolektif ({group.count} Bala)</h3>
+              <p>
+                Daftar hanya anggota yang berhasil diproses. Setelah antrean
+                selesai, bagikan pesan ini sekali ke grup WhatsApp internal.
+              </p>
+              <label>
+                Pratinjau pesan sosialisasi
+                <textarea rows={9} readOnly value={group.text} />
+              </label>
+              <div className="mp-actions">
+                <button
+                  className="btn primary"
+                  disabled={running || summary.pending > 0}
+                  onClick={() => void shareGroup(true)}
+                >
+                  Bagikan ke WhatsApp
+                </button>
+                <button
+                  className="btn secondary"
+                  disabled={running || summary.pending > 0}
+                  onClick={() => void shareGroup(false)}
+                >
+                  Salin pesan kolektif
+                </button>
+              </div>
+            </div>
+          )}
           <div className="bala-bulk-result-list">
             {results.map((r) => {
               const phone = whatsappNumber(r.row.contact);
@@ -536,7 +787,8 @@ export function BalaAccountDirectory({
                     </span>
                   </div>
                   {r.detail && <small>{r.detail}</small>}
-                  {r.status === "created" &&
+                  {mode === "private" &&
+                    r.status === "created" &&
                     (r.password ? (
                       <div className="mp-stack">
                         <small>

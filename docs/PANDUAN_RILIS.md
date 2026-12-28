@@ -1,6 +1,6 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.1.5
+Versi panduan ditinjau: 2.1.6
 Tanggal: 25 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
@@ -12,6 +12,7 @@ Tanggal: 25 Desember 2026
 - [ ] Jalankan npm run check:guides, npm run build dan pengujian relevan. Uji produksi setelah push dengan data yang diizinkan. Catat batasan.
 
 ## Riwayat
+- 2.1.6 — akses sosialisasi kolektif dengan password bersama dan pesan grup, pemisahan tanpa token Auth, monitoring, pencabutan, akun pribadi unik tanpa wajib ganti pada aktivasi/reset terbaru, opsi sukarela bagi akun lama. Panduan Admin/Publik, tata kelola, modul akun, README dan sosialisasi ditinjau; migration_2_1_6.sql baru, secret lama, QR/KTA tidak berubah.
 - 2.1.5 — aktivasi akun kolektif, filter unit/status, seleksi, password unik, hasil per anggota, jeda/lanjut, pesan pribadi WhatsApp tanpa password pada URL. Panduan Admin, Publik, tata kelola, portal akun, README dan sosialisasi ditinjau. Tidak ada SQL, secret atau perubahan KTA/login baru.
 - 2.1.4 — login nomor anggota, pengelolaan akun dan rotasi kata sandi, kolektif KTA; Admin, Publik, tata kelola, portal Bala, README dan sosialisasi ditinjau. Migrasi tambahan, daftar hanya nama/nomor aktif, password privat, pendaftaran Auth bebas OFF.
 - 2.1.3 — semboyan di bawah judul KTA pada tampilan, cetak/PDF, PNG; Panduan Admin, Publik, tata kelola, portal Bala, README dan materi sosialisasi diperbarui. Tidak ada perubahan migrasi, QR, nomor anggota, hak akses atau logika data.

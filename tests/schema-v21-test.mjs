@@ -278,4 +278,71 @@ if(process.env.BMS_TEST_V214==="1"){
  console.log('PASS 2.1.4: SQL migration twice, legacy account, role separation, admin-only service calls, protected directory, no duplicate, login rate limit, forced password gate, stale JWT gate, reset, inactive number login, QR and member number unchanged.');
 }
 
+if(process.env.BMS_TEST_V216==="1"){
+ await db.exec("reset role");
+ const m216=fs.readFileSync(new URL('../supabase/migration_2_1_6.sql',import.meta.url),'utf8');
+ await db.exec(m216);await db.exec(m216);
+ await as('authenticated',ids.admin);
+ const s1=await add('member','Uji Sosialisasi 1','Aktif',{contact:'PRIVATE_CONTACT',domicile:'PRIVATE_DOMICILE',verificationNote:'Uji',memberType:'Bala Pendiri',approvalRef:'SK Uji'});
+ const s2=await add('member','Uji Sosialisasi 2','Aktif',{contact:'PRIVATE_CONTACT2',domicile:'PRIVATE_DOMICILE2',verificationNote:'Uji',memberType:'Bala Pendiri',approvalRef:'SK Uji'});
+ const registry=()=>db.query('select public.bms_bala_directory_v216() as q');
+ let dir=(await registry()).rows[0].q;
+ assert(dir.some(x=>x.member_id===s1.id&&!x.social_enabled&&!x.account_linked));
+ const h1='1'.repeat(64),h2='2'.repeat(64),h3='3'.repeat(64);
+ await mustFail('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,s1.id,s1.member_number,h1]);
+ await mustFail('select * from public.bms_bala_social_access');
+ await as('anon');await mustFail('select public.bms_bala_directory_v216()');await mustFail('select public.bms_bala_social_login_v216($1,$2)',[s1.member_number,h1]);await mustFail('select * from public.bms_bala_social_access');
+ await as('authenticated',v2ids.bala);await mustFail('select public.bms_bala_directory_v216()');await mustFail('select public.bms_bala_social_revoke_v216($1,$2)',[ids.admin,s1.id]);
+ await as('service_role');
+ await mustFail('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.editor,s1.id,s1.member_number,h1]);
+ await mustFail('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,s1.id,s2.member_number,h1]);
+ await db.query('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,s1.id,s1.member_number,h1]);
+ await db.query('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,s2.id,s2.member_number,h2]);
+ assert.equal((await db.query('select public.bms_bala_login_target_v214($1) as q',[s1.member_number])).rows[0].q,null);
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s1.member_number,h2])).rows[0].q,false);
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s1.member_number,h1])).rows[0].q,true);
+ assert.equal((await db.query('select public.bms_bala_private_password_ok_v216($1,$2,$3) as q',[ids.admin,s1.id,h1])).rows[0].q,false);
+ assert.equal((await db.query('select public.bms_bala_private_password_ok_v216($1,$2,$3) as q',[ids.admin,s1.id,h3])).rows[0].q,true);
+ // Existing Bala Auth account may receive public-only social access without altering Auth state.
+ await db.query('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,member2.id,member2.member_number,h3]);
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[member2.member_number,h3])).rows[0].q,true);
+ await as('authenticated',v2ids.bala);
+ assert.equal((await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q.member.id,member2.id);
+ await as('authenticated',ids.admin);
+ dir=(await registry()).rows[0].q;
+ assert(dir.some(x=>x.member_id===s1.id&&x.social_enabled&&x.social_last_login_at&&!x.account_linked));
+ assert(dir.some(x=>x.member_id===member2.id&&x.social_enabled&&x.account_linked));
+ for(const secret of [h1,h2,h3,"PRIVATE_CONTACT","PRIVATE_DOMICILE",s1.verification_token])assert(!JSON.stringify(dir).includes(secret));
+ await as('service_role');
+ await db.query('select public.bms_bala_social_revoke_v216($1,$2)',[ids.admin,s2.id]);
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s2.member_number,h2])).rows[0].q,false);
+ await db.query('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,s2.id,s2.member_number,h3]);
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s2.member_number,h2])).rows[0].q,false);
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s2.member_number,h3])).rows[0].q,true);
+ const uid216='21600000-0000-4000-8000-000000000001';
+ await db.exec('reset role');await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'bala.test216@si-bms.example.com',now())",[uid216]);
+ await as('service_role');
+ await mustFail('select public.bms_bala_link_v216($1,$2,$3)',[ids.editor,s1.id,uid216]);
+ await db.query('select public.bms_bala_link_v216($1,$2,$3)',[ids.admin,s1.id,uid216]);
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s1.member_number,h1])).rows[0].q,false);
+ await as('authenticated',uid216);
+ assert.equal((await db.query('select public.bms_bala_password_status_v214() as q')).rows[0].q.must_change,false);
+ assert.equal((await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q.member.id,s1.id);
+ await mustFail('select public.bms_bala_finish_password_v216($1,$2,true)',[uid216,uid216]);
+ await as('service_role');
+ let op=(await db.query('select public.bms_bala_begin_password_v214($1,$2,false) as q',[ids.admin,s1.id])).rows[0].q;
+ await db.query('select public.bms_bala_finish_password_v216($1,$2,true)',[uid216,op.operation]);
+ await as('authenticated',uid216);
+ await db.query("select set_config('request.jwt.claim.iat','0',false)");
+ assert.equal((await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q.active,false);
+ await db.query("select set_config('request.jwt.claim.iat',$1,false)",[String(Math.floor(Date.now()/1000)+5)]);
+ assert.equal((await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q.member.id,s1.id);
+ assert.equal((await db.query('select public.bms_bala_password_status_v214() as q')).rows[0].q.must_change,false);
+ await as('authenticated',ids.admin);
+ await db.query("update public.records set status='Nonaktif',data=data||'{\"verificationNote\":\"Uji penonaktifan\"}' where id=$1",[s2.id]);
+ await as('service_role');
+ assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s2.member_number,h3])).rows[0].q,false);
+ console.log('PASS 2.1.6 SQL: rerunnable, admin-only registry, no credentials or Auth access for social, rotation/revoke, old private preserved, promotion revokes social, private no forced change, reset stale-token denial, inactive denial.');
+}
+
 await db.close();

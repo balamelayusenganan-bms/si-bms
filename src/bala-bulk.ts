@@ -12,11 +12,15 @@ export type BulkResult = {
   password?: string;
   detail?: string;
 };
-export const eligibleForBulk = (row: BalaAccountRow) =>
+export type BulkMode = "private" | "social";
+export const eligibleForBulk = (
+  row: BalaAccountRow,
+  mode: BulkMode = "private",
+) =>
   row.status === "Aktif" &&
   !!row.number &&
   /^BMS-\d{4}-\d{6,}$/.test(row.number) &&
-  !row.account_linked &&
+  (mode === "social" || !row.account_linked) &&
   !row.account_conflict;
 export function enrichDirectory(
   rows: BalaAccountRow[],
@@ -45,16 +49,21 @@ export function filterBulkRows(
   search: string,
   unit: string,
   account: string,
+  mode: BulkMode = "private",
 ) {
   const query = search.trim().toLocaleLowerCase("id");
   return rows.filter(
     (row) =>
       (unit === "all" || row.unitId === unit) &&
       (account === "all" ||
-        (account === "eligible" && eligibleForBulk(row)) ||
+        (account === "eligible" && eligibleForBulk(row, mode)) ||
         (account === "linked" && row.account_linked) ||
+        (account === "social" && row.social_enabled) ||
+        (account === "social_pending" &&
+          row.social_enabled &&
+          !row.social_last_login_at) ||
         (account === "blocked" &&
-          !eligibleForBulk(row) &&
+          !eligibleForBulk(row, mode) &&
           !row.account_linked)) &&
       [row.title, row.number || "", row.status, row.unitName]
         .join(" ")
@@ -66,20 +75,27 @@ export function toggleVisibleSelection(
   selected: string[],
   visible: BulkRow[],
   checked: boolean,
+  mode: BulkMode = "private",
 ) {
   const set = new Set(selected);
-  for (const row of visible.filter(eligibleForBulk)) {
+  for (const row of visible.filter((row) => eligibleForBulk(row, mode))) {
     if (checked) set.add(row.member_id);
     else set.delete(row.member_id);
   }
   return [...set];
 }
-export function selectedBulkRows(rows: BulkRow[], ids: string[]) {
+export function selectedBulkRows(
+  rows: BulkRow[],
+  ids: string[],
+  mode: BulkMode = "private",
+) {
   const requested = new Set(ids);
   return [
     ...new Map(
       rows
-        .filter((row) => eligibleForBulk(row) && requested.has(row.member_id))
+        .filter(
+          (row) => eligibleForBulk(row, mode) && requested.has(row.member_id),
+        )
         .map((row) => [row.member_id, row]),
     ).values(),
   ];
@@ -104,9 +120,9 @@ export function privateCredentialMessage(
     "SI-BMS — akses pribadi",
     "Nama: " + oneLine(row.title),
     "Username: " + oneLine(row.number || ""),
-    "Kata sandi sementara: " + password,
+    "Kata sandi pribadi awal: " + password,
     "Masuk: " + loginUrl,
-    "Ganti kata sandi saat pertama masuk. Jangan teruskan pesan ini.",
+    "Ubah kata sandi kapan saja jika Anda sudah siap. Jangan teruskan pesan ini.",
     "Satu Tanah • Satu Darah • Satu Hati",
   ].join("\n");
 }
@@ -132,6 +148,7 @@ export async function processBulkAccounts(
   used: Set<string>,
   stopped: () => boolean,
   update: (result: BulkResult) => void,
+  options?: { mode: BulkMode; sharedPassword?: string },
 ) {
   const fresh = new Map(freshRows.map((row) => [row.member_id, row]));
   const seen = new Set<string>();
@@ -142,7 +159,7 @@ export async function processBulkAccounts(
     const live = fresh.get(row.member_id);
     if (
       !live ||
-      !eligibleForBulk(live) ||
+      !eligibleForBulk(live, options?.mode) ||
       live.number !== row.number ||
       live.title !== row.title
     ) {
@@ -154,14 +171,25 @@ export async function processBulkAccounts(
       });
       continue;
     }
-    let password = generate();
-    while (used.has(password)) password = generate();
-    used.add(password);
+    let password: string;
+    if (options?.mode === "social") {
+      if (!options.sharedPassword)
+        throw Error("Kata sandi sosialisasi diperlukan.");
+      password = options.sharedPassword;
+    } else {
+      password = generate();
+      while (used.has(password)) password = generate();
+      used.add(password);
+    }
     update({ row, status: "processing" });
     // Stop can be requested during an API call. That call is allowed to settle.
     try {
       await create(password, row.member_id);
-      update({ row, status: "created", password });
+      update({
+        row,
+        status: "created",
+        ...(options?.mode === "social" ? {} : { password }),
+      });
     } catch (error) {
       update({
         row,
@@ -174,4 +202,33 @@ export async function processBulkAccounts(
       break;
     }
   }
+}
+
+// The only group message that may contain a password is for public-only social access.
+// Strict projection of successful rows; private passwords, contact, QR and tokens are never included.
+export function socialGroupMessage(
+  results: BulkResult[],
+  password: string,
+  loginUrl: string,
+) {
+  const clean = (x: string) => x.replace(/[\r\n\t]+/g, " ").trim();
+  const list = results.filter((r) => r.status === "created" && r.row.number);
+  return {
+    count: list.length,
+    text: [
+      "SI-BMS — SOSIALISASI INTERNAL BMS",
+      "Gunakan nomor KTA masing-masing untuk masuk ke ruang sosialisasi.",
+      "Kata sandi sosialisasi bersama: " + password,
+      "Masuk: " + loginUrl,
+      "",
+      ...list.map(
+        (r, i) =>
+          i + 1 + ". " + clean(r.row.title) + " — " + clean(r.row.number!),
+      ),
+      "",
+      "Tidak wajib mengganti kata sandi untuk sosialisasi. Akses pribadi (KTA digital, profil dan iuran) memerlukan akun pribadi dari admin.",
+      "Jangan bagikan kata sandi pribadi di grup.",
+      "Satu Tanah • Satu Darah • Satu Hati",
+    ].join("\n"),
+  };
 }

@@ -434,48 +434,42 @@ export function PublicGuide({
           <li>
             <strong>Terima nomor anggota</strong>
             <span>
-              Lihat nomor KTA sendiri atau daftar internal yang dibagikan admin.
-              Nomor anggota menjadi username login.
+              Lihat nomor KTA sendiri atau daftar internal admin. Nomor anggota
+              menjadi username.
             </span>
           </li>
           <li>
-            <strong>Terima kata sandi sementara secara pribadi</strong>
+            <strong>Masuk untuk sosialisasi</strong>
             <span>
-              Admin dapat membuat akun anggota aktif satuan atau kolektif;
-              masing-masing menerima kata sandi sementara unik melalui pesan
-              pribadi. Tidak perlu email, OTP atau undangan. Jangan meminta atau
-              membagikan kata sandi di grup.
+              Gunakan nomor KTA dan password sosialisasi yang diberikan admin di
+              grup internal. Selesaikan Turnstile. Langsung masuk tanpa harus
+              mengganti password; panduan, profil organisasi, berita dan
+              kegiatan tersedia.
             </span>
           </li>
           <li>
-            <strong>Masuk SI-BMS</strong>
+            <strong>Aktifkan layanan pribadi bila diperlukan</strong>
             <span>
-              Masukkan nomor anggota lengkap dan kata sandi sementara;
-              selesaikan pemeriksaan keamanan Turnstile. Akun lama yang sudah
-              terhubung dapat memakai nomor anggota dengan kata sandi lamanya.
+              Hubungi Admin Utama secara pribadi. Setelah identitas diperiksa,
+              admin memberi password unik untuk akun pribadi. Jangan gunakan
+              password bersama untuk layanan pribadi.
             </span>
           </li>
           <li>
-            <strong>Ganti kata sandi sementara</strong>
+            <strong>Masuk dengan password pribadi</strong>
             <span>
-              Masukkan kata sandi saat ini, kata sandi baru minimal 12 karakter
-              (huruf besar, kecil, angka, simbol) dan ulangannya. Masuk kembali
-              dengan kata sandi baru.
+              Gunakan nomor KTA dan password pribadi. KTA digital, profil,
+              koreksi, iuran sendiri, laporan dan layanan privat tersedia bagi
+              akun pribadi aktif. Tidak wajib mengganti pada login pertama.
             </span>
           </li>
           <li>
-            <strong>Gunakan portal Bala</strong>
+            <strong>Ubah atau lupa password</strong>
             <span>
-              Lihat profil, ajukan koreksi, lihat/cetak PDF atau unduh PNG KTA,
-              riwayat iuran sendiri, kegiatan, dan laporan yang dibagikan. Menu
-              Ubah kata sandi dapat digunakan kapan saja.
-            </span>
-          </li>
-          <li>
-            <strong>Lupa kata sandi?</strong>
-            <span>
-              Hubungi Admin Utama secara pribadi. Setelah verifikasi identitas,
-              admin membuat kata sandi sementara baru. Masuk dan ganti lagi.
+              Menu Ubah kata sandi tersedia kapan saja. Jika lupa, minta Reset
+              pribadi kepada admin setelah verifikasi identitas. Akun pribadi
+              lama yang terbatas dapat memakai ruang sosialisasi atau mengubah
+              password secara sukarela.
             </span>
           </li>
         </ol>

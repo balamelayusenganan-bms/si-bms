@@ -146,6 +146,7 @@ const iconMap: Record<Kind, LucideIcon> = {
 };
 const roles = roleLabels;
 import { AdminMemberHub, RecoveryView, BalaPortal } from "./member-portal";
+import { SocialPortal } from "./bala-social";
 const route = () => {
   const h = location.hash.slice(1);
   const flow = new URLSearchParams(location.search).get("bms_flow");
@@ -160,6 +161,13 @@ function App() {
   const [page, S] = useState(route),
     [mobile, SM] = useState(false),
     [role, SR] = useState<Role | null>(null),
+    [social, SS] = useState(() => {
+      try {
+        return sessionStorage.getItem("bms_social_view") === "1";
+      } catch {
+        return false;
+      }
+    }),
     [profile, SP] = useState(initialProfile),
     [published, SPub] = useState<Entry[]>([]),
     [records, SD] = useState<Entry[]>([]),
@@ -350,7 +358,27 @@ function App() {
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [incomingEnabled, role]);
-  const logged = async (r: Role) => {
+  // Non-secret per-tab display preference only; never an authorization token.
+  const setSocialView = (value: boolean) => {
+    SS(value);
+    try {
+      if (value) sessionStorage.setItem("bms_social_view", "1");
+      else sessionStorage.removeItem("bms_social_view");
+    } catch {}
+  };
+  const logged = async (r: Role | "social") => {
+    if (r === "social") {
+      // Shared login grants only public content. Never fetch authenticated records.
+      recordsEpoch.current++;
+      SR(null);
+      SD([]);
+      setSocialView(true);
+      await reload(null);
+      go("bala-sosialisasi");
+      ST("Selamat datang di ruang sosialisasi");
+      return;
+    }
+    setSocialView(false);
     SR(r);
     await reload(r);
     go("admin/dashboard");
@@ -359,6 +387,7 @@ function App() {
   const logout = async () => {
     try {
       await signOut();
+      setSocialView(false);
       recordsEpoch.current++;
       SR(null);
       SD([]);
@@ -415,6 +444,15 @@ function App() {
       )}
       {!ready ? (
         <div className="loading">Memuat portal…</div>
+      ) : page === "bala-sosialisasi" && social && !role ? (
+        <SocialPortal
+          published={published}
+          go={go}
+          logout={() => {
+            setSocialView(false);
+            go("login");
+          }}
+        />
       ) : admin && role === "bala" ? (
         <BalaPortal
           profile={profile}
@@ -729,9 +767,22 @@ function App() {
             </nav>
             <button
               className="btn secondary login-nav"
-              onClick={() => go(role ? "admin/dashboard" : "login")}
+              onClick={() =>
+                go(
+                  role
+                    ? "admin/dashboard"
+                    : social
+                      ? "bala-sosialisasi"
+                      : "login",
+                )
+              }
             >
-              <LogIn size={16} /> {role ? "Dashboard" : "Masuk SI-BMS"}
+              <LogIn size={16} />{" "}
+              {role
+                ? "Dashboard"
+                : social
+                  ? "Ruang Sosialisasi"
+                  : "Masuk SI-BMS"}
             </button>
             <button
               className="icon-btn mobile-toggle"
@@ -1011,8 +1062,8 @@ function App() {
               >
                 <div className="panel">
                   <p>
-                    Jika sudah diberikan kata sandi sementara, masuk menggunakan
-                    nomor KTA. Jika belum, hubungi admin.
+                    Jika sudah diberikan kata sandi sosialisasi atau pribadi,
+                    masuk menggunakan nomor KTA. Jika belum, hubungi admin.
                   </p>
                   <button className="btn primary" onClick={() => go("login")}>
                     Masuk SI-BMS
@@ -1467,7 +1518,7 @@ function Login({
   onLogin,
   go,
 }: {
-  onLogin: (r: Role) => Promise<void>;
+  onLogin: (r: Role | "social") => Promise<void>;
   go: (s: string) => void;
 }) {
   const [error, SE] = useState(""),
@@ -1540,7 +1591,8 @@ function Login({
                 required
               />
               <small>
-                Bala menggunakan nomor KTA. Pengurus tetap memakai email login
+                Bala menggunakan nomor KTA dan kata sandi sosialisasi bersama
+                atau kata sandi pribadi. Pengurus tetap memakai email login
                 lama.
               </small>
             </label>
