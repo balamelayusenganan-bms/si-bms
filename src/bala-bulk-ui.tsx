@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import {
   generatePassword,
   validPassword,
+  passwordRequirements,
   type BalaAccountRow,
 } from "./bala-accounts";
 import {
@@ -10,6 +12,8 @@ import {
   socialGroupMessage,
   type BulkRow,
   bulkSummary,
+  bulkFeedback,
+  type BulkFeedback,
   eligibleForBulk,
   enrichDirectory,
   filterBulkRows,
@@ -61,6 +65,22 @@ export function BalaAccountDirectory({
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [revealed, setRevealed] = useState("");
+  const [feedback, setFeedback] = useState<BulkFeedback | null>(null);
+  const popup = useRef<HTMLDialogElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const [focusPassword, setFocusPassword] = useState(false);
+  useEffect(() => {
+    if (feedback && popup.current && !popup.current.open) popup.current.showModal();
+  }, [feedback]);
+  const dismissFeedback = () => {
+    popup.current?.close();
+    const showResult = feedback?.result;
+    setFeedback(null);
+    if (showResult) {
+      document.getElementById("bala-bulk-results")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    } else if (focusPassword) passwordInput.current?.focus();
+    setFocusPassword(false);
+  };
   const stop = useRef(false);
   const mounted = useRef(true);
   const inFlight = useRef(false);
@@ -82,6 +102,9 @@ export function BalaAccountDirectory({
   ).length;
   const summary = bulkSummary(results);
   const locked = demo || busy || running || manualOpen || results.length > 0;
+  const rules = passwordRequirements(socialPassword);
+  const passwordReady = validPassword(socialPassword);
+
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -105,15 +128,7 @@ export function BalaAccountDirectory({
     return () => window.removeEventListener("beforeunload", warn);
   }, [running, summary.secrets, mode, results.length, socialPassword]);
 
-  const resultVisible = results.length > 0;
-  useEffect(() => {
-    if (resultVisible)
-      document
-        .getElementById("bala-bulk-results")
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [resultVisible]);
-
-  const process = async (queue: BulkRow[]) => {
+  const process = async (queue: BulkRow[], initial: BulkResult[]) => {
     if (inFlight.current || !queue.length || demo || manualOpen) return;
     inFlight.current = true;
     stop.current = false;
@@ -122,8 +137,11 @@ export function BalaAccountDirectory({
     setError("");
     setNote("");
     onBusy(true);
+    // Snapshot for the outcome popup; React state may not have committed yet.
+    let outcomes = [...initial];
+    let processIssue = false;
+    let refreshIssue = false;
     try {
-      // Fetch fresh membership/account state before beginning or resuming.
       const fresh = await reload();
       await processBulkAccounts(
         queue,
@@ -133,12 +151,10 @@ export function BalaAccountDirectory({
         used.current,
         () => stop.current || !mounted.current,
         (result) => {
-          if (!mounted.current) return;
-          setResults((prev) =>
-            prev.map((r) =>
-              r.row.member_id === result.row.member_id ? result : r,
-            ),
+          outcomes = outcomes.map((r) =>
+            r.row.member_id === result.row.member_id ? result : r,
           );
+          if (mounted.current) setResults(outcomes);
         },
         {
           mode,
@@ -146,37 +162,41 @@ export function BalaAccountDirectory({
         },
       );
     } catch (e) {
+      processIssue = true;
       if (mounted.current)
-        setError(
-          e instanceof Error
-            ? e.message
-            : "Daftar akun belum dapat diperbarui.",
-        );
+        setError(e instanceof Error ? e.message : "Daftar akun belum dapat diperbarui.");
     } finally {
+      // Keep the operation locked until the authoritative directory refresh settles.
+      if (mounted.current) {
+        try {
+          await reload();
+        } catch {
+          refreshIssue = true;
+          if (mounted.current)
+            setError((old) => [old, "Daftar belum dapat dimuat ulang. Periksa koneksi dan status akun sebelum mencoba lagi."].filter(Boolean).join(" "));
+        }
+      }
       inFlight.current = false;
       if (mounted.current) {
         setRunning(false);
         setPausing(false);
-        try {
-          await reload();
-        } catch {
-          if (mounted.current)
-            setError(
-              "Daftar belum dapat dimuat ulang. Periksa koneksi sebelum membuat atau melanjutkan akun.",
-            );
-        }
-        if (mounted.current) onBusy(false);
+        onBusy(false);
+        setFeedback(bulkFeedback(outcomes, processIssue, refreshIssue));
       }
     }
   };
   const start = () => {
-    if (
-      locked ||
-      !selectedRows.length ||
-      inFlight.current ||
-      (mode === "social" && !validPassword(socialPassword))
-    )
+    if (locked || inFlight.current) return;
+    if (!selectedRows.length) {
+      setFeedback({ kind: "error", title: "Belum ada anggota dipilih", message: "Centang anggota atau klik Pilih semua hasil filter sebelum membuat akses." });
       return;
+    }
+    if (mode === "social" && !passwordReady) {
+      const missing = rules.filter((r) => !r.met).map((r) => r.label.toLowerCase());
+      setFocusPassword(true);
+      setFeedback({ kind: "error", title: "Password belum memenuhi syarat", message: "Lengkapi: " + missing.join(", ") + ". Gunakan Buat acak bila perlu. Belum ada akses yang dibuat." });
+      return;
+    }
     if (
       !confirm(
         "Buat " +
@@ -188,11 +208,12 @@ export function BalaAccountDirectory({
     )
       return;
     const queue = [...selectedRows];
+    const initial: BulkResult[] = queue.map((row) => ({ row, status: "pending" }));
     used.current.clear();
-    setResults(queue.map((row) => ({ row, status: "pending" })));
+    setResults(initial);
     setSelected([]);
     setRevealed("");
-    void process(queue);
+    void process(queue, initial);
   };
   const forget = (id: string) => {
     if (
@@ -347,21 +368,34 @@ export function BalaAccountDirectory({
           </p>
         )}
         {mode === "social" && (
-          <label>
-            Password sosialisasi bersama
+          <div>
+            <label htmlFor="bala-social-password">Password sosialisasi bersama</label>
             <input
+              id="bala-social-password"
+              ref={passwordInput}
               type={showSocial ? "text" : "password"}
+              aria-invalid={!!socialPassword && !passwordReady}
+              aria-describedby="bala-password-rules"
               autoComplete="new-password"
               value={socialPassword}
               disabled={locked}
               onChange={(e) => setSocialPassword(e.target.value)}
               placeholder="Minimal 12 karakter"
             />
-            <small>
-              Huruf besar, kecil, angka dan simbol; jangan gunakan password akun
-              pribadi.
-            </small>
-          </label>
+            <div id="bala-password-rules" className="bala-password-rules" aria-live="polite">
+              <strong className={passwordReady ? "bala-rule-ok" : "bala-rule-unmet"}>
+                {passwordReady ? "Password memenuhi syarat" : "Password belum memenuhi syarat"}
+              </strong>
+              <div className="bala-rule-list">
+                {rules.map((rule) => (
+                  <span key={rule.label} className={rule.met ? "bala-rule-ok" : "bala-rule-unmet"}>
+                    {rule.met ? "✓ " : "○ "}{rule.label}
+                  </span>
+                ))}
+              </div>
+              <small>Jangan gunakan password akun pribadi.</small>
+            </div>
+          </div>
         )}
         {mode === "social" && (
           <div className="mp-actions">
@@ -461,18 +495,32 @@ export function BalaAccountDirectory({
           </button>
           <button
             className="btn primary"
-            disabled={
-              locked ||
-              !selectedRows.length ||
-              (mode === "social" && !validPassword(socialPassword))
-            }
+            disabled={locked}
             onClick={start}
           >
-            {mode === "social" ? "Buat/perbarui " : "Buat "}
-            {selectedRows.length}{" "}
-            {mode === "social" ? "akses sosialisasi" : "akun pribadi"} sekaligus
+            {running ? "Sedang memproses akses…" : <>
+              {mode === "social" ? "Buat/perbarui " : "Buat "}
+              {selectedRows.length}{" "}
+              {mode === "social" ? "akses sosialisasi" : "akun pribadi"} sekaligus
+            </>}
           </button>
         </div>
+        {running && (
+          <div className="bala-inline-progress" role="status" aria-live="polite">
+            <strong>Sedang memproses — {summary.total - summary.pending}/{summary.total} selesai</strong>
+            <progress max={summary.total} value={summary.total - summary.pending} aria-label="Kemajuan aktivasi" />
+            <small>{summary.created} berhasil · {summary.failed} gagal/belum terkonfirmasi · {summary.skipped} dilewati. Jangan tutup atau refresh halaman.</small>
+            <button type="button" className="btn secondary" onClick={() => document.getElementById("bala-bulk-results")?.scrollIntoView({ block: "start", behavior: "smooth" })}>Lihat kemajuan dan rincian</button>
+          </div>
+        )}
+        {!running && results.length > 0 && (
+          <div className="bala-inline-progress" role="status">
+            <strong>{summary.created} berhasil · {summary.failed} gagal/belum terkonfirmasi · {summary.skipped} dilewati · {summary.pending} belum diproses</strong>
+            <button type="button" className="btn secondary" onClick={() => document.getElementById("bala-bulk-results")?.scrollIntoView({ block: "start", behavior: "smooth" })}>Lihat rincian hasil</button>
+          </div>
+        )}
+        {demo && <small>Mode pratinjau: aktivasi nyata hanya pada produksi.</small>}
+        {busy && !running && !manualOpen && <small>Operasi lain sedang berlangsung. Tunggu hingga selesai.</small>}
         {manualOpen && (
           <small>
             Tutup formulir atau pesan privat akun satuan sebelum aktivasi
@@ -710,6 +758,7 @@ export function BalaAccountDirectory({
                       results
                         .filter((r) => r.status === "pending")
                         .map((r) => r.row),
+                      results,
                     )
                   }
                 >
@@ -727,10 +776,10 @@ export function BalaAccountDirectory({
           </div>
           {summary.failed > 0 && (
             <p className="notice">
-              Baris gagal tidak dicoba ulang otomatis. Periksa status akun
-              terkini; jika penautan belum terkonfirmasi, cek Auth Users sebelum
-              mencoba lagi. Jika sudah terhubung tetapi password tidak
-              diketahui, gunakan reset satuan setelah verifikasi identitas.
+              Baris gagal tidak dicoba ulang otomatis. Periksa status akun terkini.{" "}
+              {mode === "social"
+                ? "Cek akses sosialisasi pada daftar terbaru sebelum memilih kembali anggota yang belum terkonfirmasi."
+                : "Jika penautan belum terkonfirmasi, cek Auth Users. Jika sudah terhubung tetapi password tidak diketahui, gunakan reset satuan setelah verifikasi identitas."}
             </p>
           )}
           {mode === "social" && group.count > 0 && (
@@ -851,6 +900,24 @@ export function BalaAccountDirectory({
             })}
           </div>
         </section>
+      )}
+      {feedback && (
+        <dialog
+          ref={popup}
+          className="profile-feedback bala-feedback"
+          aria-labelledby="bala-feedback-title"
+          aria-describedby="bala-feedback-message"
+          onCancel={(e) => { e.preventDefault(); dismissFeedback(); }}
+        >
+          <div className={"feedback-icon " + (feedback.kind === "success" ? "ok" : feedback.kind === "warning" ? "warning" : "failed")}>
+            {feedback.kind === "success" ? <CheckCircle2 size={28} /> : feedback.kind === "warning" ? <Info size={28} /> : <AlertCircle size={28} />}
+          </div>
+          <h2 id="bala-feedback-title">{feedback.title}</h2>
+          <p id="bala-feedback-message">{feedback.message}</p>
+          <button type="button" className="btn primary" autoFocus onClick={dismissFeedback}>
+            {feedback.result ? "Lihat hasil" : "OK"}
+          </button>
+        </dialog>
       )}
     </div>
   );

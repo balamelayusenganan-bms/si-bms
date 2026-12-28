@@ -18,15 +18,19 @@ export type PasswordStatus = {
 export const normalizeNumber = (s: string) => s.trim().toUpperCase();
 export const isMemberNumber = (s: string) =>
   /^BMS-\d{4}-\d{6,}$/.test(normalizeNumber(s));
+// Keep validation and its visible explanations in sync.
+export function passwordRequirements(p: string) {
+  return [
+    { label: "Minimal 12 karakter", met: p.length >= 12 },
+    { label: "Maksimal 72 byte", met: new TextEncoder().encode(p).length <= 72 },
+    { label: "Huruf besar", met: /[A-Z]/.test(p) },
+    { label: "Huruf kecil", met: /[a-z]/.test(p) },
+    { label: "Angka", met: /\d/.test(p) },
+    { label: "Simbol", met: /[^a-zA-Z0-9\s]/.test(p) },
+  ];
+}
 export function validPassword(p: string) {
-  return (
-    p.length >= 12 &&
-    new TextEncoder().encode(p).length <= 72 &&
-    /[a-z]/.test(p) &&
-    /[A-Z]/.test(p) &&
-    /\d/.test(p) &&
-    /[^a-zA-Z0-9\s]/.test(p)
-  );
+  return passwordRequirements(p).every((rule) => rule.met);
 }
 export function generatePassword(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%";

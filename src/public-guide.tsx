@@ -442,7 +442,7 @@ export function PublicGuide({
             <strong>Masuk untuk sosialisasi</strong>
             <span>
               Gunakan nomor KTA dan password sosialisasi yang diberikan admin di
-              grup internal. Selesaikan Turnstile. Langsung masuk tanpa harus
+              grup internal setelah aktivasi berhasil. Selesaikan Turnstile. Langsung masuk tanpa harus
               mengganti password; panduan, profil organisasi, berita dan
               kegiatan tersedia.
             </span>

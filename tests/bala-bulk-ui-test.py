@@ -8,6 +8,23 @@ with sync_playwright() as pw:
  p.on("dialog",lambda d:d.accept())
  p.set_default_timeout(12000)
  p.goto("http://127.0.0.1:5175/tests/bala-bulk-harness.html")
+ # First reproduce invalid input (the screenshot case), then success/partial notification.
+ p.get_by_role("button",name="Pilih semua hasil filter").click()
+ p.get_by_label("Password sosialisasi bersama",exact=True).fill("contohlowercaseonly")
+ assert p.get_by_text("Password belum memenuhi syarat",exact=True).is_visible()
+ p.get_by_role("button",name="Buat/perbarui 4 akses sosialisasi sekaligus").click()
+ p.get_by_role("dialog").get_by_text("Password belum memenuhi syarat",exact=True).wait_for()
+ assert p.get_by_test_id("calls").inner_text()==""
+ p.get_by_role("dialog").get_by_role("button",name="OK").click()
+ p.get_by_role("button",name="Buat acak").click()
+ p.get_by_role("button",name="Buat/perbarui 4 akses sosialisasi sekaligus").click()
+ p.get_by_role("dialog").get_by_text("Aktivasi berhasil sebagian",exact=True).wait_for()
+ p.get_by_role("dialog").get_by_role("button",name="Lihat hasil").click()
+ p.get_by_role("button",name="Lanjutkan 2 akun tersisa").click()
+ p.get_by_role("dialog").get_by_role("button",name="Lihat hasil").click()
+ assert p.get_by_text("4/4 diproses",exact=True).is_visible()
+ assert p.get_by_text("Akses sosialisasi aktif",exact=False).count()>=3
+ p.reload()
  p.get_by_label("Mode akses kolektif",exact=True).select_option("private")
  p.get_by_label("Unit organisasi",exact=True).select_option("u")
  p.get_by_label("Status akun",exact=True).select_option("eligible")
@@ -16,10 +33,13 @@ with sync_playwright() as pw:
  p.get_by_label("Unit organisasi",exact=True).select_option("all")
  p.get_by_role("button",name="Pilih semua hasil filter").click()
  p.get_by_role("button",name="Buat 3 akun pribadi sekaligus").click()
+ p.get_by_role("dialog").get_by_text("Aktivasi berhasil sebagian",exact=True).wait_for()
+ p.get_by_role("dialog").get_by_role("button",name="Lihat hasil").click()
  p.get_by_text("Simulasi kegagalan",exact=True).wait_for()
  p.get_by_role("button",name="Lanjutkan 1 akun tersisa").wait_for()
  assert p.get_by_test_id("calls").inner_text()=="a,b"
  p.get_by_role("button",name="Lanjutkan 1 akun tersisa").click()
+ p.get_by_role("dialog").get_by_role("button",name="Lihat hasil").click()
  p.get_by_text("3/3 diproses",exact=True).wait_for()
  assert p.get_by_test_id("calls").inner_text()=="a,b,c"
  r1=p.locator("article").filter(has_text="Bala Uji A")

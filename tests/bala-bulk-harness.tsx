@@ -13,9 +13,10 @@ function App(){
  const [manual,M]=useState(false);
  const [calls,C]=useState<string[]>([]);
  const reload=async()=>{S([...data.current]);return data.current};
- const create=async(p:string,id:string)=>{
+ const create=async(p:string,id:string,mode:"social"|"private")=>{
    C(old=>[...old,id]);await new Promise(r=>setTimeout(r,500));
    if(id==="b")throw Error("Simulasi kegagalan");
+   if(mode==="social"){data.current=data.current.map(r=>r.member_id===id?{...r,social_enabled:true}:r);return;}
    if(data.current.find(r=>r.member_id===id)?.account_linked)throw Error("Sudah terhubung");
    data.current=data.current.map(r=>r.member_id===id?{...r,account_linked:true,must_change:true}:r);
  };

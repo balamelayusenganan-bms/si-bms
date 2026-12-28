@@ -179,9 +179,9 @@ const topics: Topic[] = [
     menu: "Akun & layanan Bala",
     route: "admin/accounts",
     summary:
-      "SI-BMS 2.1.6 memisahkan akses sosialisasi dengan kata sandi bersama dari akun pribadi. Tidak ada kewajiban mengganti password saat pertama masuk.",
+      "SI-BMS 2.1.7 memisahkan akses sosialisasi dengan kata sandi bersama dari akun pribadi. Tidak ada kewajiban mengganti password saat pertama masuk.",
     steps: [
-      "Cadangkan database. Dari 2.1.5, jalankan hanya supabase/migration_2_1_6.sql lalu push ZIP terbaru ke GitHub. Tunggu Cloudflare Pages berhasil.",
+      "Cadangkan database. Jika sudah memakai 2.1.6 dan migration_2_1_6.sql sudah dijalankan, versi 2.1.7 tidak memerlukan SQL baru; cukup push ZIP terbaru ke GitHub. Tunggu Cloudflare Pages berhasil.",
       "Pertahankan URL, public key runtime, SUPABASE_SERVER_KEY dan Turnstile. Supabase Auth: Allow new users to sign up OFF, Email Provider enabled. Tidak ada secret baru.",
       "Buka Akun & layanan Bala → 2. Buat & kelola akun Bala. Pilih mode Sosialisasi atau Pribadi sesuai kebutuhan.",
     ],
@@ -217,10 +217,10 @@ const topics: Topic[] = [
     summary:
       "Beri akses sosialisasi seluruh Bala aktif bernomor KTA dengan satu password bersama. Opsi pribadi tetap tersedia.",
     steps: [
-      "Pilih mode Sosialisasi. Tentukan satu password bersama minimal 12 karakter dengan huruf besar, kecil, angka dan simbol; jangan gunakan password pribadi.",
+      "Pilih mode Sosialisasi. Tentukan satu password bersama minimal 12 karakter, maksimal 72 byte, huruf besar, kecil, angka dan simbol. Checklist menunjukkan syarat yang belum terpenuhi; gunakan Buat acak jika perlu. Jangan gunakan password pribadi.",
       "Cari nama/nomor KTA, pilih unit/status, centang anggota atau Pilih semua hasil filter. Periksa jumlah pilihan termasuk yang berada di luar filter.",
-      "Klik Buat/perbarui N akses sosialisasi sekaligus. Anggota aktif bernomor yang sudah punya akun pribadi juga boleh diberi akses sosialisasi terpisah; credential pribadi tidak diubah.",
-      "Pantau berhasil, gagal, dilewati dan belum selesai. Jeda setelah akun ini atau lanjutkan sisanya. Baris gagal tidak diulang otomatis; periksa daftar terbaru sebelum mencoba ulang.",
+      "Klik Buat/perbarui N akses sosialisasi sekaligus. Jika password belum valid atau pilihan kosong, popup menjelaskan penyebab. Jika valid, konfirmasi. Anggota aktif bernomor yang sudah punya akun pribadi juga boleh diberi akses sosialisasi terpisah; credential pribadi tidak diubah.",
+      "Pantau kemajuan di dekat tombol atau klik Lihat kemajuan dan rincian. Popup akhir menunjukkan jumlah berhasil, gagal/belum terkonfirmasi, dilewati dan tersisa. Klik Lihat hasil. Daftar dimuat ulang otomatis; jika muat ulang gagal, periksa status sebelum mencoba lagi. Jeda setelah akun ini atau lanjutkan sisanya. Baris gagal tidak diulang otomatis.",
       "Setelah selesai, gunakan pratinjau pesan sosialisasi: nama dan nomor KTA pada hasil berhasil, password bersama, alamat login. Bagikan ke WhatsApp atau Salin pesan kolektif lalu tempel di grup internal. Tidak ada pengiriman otomatis.",
       "Anggota login dengan nomor KTA dan password bersama tanpa wajib mengganti password. Hanya panduan, profil organisasi, berita dan kegiatan publik yang tersedia. Monitor akses sosialisasi dan waktu login terakhir (indikator penggunaan, bukan verifikasi identitas).",
       "Untuk mencabut, pilih Cabut sosialisasi. Untuk mengganti password bersama, pilih ulang anggota terkait lalu buat/perbarui dengan password baru. Akun pribadi yang sudah ada tidak direset. Jika server key berubah, terbitkan ulang akses sosialisasi.",

@@ -138,6 +138,33 @@ export function bulkSummary(results: BulkResult[]) {
     secrets: results.filter((x) => !!x.password).length,
   };
 }
+export type BulkFeedback = {
+  kind: "success" | "warning" | "error";
+  title: string;
+  message: string;
+  result?: boolean;
+};
+export function bulkFeedback(results: BulkResult[], processIssue: boolean, refreshIssue: boolean): BulkFeedback {
+  const s = bulkSummary(results);
+  const counts = `${s.created} berhasil · ${s.failed} gagal/belum terkonfirmasi · ${s.skipped} dilewati · ${s.pending} belum diproses.`;
+  const all = s.total > 0 && s.created === s.total;
+  if (all && !processIssue && !refreshIssue)
+    return { kind: "success", title: "Aktivasi kolektif berhasil", message: counts + " Daftar akun telah diperbarui. Lihat hasil untuk menyiapkan pesan.", result: true };
+  const kind = s.created > 0 || s.skipped > 0 || (!processIssue && !refreshIssue && !s.failed) ? "warning" : "error";
+  const title = processIssue || s.failed
+    ? (s.created ? "Aktivasi berhasil sebagian" : "Aktivasi belum berhasil")
+    : refreshIssue ? "Hasil aktivasi perlu diperiksa"
+    : s.pending ? "Aktivasi dijeda" : "Aktivasi selesai dengan catatan";
+  return {
+    kind, title, result: true,
+    message: counts
+      + (processIssue ? " Ada kendala saat menjalankan proses; lihat rincian di hasil." : "")
+      + (refreshIssue ? " Daftar terbaru belum berhasil dimuat. Jangan ulangi aktivasi sebelum memeriksa status." : " Daftar akun telah dimuat ulang.")
+      + (s.failed ? " Periksa baris gagal/belum terkonfirmasi. Tidak ada pengulangan otomatis." : "")
+      + (s.pending ? " Lihat hasil dan lanjutkan antrean yang tersisa jika sudah siap." : ""),
+  };
+}
+
 // Sequential requests reuse the authenticated, server-authorized v2.1.4 create flow.
 // A failure pauses the queue; failed/ambiguous requests are never retried automatically.
 export async function processBulkAccounts(

@@ -1,8 +1,16 @@
-# SI-BMS 2.1.6 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.1.7 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.1.6 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.1.7 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
 
-## PENTING — upgrade 2.1.5 → 2.1.6 (akses sosialisasi bersama dan akun pribadi)
+## PENTING — upgrade 2.1.6 → 2.1.7 (validasi dan pemberitahuan hasil aktivasi)
+
+- Dari 2.1.6 yang telah menjalankan migration_2_1_6.sql, **tidak ada SQL baru**. Ekstrak ZIP ke repository, push ke GitHub, tunggu deployment Cloudflare, lalu muat ulang halaman sekali.
+- Akun & layanan Bala → Sosialisasi: checklist menunjukkan syarat password yang terpenuhi/belum terpenuhi. Password harus minimal 12 karakter, maksimal 72 byte, huruf besar, kecil, angka dan simbol. Klik Buat acak bila diperlukan; jangan gunakan password pribadi.
+- Pilih anggota lalu klik Buat/perbarui. Jika pilihan kosong atau password belum valid, popup menjelaskan penyebab; tidak ada permintaan aktivasi yang dikirim. Jika valid, konfirmasi, kemudian lihat progres di dekat tombol atau klik Lihat kemajuan dan rincian. Biarkan halaman terbuka.
+- Setelah proses dan pemuatan ulang daftar selesai, popup menampilkan hasil berhasil, gagal/belum terkonfirmasi, sebagian, dijeda atau selesai dengan catatan, beserta jumlah sukses, gagal, dilewati dan tersisa. Klik Lihat hasil untuk rincian, lanjutkan antrean yang belum diproses, dan siapkan pesan hanya bagi hasil berhasil. Jika daftar gagal dimuat ulang, periksa koneksi dan status aktual sebelum mencoba kembali. Tidak ada pengulangan otomatis pada baris gagal.
+- Uji produksi: input password huruf kecil saja, pastikan popup menolak; input password sesuai aturan, pilih 1–2 Bala yang diizinkan, konfirmasi, periksa hasil dan penghitung aktif otomatis. Lanjutkan kelompok lainnya setelah berhasil. Aturan keamanan, database, nomor anggota, Auth dan akun pribadi tidak berubah.
+
+## RIWAYAT — upgrade 2.1.5 → 2.1.6 (akses sosialisasi bersama dan akun pribadi)
 
 1. Cadangkan Supabase/database dan catat commit lama. Pastikan migration_2_1_4.sql pernah diterapkan. **Jalankan hanya supabase/migration_2_1_6.sql** pada SQL Editor → New query → Run. Jangan menjalankan ulang schema atau koreksi nomor. Migrasi menambah registry sosialisasi, fungsi otorisasi dan reset pribadi, tidak menghapus Auth atau data.
 2. Pertahankan konfigurasi Cloudflare runtime dan Supabase Auth sebelumnya (signup bebas OFF, Email Provider enabled, anonymous/manual linking OFF). Tidak perlu secret baru. Ekstrak ZIP ke root repository lama, push sekali, tunggu deploy, muat ulang website.

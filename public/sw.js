@@ -1,5 +1,5 @@
-/* SI-BMS PWA v2.1.6. No API, authenticated data, forms or app shell caching. */
-const CACHE = "si-bms-offline-v2.1.6";
+/* SI-BMS PWA v2.1.7. No API, authenticated data, forms or app shell caching. */
+const CACHE = "si-bms-offline-v2.1.7";
 const ASSETS = ["/offline.html", "/icons/bms-192.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));

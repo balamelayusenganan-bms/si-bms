@@ -51,3 +51,16 @@ assert(socialResults.every(r=>!("password" in r)));
 const group=socialGroupMessage([...socialResults,{row:rows[2],status:"failed",password:"NEVER_SHARE"}],"Group-Password12!","https://example.test/#login");
 assert.equal(group.count,2);assert(group.text.includes("Group-Password12!")&&group.text.includes("BMS-2026-000001"));assert(!group.text.includes("NEVER_SHARE")&&!group.text.includes(rows[0].contact)&&!group.text.includes("BMS-2026-000003"));
 console.log("PASS 2.1.6 bulk: same social password for selected members including existing private, no per-row secrets, group message only successful rows.");
+
+const {bulkFeedback}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const rr=(status,i)=>({row:rows[i],status});
+assert.equal(bulkFeedback([rr("created",0),rr("created",1)],false,false).kind,"success");
+assert.equal(bulkFeedback([rr("failed",0),rr("pending",1)],false,false).kind,"error");
+assert.equal(bulkFeedback([rr("created",0),rr("failed",1),rr("pending",2)],false,false).kind,"warning");
+assert.match(bulkFeedback([rr("created",0),rr("failed",1),rr("pending",2)],false,false).message,/1 berhasil · 1 gagal\/belum terkonfirmasi · 0 dilewati · 1 belum diproses/);
+assert.equal(bulkFeedback([rr("created",0)],false,true).kind,"warning");
+assert.match(bulkFeedback([rr("created",0)],false,true).message,/Daftar terbaru belum berhasil dimuat/);
+assert.match(bulkFeedback([rr("created",0),rr("pending",1)],false,false).title,/dijeda/);
+assert.equal(bulkFeedback([rr("pending",0)],true,false).kind,"error");
+assert.equal(bulkFeedback([rr("skipped",0)],false,false).kind,"warning");
+console.log("PASS 2.1.7 outcome: success, partial, failure, skipped, paused, initial reload failure and final refresh warning.");

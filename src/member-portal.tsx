@@ -382,7 +382,7 @@ export function AdminMemberHub({
           Beri akses sosialisasi kolektif dengan satu kata sandi bersama, atau
           aktifkan akun pribadi dengan kata sandi unik. Tidak wajib mengganti
           kata sandi saat pertama masuk. Hanya Bala aktif bernomor KTA; tanpa
-          email, OTP atau undangan.
+          email, OTP atau undangan. Pastikan checklist password terpenuhi dan periksa popup hasil aktivasi sebelum membagikan akses.
         </p>
         <div className="mp-metrics">
           <div>
