@@ -439,37 +439,33 @@ export function PublicGuide({
             </span>
           </li>
           <li>
-            <strong>Masuk untuk sosialisasi</strong>
+            <strong>Terima password pribadi dari Admin Utama</strong>
             <span>
-              Gunakan nomor KTA dan password sosialisasi yang diberikan admin di
-              grup internal setelah aktivasi berhasil. Selesaikan Turnstile. Langsung masuk tanpa harus
-              mengganti password; panduan, profil organisasi, berita dan
-              kegiatan tersedia.
+              Admin dapat mengaktifkan akun secara kolektif dengan password awal
+              seragam atau password unik. Password diberikan melalui chat pribadi,
+              bukan di grup. Gunakan hanya nomor KTA sendiri; jangan membuka akun Bala lain. Tidak perlu email aktif atau OTP.
             </span>
           </li>
           <li>
-            <strong>Aktifkan layanan pribadi bila diperlukan</strong>
+            <strong>Masuk dengan nomor KTA dan password pribadi</strong>
             <span>
-              Hubungi Admin Utama secara pribadi. Setelah identitas diperiksa,
-              admin memberi password unik untuk akun pribadi. Jangan gunakan
-              password bersama untuk layanan pribadi.
+              Selesaikan Turnstile. Tidak wajib mengganti password pertama.
+              Buka pintasan Profil & koreksi, KTA digital, Riwayat iuran,
+              Laporan internal, Pengaduan & layanan serta Kata sandi.
             </span>
           </li>
           <li>
-            <strong>Masuk dengan password pribadi</strong>
+            <strong>Jika masih memakai password sosialisasi lama</strong>
             <span>
-              Gunakan nomor KTA dan password pribadi. KTA digital, profil,
-              koreksi, iuran sendiri, laporan dan layanan privat tersedia bagi
-              akun pribadi aktif. Tidak wajib mengganti pada login pertama.
+              Akses bersama lama hanya menampilkan informasi publik. Minta
+              akun pribadi kepada admin; akses bersama dicabut saat akun
+              pribadi baru berhasil dibuat. Data anggota tidak berubah.
             </span>
           </li>
           <li>
             <strong>Ubah atau lupa password</strong>
             <span>
-              Menu Ubah kata sandi tersedia kapan saja. Jika lupa, minta Reset
-              pribadi kepada admin setelah verifikasi identitas. Akun pribadi
-              lama yang terbatas dapat memakai ruang sosialisasi atau mengubah
-              password secara sukarela.
+              Menu Kata sandi dapat dibuka kapan saja untuk perubahan sukarela. Jika lupa, pilih Lupa kata sandi → Bala — nomor KTA → Hubungi sekretariat. Admin memeriksa identitas dan memberi password baru secara privat. Akun lama terbatas memerlukan ubah password atau reset admin agar layanan pribadi kembali terbuka.
             </span>
           </li>
         </ol>

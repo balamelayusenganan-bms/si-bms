@@ -51,7 +51,6 @@ export async function accountAction(
     | "change"
     | "create_private"
     | "reset_private"
-    | "social_issue"
     | "social_revoke",
   password: string,
   memberId?: string,
@@ -98,7 +97,7 @@ export function collectiveKta(rows: BalaAccountRow[]) {
       "",
       "Nomor KTA adalah username login SI-BMS jika akun sudah dibuat admin.",
       "Masuk: https://si-bms.pages.dev/#login",
-      "Gunakan password sosialisasi yang dibagikan admin untuk akses pengenalan. Password akun pribadi hanya disampaikan privat; jangan bagikan password pribadi di grup.",
+      "Masuk menggunakan nomor KTA masing-masing dan password pribadi dari Admin Utama. Password pribadi disampaikan secara terpisah, bukan di grup. Tidak wajib mengganti password saat login pertama.",
       "Satu Tanah • Satu Darah • Satu Hati",
     ].join("\n"),
   };

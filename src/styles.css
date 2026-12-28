@@ -3423,3 +3423,13 @@ td strong {
 .bala-inline-progress small { line-height: 1.5; }
 .bala-feedback .feedback-icon.warning { background: #f3e7c8; color: #785a15; }
 .bala-bulk-toolbar #bala-social-password { display: block; width: 100%; margin-top: 4px; }
+
+/* 2.1.8: direct member-service shortcuts */
+.bala-service-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.bala-service-link { position:relative; display:flex; flex-direction:column; gap:6px; text-align:left; padding:15px 34px 15px 15px; border:1px solid #e3d9bd; border-radius:10px; color:var(--deep); background:#faf8f1; cursor:pointer; font:inherit; }
+.bala-service-link strong { font-size: .96rem; }
+.bala-service-link small { color:#625d52; line-height:1.4; }
+.bala-service-link span { position:absolute; right:13px; top:15px; color:#9a751e; font-weight:700; }
+.bala-service-link:hover,.bala-service-link:focus-visible { border-color:#aa8532; background:#f5edd5; }
+@media(max-width:850px){ .bala-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:480px){ .bala-service-grid{grid-template-columns:1fr;} }

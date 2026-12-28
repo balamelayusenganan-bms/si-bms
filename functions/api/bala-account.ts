@@ -228,6 +228,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       });
       return json({ ok: true });
     }
+    // 2.1.8: existing shared credentials are transitional only.
+    // Handle historical clients explicitly instead of silently creating new shared access.
+    if (d.action === "social_issue")
+      return json({ error: "Akses sosialisasi baru tidak lagi dibuat. Gunakan akun pribadi anggota; muat ulang SI-BMS terbaru." }, 410);
+    // Old admin clients also use the protected private create/reset flow.
+    if (d.action === "create") d.action = "create_private";
+    if (d.action === "reset") d.action = "reset_private";
     if (!strong(d.password))
       return json(
         { error: "Gunakan 12–72 byte, huruf besar, kecil, angka dan simbol." },
@@ -236,11 +243,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const password = d.password;
     if (
       [
-        "create",
-        "reset",
         "create_private",
         "reset_private",
-        "social_issue",
       ].includes(String(d.action))
     ) {
       const mid = typeof d.memberId === "string" ? d.memberId : "";
@@ -256,20 +260,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           { error: "Anggota harus aktif dan memiliki nomor KTA." },
           409,
         );
-      if (d.action === "social_issue") {
-        if (t.user_id && t.role !== "bala")
-          return json(
-            { error: "Akun pengurus tidak boleh diberi akses bersama." },
-            409,
-          );
-        await rpc("bms_bala_social_issue_v216", {
-          p_actor: actor.id,
-          p_member: mid,
-          p_number: t.number,
-          p_verifier: await socialVerifier(t.number, password),
-        });
-        return json({ ok: true });
-      }
       if (d.action === "create_private" || d.action === "reset_private") {
         if (
           !(await rpc<boolean>("bms_bala_private_password_ok_v216", {
@@ -286,7 +276,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
             400,
           );
       }
-      if (d.action === "create" || d.action === "create_private") {
+      if (d.action === "create_private") {
         if (t.user_id)
           return json(
             { error: "Anggota sudah memiliki akun; jangan membuat duplikat." },
@@ -310,9 +300,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           );
         try {
           await rpc(
-            d.action === "create_private"
-              ? "bms_bala_link_v216"
-              : "bms_bala_link_v214",
+            "bms_bala_link_v216",
             {
               p_actor: actor.id,
               p_member: mid,
@@ -354,14 +342,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           (await revokeSessions(op.email, password, op.user_id));
       } finally {
         await rpc(
-          d.action === "reset_private"
-            ? "bms_bala_finish_password_v216"
-            : "bms_bala_finish_password_v214",
+          "bms_bala_finish_password_v216",
           {
             p_user: op.user_id,
             p_operation: op.operation,
             p_success: success,
-            ...(d.action === "reset_private" ? {} : { p_self: false }),
+
           },
         );
       }
@@ -391,6 +377,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       const old = await passwordLogin(actor.email, d.current);
       if (!old?.access_token || old.user?.id !== actor.id)
         return json({ error: "Kata sandi saat ini salah." }, 401);
+      const context = await rpc<{ number: string; prior_verifier: string | null } | null>(
+        "bms_bala_self_password_context_v218", { p_actor: actor.id },
+      );
+      if (!context?.number || !number.test(context.number))
+        return json({ error: "Akun Bala tidak aktif atau nomor tidak tersedia." }, 409);
+      if (context.prior_verifier && context.prior_verifier === await socialVerifier(context.number, password))
+        return json({ error: "Gunakan kata sandi baru yang bukan kata sandi sosialisasi lama." }, 400);
       const op = await rpc<Target>("bms_bala_begin_password_v214", {
         p_actor: actor.id,
         p_member: null,
@@ -408,11 +401,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           updated !== null &&
           (await revokeSessions(op.email, password, op.user_id));
       } finally {
-        await rpc("bms_bala_finish_password_v214", {
+        await rpc("bms_bala_finish_password_v216", {
           p_user: op.user_id,
           p_operation: op.operation,
           p_success: success,
-          p_self: true,
         });
       }
       return success

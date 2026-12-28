@@ -16,11 +16,11 @@ export function SocialContent({
   return (
     <>
       <section className="mp-hero">
-        <span>Akses sosialisasi</span>
+        <span>Akses sosialisasi lama • terbatas</span>
         <h1>Selamat datang di SI-BMS</h1>
         <p>
-          Kenali Bala Melayu Senganan, panduan, berita dan kegiatan. Tidak perlu
-          mengganti kata sandi untuk mengakses ruang sosialisasi.
+          Anda menggunakan akses pengenalan lama. Untuk memakai seluruh layanan
+          keanggotaan, masuk dengan nomor KTA dan password pribadi dari Admin Utama.
         </p>
       </section>
       <section className="panel mp-stack">
@@ -59,11 +59,14 @@ export function SocialContent({
         <p>
           {legacy
             ? "Untuk membuka layanan pribadi dari akun lama, Anda dapat memilih ubah kata sandi secara sukarela atau meminta reset pribadi kepada Admin Utama."
-            : "Bila membutuhkan layanan pribadi, hubungi Admin Utama agar akun pribadi diaktifkan dan kata sandi unik diberikan langsung kepada Anda. Tidak perlu email atau OTP."}
+            : "SI-BMS 2.1.8 mengutamakan akun layanan anggota. Admin dapat mengaktifkannya secara kolektif; password pribadi harus diberikan langsung kepada tiap anggota. Tidak perlu email, OTP, atau wajib ganti password. Akses sosialisasi lama tidak dapat digunakan untuk mengakses data anggota."}
         </p>
-        <button className="btn secondary" onClick={() => go("contact")}>
-          Kontak sekretariat
-        </button>
+        <div className="mp-actions">
+          {!legacy && <button className="btn primary" onClick={() => go("login")}>Masuk dengan akun pribadi</button>}
+          <button className="btn secondary" onClick={() => go("contact")}>
+            Minta akun pribadi ke sekretariat
+          </button>
+        </div>
       </section>
     </>
   );

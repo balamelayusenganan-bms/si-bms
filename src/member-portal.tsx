@@ -25,6 +25,7 @@ import {
 import { Tagline } from "./public-guide";
 import { BalaAccountDirectory } from "./bala-bulk-ui";
 import { SocialContent } from "./bala-social";
+import { privateCredentialMessage, deliveryContact, enrichDirectory } from "./bala-bulk";
 import { roleLabels } from "./adart";
 import QRCode from "qrcode";
 const labels: Record<string, string> = {
@@ -111,6 +112,7 @@ export function AdminMemberHub({
   refresh: () => Promise<void>;
   go: (s: string) => void;
 }) {
+  const [messageRecipient, MR] = useState<BalaAccountRow | null>(null);
   const [dir, D] = useState<BalaAccountRow[]>([]),
     [requests, R] = useState<ProfileRequest[]>([]),
     [err, ER] = useState(""),
@@ -186,12 +188,23 @@ export function AdminMemberHub({
       !x.account_conflict,
   );
   const collective = collectiveKta(directory);
+  const enriched = enrichDirectory(directory, records);
+  const privateTargetRow = messageRecipient
+    ? enrichDirectory([messageRecipient], records)[0] : null;
+  const privatePhone = privateTargetRow
+    ? deliveryContact(privateTargetRow, enriched).phone : null;
   useEffect(() => {
     if (selected)
       document
         .getElementById("bala-password-admin")
         ?.scrollIntoView({ block: "nearest" });
   }, [selected]);
+  useEffect(() => {
+    if (!privateMessage) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [privateMessage]);
   useEffect(() => {
     if (privateMessage)
       document
@@ -379,10 +392,10 @@ export function AdminMemberHub({
       <section className="panel mp-stack" id="bala-accounts-section">
         <h2>2. Buat & kelola akun Bala</h2>
         <p>
-          Beri akses sosialisasi kolektif dengan satu kata sandi bersama, atau
-          aktifkan akun pribadi dengan kata sandi unik. Tidak wajib mengganti
-          kata sandi saat pertama masuk. Hanya Bala aktif bernomor KTA; tanpa
-          email, OTP atau undangan. Pastikan checklist password terpenuhi dan periksa popup hasil aktivasi sebelum membagikan akses.
+          Aktifkan akun layanan pribadi untuk semua Bala aktif bernomor KTA.
+          Pilih satu password awal seragam yang ditentukan admin atau password unik otomatis. Tanpa email, OTP,
+          undangan, atau kewajiban ganti password saat login pertama.
+          Akun sosialisasi lama hanya untuk peralihan; tidak perlu membuat akses bersama baru.
         </p>
         <div className="mp-metrics">
           <div>
@@ -420,7 +433,7 @@ export function AdminMemberHub({
                 ).length
               }
             </strong>{" "}
-            akses sosialisasi aktif
+            akses sosialisasi lama
           </div>
           <div>
             <strong>
@@ -463,13 +476,7 @@ export function AdminMemberHub({
             Private("");
           }}
           onBusy={B}
-          createAccount={(pw, id, mode) =>
-            accountAction(
-              mode === "social" ? "social_issue" : "create_private",
-              pw,
-              id,
-            )
-          }
+          createAccount={(pw, id) => accountAction("create_private", pw, id)}
           revokeSocial={(id) => accountAction("social_revoke", "", id)}
           reload={async () => {
             const rows = await rpc<BalaAccountRow[]>("bms_bala_directory_v216");
@@ -505,23 +512,15 @@ export function AdminMemberHub({
                   ? "reset_private"
                   : "create_private";
               Private("");
+              MR(null);
               PW("");
               Show(false);
               void run(
                 async () => {
                   await accountAction(action, pw, memberId);
                   Sel("");
-                  Private(
-                    "SI-BMS — akses pribadi\nNama: " +
-                      title +
-                      "\nUsername: " +
-                      n +
-                      "\nKata sandi pribadi awal: " +
-                      pw +
-                      "\nMasuk: " +
-                      base() +
-                      "#login\nGanti kata sandi kapan saja bila siap. Jangan teruskan pesan ini.",
-                  );
+                  MR(selectedRow);
+                  Private(privateCredentialMessage({ title, number: n }, pw, base() + "#login"));
                 },
                 action === "create_private"
                   ? "Akun dibuat. Sampaikan kata sandi secara privat."
@@ -621,7 +620,14 @@ export function AdminMemberHub({
               >
                 Salin pesan privat
               </button>
-              <button className="btn secondary" onClick={() => Private("")}>
+              <button className="btn secondary" disabled={!privatePhone || busy} onClick={() => {
+                if (privatePhone && confirm("Pastikan chat pribadi " + messageRecipient?.title + " (+" + privatePhone + ") benar. Salin pesan terlebih dahulu dan jangan kirim ke grup."))
+                  window.open("https://wa.me/" + privatePhone, "_blank", "noopener,noreferrer");
+              }}>Buka chat pribadi</button>
+              <button className="btn secondary" onClick={() => {
+                if (!confirm("Password sudah diberikan kepada anggota yang benar? Password akan dihapus dari layar.")) return;
+                Private(""); MR(null);
+              }}>
                 Tutup & hapus dari layar
               </button>
             </div>
@@ -804,6 +810,8 @@ export function RecoveryView({
   reset: boolean;
   go: (p: string) => void;
 }) {
+  const [memberRecovery, MemberRecovery] = useState(!reset);
+  const [recoveryNumber, RecoveryNumber] = useState("");
   const [email, E] = useState(""),
     [password, P] = useState(""),
     [err, ER] = useState(""),
@@ -820,15 +828,36 @@ export function RecoveryView({
     <div className="mp-public">
       <h1>{reset ? "Atur kata sandi baru" : "Lupa kata sandi"}</h1>
       {!reset && (
-        <p className="notice">
-          Bala yang login dengan nomor anggota: hubungi Admin Utama untuk reset
-          setelah verifikasi identitas. Pemulihan email di bawah hanya untuk
-          akun dengan email nyata yang dapat menerima pesan.
-        </p>
+        <div className="panel mp-stack">
+          <h2>Pilih pemulihan akun</h2>
+          <div className="mp-actions">
+            <button className={"btn " + (memberRecovery ? "primary" : "secondary")} onClick={() => { MemberRecovery(true); ER(""); O(""); }}>Bala — nomor KTA</button>
+            <button className={"btn " + (!memberRecovery ? "primary" : "secondary")} onClick={() => { MemberRecovery(false); ER(""); O(""); }}>Pengurus — email</button>
+          </div>
+          {memberRecovery && <>
+            <p>Reset password Bala dilakukan Admin Utama setelah memeriksa identitas. Tidak perlu email atau OTP. Jangan berikan password lama kepada siapa pun.</p>
+            <label>Nomor KTA (opsional, untuk menyiapkan pesan)
+              <input placeholder="BMS-2026-000001" value={recoveryNumber} onChange={e=>RecoveryNumber(e.target.value)} />
+            </label>
+            <div className="mp-actions">
+              <button className="btn primary" onClick={() => go("contact")}>Hubungi sekretariat untuk reset</button>
+              <button className="btn secondary" onClick={async () => {
+                const n=recoveryNumber.trim().toUpperCase();
+                if (n && !/^BMS-\d{4}-\d{6,}$/.test(n)) { ER("Periksa format nomor KTA."); return; }
+                const message="Yth. Admin Utama BMS, saya memerlukan reset password akun Bala."+(n?" Nomor KTA saya: "+n+".":"")+" Mohon verifikasi identitas melalui jalur pribadi.";
+                ER(""); O("");
+                try { await navigator.clipboard.writeText(message); O("Pesan permintaan reset disalin. Kirim hanya kepada Admin Utama melalui kontak resmi."); }
+                catch { ER("Papan klip tidak tersedia. Hubungi sekretariat secara pribadi."); }
+              }}>Salin permintaan reset</button>
+            </div>
+          </>}
+        </div>
       )}
       <div className="panel mp-stack">
         <Notice error={err} success={ok} />
-        {demo ? (
+        {!reset && memberRecovery ? (
+          <p>Setelah admin memberikan password baru secara pribadi, masuk kembali menggunakan nomor KTA dan password baru. Tidak wajib mengganti password.</p>
+        ) : demo ? (
           <Empty>Pemulihan akun hanya tersedia di produksi.</Empty>
         ) : done ? (
           <button className="btn primary" onClick={() => go("login")}>
@@ -974,7 +1003,7 @@ async function downloadKta(m: Entry, unit: string) {
   a.download = "KTA-" + m.member_number + ".png";
   a.click();
 }
-function BalaPasswordForm({ onDone }: { onDone: () => Promise<void> }) {
+function BalaPasswordForm({ onDone, onRecover }: { onDone: () => Promise<void>; onRecover: () => void }) {
   const [current, C] = useState(""),
     [password, P] = useState(""),
     [repeat, R] = useState(""),
@@ -985,8 +1014,8 @@ function BalaPasswordForm({ onDone }: { onDone: () => Promise<void> }) {
       <h2>Ubah kata sandi (opsional)</h2>
       <p>
         Gunakan kata sandi baru yang hanya Anda ketahui. Minimal 12 karakter
-        dengan huruf besar, kecil, angka dan simbol. Setelah berhasil, masuk
-        kembali.
+        dengan huruf besar, kecil, angka dan simbol. Jangan gunakan password
+        sosialisasi yang pernah dibagikan. Setelah berhasil, masuk kembali.
       </p>
       {demo ? (
         <Empty>Perubahan kata sandi nyata hanya tersedia di produksi.</Empty>
@@ -1062,6 +1091,9 @@ function BalaPasswordForm({ onDone }: { onDone: () => Promise<void> }) {
           </button>
         </form>
       )}
+      <div className="mp-actions">
+        <button type="button" className="btn secondary" disabled={busy} onClick={onRecover}>Lupa password? Minta reset Admin Utama</button>
+      </div>
     </section>
   );
 }
@@ -1171,12 +1203,12 @@ export function BalaPortal({
   const tabs = [
     ["home", "Ringkasan"],
     ["profile", "Profil & koreksi"],
-    ["password", "Ubah kata sandi"],
     ["kta", "KTA digital"],
-    ["dues", "Iuran sukarela"],
+    ["dues", "Riwayat iuran"],
     ["activities", "Kegiatan"],
-    ["reports", "Laporan"],
-    ["services", "Layanan"],
+    ["reports", "Laporan internal"],
+    ["services", "Pengaduan & layanan"],
+    ["password", "Kata sandi"],
   ];
   return (
     <div className="mp-shell">
@@ -1215,6 +1247,7 @@ export function BalaPortal({
                 Ubah kata sandi secara sukarela untuk membuka layanan pribadi
               </summary>
               <BalaPasswordForm
+                onRecover={() => go("forgot")}
                 onDone={async () => {
                   await supabase?.auth.signOut({ scope: "local" });
                   go("login");
@@ -1272,6 +1305,25 @@ export function BalaPortal({
             </nav>
             {tab === "home" && (
               <>
+                <section className="panel mp-stack bala-service-home">
+                  <h2>Layanan anggota</h2>
+                  <div className="bala-service-grid">
+                    {[
+                      ["profile", "Profil & koreksi data", "Lihat profil terverifikasi dan ajukan perubahan."],
+                      ["kta", "KTA digital", "Lihat dan cetak kartu anggota sendiri."],
+                      ["dues", "Riwayat iuran", "Lihat iuran sukarela yang tercatat atas nama Anda."],
+                      ["reports", "Laporan internal", "Laporan disetujui untuk Bala."],
+                      ["services", "Pengaduan & layanan", snapshot.recipients?.length ? "Ajukan pengaduan kepada pihak berwenang." : "Layanan publik aktif; pengaduan internal menunggu penerima berwenang."],
+                      ["password", "Kata sandi", "Ubah secara sukarela atau minta reset admin."],
+                    ].map(([id, title, detail]) => (
+                      <button type="button" className="bala-service-link" key={id} onClick={() => {
+                        T(id); O(""); if(id === "profile") initForm();
+                      }}>
+                        <strong>{title}</strong><small>{detail}</small><span aria-hidden="true">→</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
                 <div className="mp-grid">
                   <div className="panel">
                     <small>Iuran tercatat atas nama Anda</small>
@@ -1331,6 +1383,7 @@ export function BalaPortal({
             )}
             {tab === "password" && (
               <BalaPasswordForm
+                onRecover={() => go("forgot")}
                 onDone={async () => {
                   await supabase?.auth.signOut({ scope: "local" });
                   go("login");

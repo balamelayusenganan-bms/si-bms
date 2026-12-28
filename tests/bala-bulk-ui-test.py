@@ -8,24 +8,13 @@ with sync_playwright() as pw:
  p.on("dialog",lambda d:d.accept())
  p.set_default_timeout(12000)
  p.goto("http://127.0.0.1:5175/tests/bala-bulk-harness.html")
- # First reproduce invalid input (the screenshot case), then success/partial notification.
- p.get_by_role("button",name="Pilih semua hasil filter").click()
- p.get_by_label("Password sosialisasi bersama",exact=True).fill("contohlowercaseonly")
- assert p.get_by_text("Password belum memenuhi syarat",exact=True).is_visible()
- p.get_by_role("button",name="Buat/perbarui 4 akses sosialisasi sekaligus").click()
- p.get_by_role("dialog").get_by_text("Password belum memenuhi syarat",exact=True).wait_for()
- assert p.get_by_test_id("calls").inner_text()==""
+ # No selection or missing shared password must show a popup.
+ p.get_by_role("button",name="Buat 0 akun pribadi sekaligus").click()
+ p.get_by_role("dialog").get_by_text("Belum ada anggota dipilih",exact=True).wait_for()
  p.get_by_role("dialog").get_by_role("button",name="OK").click()
- p.get_by_role("button",name="Buat acak").click()
- p.get_by_role("button",name="Buat/perbarui 4 akses sosialisasi sekaligus").click()
- p.get_by_role("dialog").get_by_text("Aktivasi berhasil sebagian",exact=True).wait_for()
- p.get_by_role("dialog").get_by_role("button",name="Lihat hasil").click()
- p.get_by_role("button",name="Lanjutkan 2 akun tersisa").click()
- p.get_by_role("dialog").get_by_role("button",name="Lihat hasil").click()
- assert p.get_by_text("4/4 diproses",exact=True).is_visible()
- assert p.get_by_text("Akses sosialisasi aktif",exact=False).count()>=3
- p.reload()
- p.get_by_label("Mode akses kolektif",exact=True).select_option("private")
+ assert p.get_by_test_id("calls").inner_text()==""
+ assert not p.get_by_label("Password sosialisasi bersama",exact=True).count()
+ p.get_by_label("Password awal seragam",exact=True).fill("Mock-Initial12!")
  p.get_by_label("Unit organisasi",exact=True).select_option("u")
  p.get_by_label("Status akun",exact=True).select_option("eligible")
  p.get_by_role("button",name="Pilih semua hasil filter").click()
@@ -49,15 +38,17 @@ with sync_playwright() as pw:
  r3.get_by_role("button",name="Lihat pesan privat").click()
  v3=r3.locator("textarea").input_value()
  getpw=lambda t:re.search(r"Kata sandi pribadi awal: (.+)",t).group(1)
- assert getpw(v1)!=getpw(v3)
+ assert getpw(v1)==getpw(v3)=="Mock-Initial12!"
  assert "BMS-2026-000001" in v1 and "BMS-2026-000003" in v3
  assert r3.get_by_role("button",name="Salin & buka WhatsApp").is_disabled()
  p.screenshot(path="/tmp/bms215-desktop.png",full_page=True)
  p.set_viewport_size({"width":390,"height":844})
  p.screenshot(path="/tmp/bms215-mobile.png",full_page=True)
  assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
- r1.get_by_role("button",name="Hapus password setelah dikirim").click()
+ r1.get_by_role("button",name="Tandai sudah dikirim & hapus password").click()
  assert not r1.locator("textarea").count()
+ p.get_by_label("Filter hasil").select_option("sent")
+ assert p.get_by_text("Ditandai dikirim",exact=True).is_visible()
  p.get_by_role("button",name="Tutup hasil & hapus password").click()
  p.get_by_label("Status akun",exact=True).select_option("all")
  assert p.get_by_label("Pilih Bala Uji A",exact=True).is_disabled()
@@ -66,4 +57,4 @@ with sync_playwright() as pw:
  assert p.get_by_label("Pilih Bala Uji F",exact=True).is_disabled()
  assert not errors,errors
  b.close()
- print("PASS browser mock: unit filter, 3 selections, failure pause, resume, unique private messages, contact guard, deletion, old accounts disabled and mobile width.")
+ print("PASS browser mock: unit filter, 3 selections, failure pause, resume, same initial password in distinct private messages, contact guard, deletion, old accounts disabled and mobile width.")

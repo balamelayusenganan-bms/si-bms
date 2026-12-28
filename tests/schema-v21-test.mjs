@@ -343,6 +343,47 @@ if(process.env.BMS_TEST_V216==="1"){
  await as('service_role');
  assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[s2.member_number,h3])).rows[0].q,false);
  console.log('PASS 2.1.6 SQL: rerunnable, admin-only registry, no credentials or Auth access for social, rotation/revoke, old private preserved, promotion revokes social, private no forced change, reset stale-token denial, inactive denial.');
+ if(process.env.BMS_TEST_V218==="1"){
+  await as('authenticated',ids.admin);
+  const t=await add('member','Uji Transisi 218','Aktif',{contact:'TEST',domicile:'TEST',verificationNote:'Uji',memberType:'Bala Pendiri',approvalRef:'SK Uji'});
+  await as('service_role');
+  await db.query('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,t.id,t.member_number,h2]);
+  await db.exec("reset role");
+  const m218=fs.readFileSync(new URL('../supabase/migration_2_1_8.sql',import.meta.url),'utf8');
+  await db.exec(m218);await db.exec(m218);
+  // Legacy fixture must have an Auth email for the reset operation.
+  await db.query("update auth.users set email='bala.legacy218@si-bms.example.com',email_confirmed_at=now() where id=$1",[v2ids.bala]);
+  const uid218='21800000-0000-4000-8000-000000000001';
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'bala.test218@si-bms.example.com',now())",[uid218]);
+  await as('service_role');
+  await mustFail('select public.bms_bala_social_issue_v216($1,$2,$3,$4)',[ids.admin,t.id,t.member_number,h1]);
+  assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[t.member_number,h2])).rows[0].q,true);
+  assert.equal((await db.query('select public.bms_bala_login_target_v214($1) as q',[t.member_number])).rows[0].q,null);
+  await db.query('select public.bms_bala_link_v216($1,$2,$3)',[ids.admin,t.id,uid218]);
+  assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[t.member_number,h2])).rows[0].q,false);
+  const ctx=(await db.query('select public.bms_bala_self_password_context_v218($1) as q',[uid218])).rows[0].q;
+  assert.equal(ctx.number,t.member_number);assert.equal(ctx.prior_verifier,h2);
+  assert.equal((await db.query('select public.bms_bala_self_password_context_v218($1) as q',[ids.admin])).rows[0].q,null);
+  await as('authenticated',uid218);
+  await mustFail('select public.bms_bala_self_password_context_v218($1)',[uid218]);
+  assert.equal((await db.query('select public.bms_bala_password_status_v214() as q')).rows[0].q.must_change,false);
+  const own=(await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q;
+  assert.equal(own.member.id,t.id);assert.equal(own.member.member_number,t.member_number);assert.equal(own.member.verification_token,t.verification_token);
+  assert(!JSON.stringify(own).includes("PRIVATE_CONTACT"));
+  await as('service_role');
+  assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[member2.member_number,h3])).rows[0].q,true);
+  const op218=(await db.query('select public.bms_bala_begin_password_v214($1,$2,false) as q',[ids.admin,member2.id])).rows[0].q;
+  await db.query('select public.bms_bala_finish_password_v216($1,$2,true)',[v2ids.bala,op218.operation]);
+  assert.equal((await db.query('select public.bms_bala_social_login_v216($1,$2) as q',[member2.member_number,h3])).rows[0].q,false);
+  await as('authenticated',v2ids.bala);
+  await db.query("select set_config('request.jwt.claim.iat','0',false)");
+  assert.equal((await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q.active,false);
+  await db.query("select set_config('request.jwt.claim.iat',$1,false)",[String(Math.floor(Date.now()/1000)+5)]);
+  assert.equal((await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q.member.id,member2.id);
+  assert.equal((await db.query('select public.bms_bala_password_status_v214() as q')).rows[0].q.must_change,false);
+  console.log('PASS 2.1.8 SQL: rerunnable, shared issuance retired, existing social login retained until transition, promotion no forced change, own context restricted to server, private reset revokes old access, stale session denied, KTA unchanged.');
+ }
+
 }
 
 await db.close();

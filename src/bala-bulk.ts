@@ -11,6 +11,7 @@ export type BulkResult = {
   status: "pending" | "processing" | "created" | "failed" | "skipped";
   password?: string;
   detail?: string;
+  delivered?: boolean;
 };
 export type BulkMode = "private" | "social";
 export const eligibleForBulk = (
@@ -58,6 +59,7 @@ export function filterBulkRows(
       (account === "all" ||
         (account === "eligible" && eligibleForBulk(row, mode)) ||
         (account === "linked" && row.account_linked) ||
+        (account === "restricted" && row.status === "Aktif" && row.account_linked && row.must_change) ||
         (account === "social" && row.social_enabled) ||
         (account === "social_pending" &&
           row.social_enabled &&
@@ -110,6 +112,28 @@ export function whatsappNumber(contact: string): string | null {
   if (!/^628\d{8,11}$/.test(n)) return null;
   return n;
 }
+// Never auto-open an ambiguous or stale directory contact.
+export function deliveryContact(row: BulkRow, current: BulkRow[]) {
+  const live = current.find(r => r.member_id === row.member_id);
+  const phone = whatsappNumber(row.contact);
+  if (!phone) return { phone: null, reason: "Kontak WhatsApp belum valid." };
+  if (!live || live.number !== row.number || live.title !== row.title || live.status !== "Aktif" ||
+      !live.account_linked || live.must_change || live.account_conflict || whatsappNumber(live.contact) !== phone)
+    return { phone: null, reason: "Data kontak atau keanggotaan berubah." };
+  if (current.some(r => r.member_id !== row.member_id && whatsappNumber(r.contact) === phone))
+    return { phone: null, reason: "Nomor kontak dipakai lebih dari satu anggota." };
+  return { phone, reason: "" };
+}
+export function deliverySummary(results: BulkResult[]) {
+  return {
+    ready: results.filter(r => r.status === "created" && !!r.password).length,
+    sent: results.filter(r => r.status === "created" && r.delivered === true).length,
+  };
+}
+export function markCredentialSent(results: BulkResult[], id: string): BulkResult[] {
+  return results.map(r => r.row.member_id === id && r.status === "created" && r.password
+    ? { ...r, password: undefined, delivered: true } : r);
+}
 export function privateCredentialMessage(
   row: Pick<BalaAccountRow, "title" | "number">,
   password: string,
@@ -117,12 +141,12 @@ export function privateCredentialMessage(
 ) {
   const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " ").trim();
   return [
-    "SI-BMS — akses pribadi",
+    "SI-BMS — AKUN LAYANAN ANGGOTA",
     "Nama: " + oneLine(row.title),
     "Username: " + oneLine(row.number || ""),
     "Kata sandi pribadi awal: " + password,
     "Masuk: " + loginUrl,
-    "Ubah kata sandi kapan saja jika Anda sudah siap. Jangan teruskan pesan ini.",
+    "Gunakan nomor KTA dan kata sandi pribadi ini untuk membuka profil, KTA digital, iuran dan layanan anggota. Tidak wajib mengganti kata sandi saat login pertama. Jangan teruskan pesan ini.",
     "Satu Tanah • Satu Darah • Satu Hati",
   ].join("\n");
 }
@@ -175,7 +199,7 @@ export async function processBulkAccounts(
   used: Set<string>,
   stopped: () => boolean,
   update: (result: BulkResult) => void,
-  options?: { mode: BulkMode; sharedPassword?: string },
+  options?: { mode: BulkMode; sharedPassword?: string; passwordMode?: "unique" | "shared" },
 ) {
   const fresh = new Map(freshRows.map((row) => [row.member_id, row]));
   const seen = new Set<string>();
@@ -199,9 +223,9 @@ export async function processBulkAccounts(
       continue;
     }
     let password: string;
-    if (options?.mode === "social") {
+    if (options?.mode === "social" || options?.passwordMode === "shared") {
       if (!options.sharedPassword)
-        throw Error("Kata sandi sosialisasi diperlukan.");
+        throw Error("Kata sandi seragam diperlukan.");
       password = options.sharedPassword;
     } else {
       password = generate();

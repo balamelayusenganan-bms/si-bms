@@ -22,6 +22,6 @@ try {
  assert(result.social.includes("Ruang Sosialisasi Bala")&&result.social.includes("Berita publik"));
  assert(!result.social.includes("PRIVATE_RECORD_SHOULD_NOT_RENDER")&&!result.social.includes("PRIVATE_IURAN_SHOULD_NOT_RENDER"));
  assert(result.social.includes("tidak tersedia dengan kata sandi sosialisasi"));
- assert(result.directory.includes("Akses sosialisasi aktif")&&result.directory.includes("Cabut sosialisasi")&&result.directory.includes("Password sosialisasi bersama"));
- console.log("PASS 2.1.6 render: social portal public-only markup and default collective mode/monitoring.");
+ assert(result.directory.includes("Akses sosialisasi aktif")&&result.directory.includes("Cabut sosialisasi")&&result.directory.includes("Pilih semua yang belum punya akun")&&!result.directory.includes("Password sosialisasi bersama"));
+ console.log("PASS 2.1.8 render: transitional public-only social, primary private collective flow, existing social revoke.");
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

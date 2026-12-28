@@ -1062,8 +1062,10 @@ function App() {
               >
                 <div className="panel">
                   <p>
-                    Jika sudah diberikan kata sandi sosialisasi atau pribadi,
-                    masuk menggunakan nomor KTA. Jika belum, hubungi admin.
+                    Untuk menggunakan KTA digital dan layanan anggota, masuk
+                    dengan nomor KTA serta password pribadi dari Admin Utama.
+                    Jika belum menerima password pribadi, hubungi admin. Akses
+                    sosialisasi lama hanya menampilkan informasi publik.
                   </p>
                   <button className="btn primary" onClick={() => go("login")}>
                     Masuk SI-BMS
@@ -1591,9 +1593,9 @@ function Login({
                 required
               />
               <small>
-                Bala menggunakan nomor KTA dan kata sandi sosialisasi bersama
-                atau kata sandi pribadi. Pengurus tetap memakai email login
-                lama.
+                Bala: nomor KTA dan password pribadi dari Admin Utama. Tidak
+                wajib mengganti password pertama. Akses sosialisasi lama hanya
+                untuk informasi publik. Pengurus tetap memakai email login lama.
               </small>
             </label>
             <label>

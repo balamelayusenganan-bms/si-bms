@@ -64,3 +64,45 @@ assert.match(bulkFeedback([rr("created",0),rr("pending",1)],false,false).title,/
 assert.equal(bulkFeedback([rr("pending",0)],true,false).kind,"error");
 assert.equal(bulkFeedback([rr("skipped",0)],false,false).kind,"warning");
 console.log("PASS 2.1.7 outcome: success, partial, failure, skipped, paused, initial reload failure and final refresh warning.");
+const {deliveryContact,deliverySummary,markCredentialSent}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const row=rows[0], other={...rows[1],contact:"081234567891",account_linked:true};
+const readyRow={...row,account_linked:true,must_change:false};
+assert(deliveryContact(row,[readyRow,other]).phone);
+assert.equal(deliveryContact(row,[readyRow,{...other,contact:row.contact}]).phone,null);
+assert.equal(deliveryContact(row,[{...readyRow,contact:"081234567899"}]).phone,null);
+assert.equal(deliveryContact(row,[{...readyRow,status:"Nonaktif"}]).phone,null);
+assert.equal(deliveryContact(row,[{...readyRow,must_change:true}]).phone,null);
+assert.equal(deliveryContact(row,[row]).phone,null);
+const del=[{row,status:"created",password:"MockSecret123!"},{row:rows[1],status:"failed"}];
+assert.deepEqual(deliverySummary(del),{ready:1,sent:0});
+const sent=markCredentialSent(del,row.member_id);
+assert.deepEqual(deliverySummary(sent),{ready:0,sent:1});
+assert(!JSON.stringify(sent).includes("MockSecret123!"));
+assert.equal(markCredentialSent(del,rows[1].member_id)[1].delivered,undefined);
+console.log("PASS 2.1.8 delivery: unique current contact only, manual delivery state, clear password on confirmation, failed accounts not marked.");
+
+// 2.1.9 full-service private credentials, admin-selected shared initial password.
+// Only new eligible accounts; all rows retain their own identity, no social issuance or mass reset.
+const equalPass="Mock-Initial12!";
+let commonCalls=[],commonResults=[];
+const neverGenerate=()=>{throw Error("shared mode must not generate an individual password")};
+await processBulkAccounts([rows[0],rows[1],rows[3],rows[4]],d,async(p,id)=>{commonCalls.push([p,id]);if(id==="b")throw Error("mock failure")},neverGenerate,new Set(),()=>false,r=>commonResults.push(r),{mode:"private",passwordMode:"shared",sharedPassword:equalPass});
+assert.deepEqual(commonCalls,[[equalPass,"a"],[equalPass,"b"]]);
+assert.equal(commonResults.find(r=>r.status==="created").password,equalPass);
+assert(!("password" in commonResults.find(r=>r.status==="failed")));
+await processBulkAccounts([rows[2],rows[3],rows[4]],d,async(p,id)=>commonCalls.push([p,id]),neverGenerate,new Set(),()=>false,r=>commonResults.push(r),{mode:"private",passwordMode:"shared",sharedPassword:equalPass});
+assert.deepEqual(commonCalls,[[equalPass,"a"],[equalPass,"b"],[equalPass,"c"]]);
+assert.equal(commonResults.filter(r=>r.status==="created").length,2);
+assert(commonResults.filter(r=>r.status==="created").every(r=>r.password===equalPass));
+assert(commonResults.filter(r=>r.status==="skipped").every(r=>!r.password));
+const messages=commonResults.filter(r=>r.status==="created").map(r=>privateCredentialMessage(r.row,r.password,"https://example.test/#login"));
+assert(messages.every(t=>t.includes(equalPass)));
+assert(messages[0].includes(rows[0].number)&&!messages[0].includes(rows[2].number));
+assert(messages[1].includes(rows[2].number)&&!messages[1].includes(rows[0].number));
+const sentCommon=markCredentialSent(commonResults,rows[0].member_id);
+assert.equal(sentCommon.find(r=>r.row.member_id==="a"&&r.status==="created").password,undefined);
+assert.equal(sentCommon.find(r=>r.row.member_id==="c"&&r.status==="created").password,equalPass);
+let missingCalled=false;
+await assert.rejects(processBulkAccounts([rows[0]],d,async()=>{missingCalled=true},neverGenerate,new Set(),()=>false,()=>{}, {mode:"private",passwordMode:"shared"}),/diperlukan/);
+assert(!missingCalled);
+console.log("PASS 2.1.9 bulk: shared private password, existing accounts skipped, same password after pause/resume, private messages distinct identities, sent row removed, missing password blocked.");

@@ -8,10 +8,11 @@ import {
 } from "./bala-accounts";
 import {
   type BulkResult,
-  type BulkMode,
-  socialGroupMessage,
   type BulkRow,
   bulkSummary,
+  deliverySummary,
+  deliveryContact,
+  markCredentialSent,
   bulkFeedback,
   type BulkFeedback,
   eligibleForBulk,
@@ -21,7 +22,6 @@ import {
   processBulkAccounts,
   selectedBulkRows,
   toggleVisibleSelection,
-  whatsappNumber,
 } from "./bala-bulk";
 import type { Entry } from "./model";
 
@@ -45,16 +45,15 @@ export function BalaAccountDirectory({
   onManual: (id: string) => void;
   onBusy: (v: boolean) => void;
   reload: () => Promise<BalaAccountRow[]>;
-  createAccount: (
-    password: string,
-    memberId: string,
-    mode: BulkMode,
-  ) => Promise<void>;
+  createAccount: (password: string, memberId: string) => Promise<void>;
   revokeSocial: (id: string) => Promise<void>;
 }) {
-  const [mode, setMode] = useState<BulkMode>("social");
-  const [socialPassword, setSocialPassword] = useState("");
-  const [showSocial, setShowSocial] = useState(false);
+  // Both password choices create real, full-service Bala accounts; never social accounts.
+  const mode = "private" as const;
+  const [passwordMode, setPasswordMode] = useState<"shared" | "unique">("shared");
+  const [sharedPassword, setSharedPassword] = useState("");
+  const [showShared, setShowShared] = useState(false);
+  const batch = useRef<{ passwordMode: "shared" | "unique"; sharedPassword?: string }>({ passwordMode: "unique" });
   const [search, setSearch] = useState("");
   const [unit, setUnit] = useState("all");
   const [account, setAccount] = useState("all");
@@ -65,10 +64,10 @@ export function BalaAccountDirectory({
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [revealed, setRevealed] = useState("");
+  const [deliveryFilter, setDeliveryFilter] = useState<"all" | "ready" | "sent">("ready");
+  const [copying, setCopying] = useState(false);
   const [feedback, setFeedback] = useState<BulkFeedback | null>(null);
   const popup = useRef<HTMLDialogElement>(null);
-  const passwordInput = useRef<HTMLInputElement>(null);
-  const [focusPassword, setFocusPassword] = useState(false);
   useEffect(() => {
     if (feedback && popup.current && !popup.current.open) popup.current.showModal();
   }, [feedback]);
@@ -78,8 +77,7 @@ export function BalaAccountDirectory({
     setFeedback(null);
     if (showResult) {
       document.getElementById("bala-bulk-results")?.scrollIntoView({ block: "start", behavior: "smooth" });
-    } else if (focusPassword) passwordInput.current?.focus();
-    setFocusPassword(false);
+    }
   };
   const stop = useRef(false);
   const mounted = useRef(true);
@@ -102,8 +100,12 @@ export function BalaAccountDirectory({
   ).length;
   const summary = bulkSummary(results);
   const locked = demo || busy || running || manualOpen || results.length > 0;
-  const rules = passwordRequirements(socialPassword);
-  const passwordReady = validPassword(socialPassword);
+  const delivery = deliverySummary(results);
+  const nextDelivery = results.find((r) => r.status === "created" && !!r.password);
+  const displayedResults = deliveryFilter === "ready"
+    ? results.filter((r) => r.status !== "created" || !!r.password)
+    : deliveryFilter === "sent" ? results.filter((r) => r.delivered) : results;
+  const readyMembers = rows.filter((r) => eligibleForBulk(r, mode));
 
   useEffect(() => {
     mounted.current = true;
@@ -111,22 +113,18 @@ export function BalaAccountDirectory({
       mounted.current = false;
       stop.current = true;
       used.current.clear();
+      batch.current = { passwordMode: "unique" };
     };
   }, []);
   useEffect(() => {
-    if (
-      !running &&
-      !summary.secrets &&
-      !(mode === "social" && results.length && socialPassword)
-    )
-      return;
+    if (!running && !summary.secrets) return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [running, summary.secrets, mode, results.length, socialPassword]);
+  }, [running, summary.secrets]);
 
   const process = async (queue: BulkRow[], initial: BulkResult[]) => {
     if (inFlight.current || !queue.length || demo || manualOpen) return;
@@ -146,7 +144,7 @@ export function BalaAccountDirectory({
       await processBulkAccounts(
         queue,
         fresh,
-        (pw, id) => createAccount(pw, id, mode),
+        createAccount,
         generatePassword,
         used.current,
         () => stop.current || !mounted.current,
@@ -156,10 +154,7 @@ export function BalaAccountDirectory({
           );
           if (mounted.current) setResults(outcomes);
         },
-        {
-          mode,
-          sharedPassword: mode === "social" ? socialPassword : undefined,
-        },
+        { mode, ...batch.current },
       );
     } catch (e) {
       processIssue = true;
@@ -181,6 +176,11 @@ export function BalaAccountDirectory({
         setRunning(false);
         setPausing(false);
         onBusy(false);
+        if (!bulkSummary(outcomes).pending) {
+          batch.current = { passwordMode: "unique" };
+          setSharedPassword("");
+          setShowShared(false);
+        }
         setFeedback(bulkFeedback(outcomes, processIssue, refreshIssue));
       }
     }
@@ -191,59 +191,49 @@ export function BalaAccountDirectory({
       setFeedback({ kind: "error", title: "Belum ada anggota dipilih", message: "Centang anggota atau klik Pilih semua hasil filter sebelum membuat akses." });
       return;
     }
-    if (mode === "social" && !passwordReady) {
-      const missing = rules.filter((r) => !r.met).map((r) => r.label.toLowerCase());
-      setFocusPassword(true);
-      setFeedback({ kind: "error", title: "Password belum memenuhi syarat", message: "Lengkapi: " + missing.join(", ") + ". Gunakan Buat acak bila perlu. Belum ada akses yang dibuat." });
+    if (passwordMode === "shared" && !validPassword(sharedPassword)) {
+      setFeedback({ kind: "error", title: "Password belum memenuhi syarat", message: "Isi password awal seragam sesuai syarat di atas, atau klik Buat acak. Belum ada akun yang dibuat." });
       return;
     }
     if (
       !confirm(
-        "Buat " +
-          selectedRows.length +
-          (mode === "social"
-            ? " akses sosialisasi dengan kata sandi bersama? Akses sosialisasi lama anggota terpilih diperbarui, tetapi akun pribadi tidak diubah."
-            : " akun pribadi dengan kata sandi berbeda? Pastikan identitas penerima, kirim password secara privat. Akun pribadi yang sudah ada tidak direset."),
+        "Aktifkan " + selectedRows.length + " akun anggota dengan " +
+        (passwordMode === "shared" ? "password awal yang sama? Password seragam dan nomor KTA yang diketahui memungkinkan login ke akun anggota lain. Kirim hanya melalui chat pribadi." : "password unik masing-masing?") +
+        " Pastikan identitas penerima telah diperiksa. Akses sosialisasi lama anggota yang berhasil dibuat akun pribadi dicabut otomatis. Akun pribadi yang sudah terhubung tidak direset.",
       )
-    )
-      return;
+    ) return;
+    batch.current = { passwordMode, ...(passwordMode === "shared" ? { sharedPassword } : {}) };
     const queue = [...selectedRows];
     const initial: BulkResult[] = queue.map((row) => ({ row, status: "pending" }));
     used.current.clear();
     setResults(initial);
+    setShowShared(false);
     setSelected([]);
     setRevealed("");
+    setDeliveryFilter("ready");
     void process(queue, initial);
   };
-  const forget = (id: string) => {
-    if (
-      !confirm(
-        "Hapus password dari layar? Kata sandi tidak dapat dilihat ulang; jika belum disampaikan, admin perlu melakukan reset.",
-      )
-    )
-      return;
-    setResults((prev) =>
-      prev.map((r) =>
-        r.row.member_id === id ? { ...r, password: undefined } : r,
-      ),
-    );
+  const markSent = (id: string) => {
+    const r = results.find((x) => x.row.member_id === id);
+    if (!r?.password || running || copying) return;
+    if (!confirm("Sudah benar-benar mengirim password secara privat kepada " + r.row.title + "? Konfirmasi akan menghapus pesan password anggota ini dari layar. Jika belum dikirim, pilih Batal.")) return;
+    setResults((prev) => markCredentialSent(prev, id));
     if (revealed === id) setRevealed("");
-    setNote("Kata sandi sementara dihapus dari layar.");
+    setNote("Pengiriman ditandai secara manual. Pesan password anggota ini telah dihapus dari hasil.");
   };
   const close = () => {
-    if (running || busy) return;
+    if (running || busy || copying) return;
     if (
-      (summary.secrets ||
-        summary.pending ||
-        (mode === "social" && socialPassword)) &&
+      (summary.secrets || summary.pending) &&
       !confirm(
         "Tutup hasil aktivasi? Password yang tersisa hilang dari layar dan antrean yang belum diproses dibatalkan. Akun yang berhasil tetap ada.",
       )
     )
       return;
     setResults([]);
-    setSocialPassword("");
-    setShowSocial(false);
+    batch.current = { passwordMode: "unique" };
+    setSharedPassword("");
+    setShowShared(false);
     setError("");
     setNote("");
     setRevealed("");
@@ -256,75 +246,40 @@ export function BalaAccountDirectory({
       location.origin + location.pathname + "#login",
     );
   const copy = async (r: BulkResult, openChat: boolean) => {
-    if (!r.password) return;
-    const phone = whatsappNumber(r.row.contact);
-    if (
-      openChat &&
-      (!phone ||
-        !confirm(
-          "Pastikan nomor WhatsApp " +
-            r.row.title +
-            " benar: +" +
-            phone +
-            ". Pesan akan disalin, lalu chat pribadi dibuka. Bapak tetap harus menempel dan mengirimnya.",
-        ))
-    )
-      return;
+    if (!r.password || running || copying) return;
+    const target = deliveryContact(r.row, rows);
+    if (openChat && (!target.phone || !confirm(
+      "Pastikan penerima " + r.row.title + " (+"
+        + target.phone + ") benar. Pesan akan disalin, lalu chat pribadi dibuka. Tempel dan kirim sendiri.",
+    ))) return;
     setNote("");
     setError("");
-    // Do not put a password in any WhatsApp URL, history or query string.
-    // Start clipboard and open the verified contact within the user gesture.
-    let promise: Promise<void>;
+    setCopying(true);
     try {
-      promise = navigator.clipboard.writeText(textFor(r));
-    } catch {
-      setRevealed(r.row.member_id);
-      setError("Papan klip tidak tersedia. Salin pesan privat secara manual.");
-      return;
-    }
-    if (openChat)
-      window.open("https://wa.me/" + phone, "_blank", "noopener,noreferrer");
-    try {
-      await promise;
-      if (mounted.current)
-        setNote(
-          openChat
-            ? "Pesan disalin. Tempel dan kirim ke chat pribadi yang benar. Jika chat tidak terbuka, buka WhatsApp manual."
-            : "Pesan privat disalin. Kirim hanya kepada anggota yang bersangkutan.",
-        );
+      await navigator.clipboard.writeText(textFor(r));
+      if (!mounted.current) return;
+      if (openChat && target.phone) {
+        // No password in the WhatsApp URL. Open only after clipboard success.
+        // Some browsers block an async popup; separate Open chat is provided.
+        window.open("https://wa.me/" + target.phone, "_blank", "noopener,noreferrer");
+      }
+      setNote(openChat
+        ? "Pesan sudah disalin. Tempel dan kirim hanya ke chat yang benar. Jika chat tidak terbuka, gunakan Buka chat pribadi. Setelah benar-benar terkirim, tandai sudah dikirim."
+        : "Pesan disalin. Kirim hanya kepada anggota yang bersangkutan, lalu tandai sudah dikirim.");
     } catch {
       if (mounted.current) {
         setRevealed(r.row.member_id);
-        setError(
-          "Tidak dapat menyalin otomatis. Salin pesan privat secara manual.",
-        );
+        setError("Belum berhasil menyalin. Chat tidak dibuka otomatis. Salin pesan privat secara manual.");
       }
+    } finally {
+      if (mounted.current) setCopying(false);
     }
   };
-  const group = socialGroupMessage(
-    results,
-    socialPassword,
-    location.origin + location.pathname + "#login",
-  );
-  const shareGroup = async (share: boolean) => {
-    if (!group.count || !socialPassword || running || summary.pending) return;
-    if (
-      !confirm(
-        "Bagikan hanya ke grup internal BMS. Pesan berisi password akses SOSIALISASI, bukan password pribadi. Periksa penerima sebelum mengirim.",
-      )
-    )
-      return;
-    try {
-      if (share && navigator.share) await navigator.share({ text: group.text });
-      else {
-        await navigator.clipboard.writeText(group.text);
-        setNote(
-          "Pesan sosialisasi disalin. Tempel sekali pada grup internal BMS.",
-        );
-      }
-    } catch (e) {
-      if ((e as Error)?.name !== "AbortError")
-        setError("Belum berhasil berbagi. Salin teks pratinjau secara manual.");
+  const openVerifiedChat = (r: BulkResult) => {
+    const target = deliveryContact(r.row, rows);
+    if (!target.phone || running || copying || !r.password) return;
+    if (confirm("Buka chat pribadi " + r.row.title + " (+" + target.phone + ")? Pastikan nomor benar; salin pesan untuk anggota ini sebelum menempel.")) {
+      window.open("https://wa.me/" + target.phone, "_blank", "noopener,noreferrer");
     }
   };
   const unitOptions = [
@@ -333,90 +288,50 @@ export function BalaAccountDirectory({
   return (
     <div className="mp-stack">
       <div className="bala-bulk-toolbar">
+        <h3>Aktifkan akun layanan anggota</h3>
+        <p>Setiap Bala memakai nomor KTA dan password awal. Pilih password seragam yang ditentukan Admin Utama atau password unik otomatis. Tidak wajib ganti saat pertama masuk. Akun yang sudah terhubung tidak dibuat ulang atau direset.</p>
+        <div className="bala-bulk-stats">
+          <span><strong>{readyMembers.length}</strong> siap dibuat</span>
+          <span><strong>{rows.filter(r => r.status === "Aktif" && r.number && r.account_linked && !r.must_change && !r.account_conflict).length}</strong> akun layanan siap</span>
+          <span><strong>{rows.filter(r => r.status === "Aktif" && r.number && r.account_linked && r.must_change).length}</strong> akun lama terbatas</span>
+        </div>
+        <div className="mp-actions">
+          <button type="button" className="btn primary" disabled={locked || !readyMembers.length} onClick={() => {
+            setSearch(""); setUnit("all"); setAccount("eligible");
+            setSelected(readyMembers.map(r => r.member_id));
+          }}>Pilih semua yang belum punya akun ({readyMembers.length})</button>
+          <button type="button" className="btn secondary" disabled={locked} onClick={() => {
+            setSearch(""); setUnit("all"); setAccount("restricted"); setSelected([]);
+          }}>Lihat akun lama terbatas</button>
+        </div>
         <label>
-          Mode akses kolektif
-          <select
-            value={mode}
-            disabled={locked}
-            onChange={(e) => {
-              setMode(e.target.value as BulkMode);
-              setSelected([]);
-              setAccount("all");
-              setSocialPassword("");
-              setShowSocial(false);
-            }}
-          >
-            <option value="social">
-              Sosialisasi — satu password bersama (tanpa data pribadi)
-            </option>
-            <option value="private">
-              Pribadi — password unik untuk tiap anggota
-            </option>
+          Pengaturan password awal
+          <select value={passwordMode} disabled={locked} onChange={(e) => {
+            setPasswordMode(e.target.value as "shared" | "unique");
+            setSharedPassword(""); setShowShared(false);
+          }}>
+            <option value="shared">Satu password awal seragam (pilihan admin)</option>
+            <option value="unique">Password unik otomatis tiap anggota</option>
           </select>
         </label>
-        {mode === "social" ? (
-          <p>
-            Semua Bala aktif bernomor dapat diberi akses sosialisasi, termasuk
-            yang telah memiliki akun pribadi. Akses bersama tidak membuka data
-            pribadi maupun mengganti password pribadi.
-          </p>
-        ) : (
-          <p>
-            Verifikasi identitas penerima sebelum mengaktifkan layanan pribadi.
-            Password unik disampaikan langsung, tanpa wajib ganti saat masuk
-            pertama.
-          </p>
-        )}
-        {mode === "social" && (
-          <div>
-            <label htmlFor="bala-social-password">Password sosialisasi bersama</label>
-            <input
-              id="bala-social-password"
-              ref={passwordInput}
-              type={showSocial ? "text" : "password"}
-              aria-invalid={!!socialPassword && !passwordReady}
-              aria-describedby="bala-password-rules"
-              autoComplete="new-password"
-              value={socialPassword}
-              disabled={locked}
-              onChange={(e) => setSocialPassword(e.target.value)}
-              placeholder="Minimal 12 karakter"
-            />
-            <div id="bala-password-rules" className="bala-password-rules" aria-live="polite">
-              <strong className={passwordReady ? "bala-rule-ok" : "bala-rule-unmet"}>
-                {passwordReady ? "Password memenuhi syarat" : "Password belum memenuhi syarat"}
-              </strong>
-              <div className="bala-rule-list">
-                {rules.map((rule) => (
-                  <span key={rule.label} className={rule.met ? "bala-rule-ok" : "bala-rule-unmet"}>
-                    {rule.met ? "✓ " : "○ "}{rule.label}
-                  </span>
-                ))}
-              </div>
-              <small>Jangan gunakan password akun pribadi.</small>
-            </div>
+        {passwordMode === "shared" && (
+          <div className="mp-stack">
+            <label>
+              Password awal seragam
+              <input type={showShared ? "text" : "password"} autoComplete="new-password"
+                value={sharedPassword} disabled={locked} maxLength={72}
+                onChange={(e) => setSharedPassword(e.target.value)}
+                placeholder="Tentukan satu password untuk anggota terpilih" />
+            </label>
+            {!locked && <div className="mp-actions">
+              <button type="button" className="btn secondary" onClick={() => setShowShared(v => !v)}>{showShared ? "Sembunyikan password" : "Tampilkan password"}</button>
+              <button type="button" className="btn secondary" onClick={() => setSharedPassword(generatePassword())}>Buat acak</button>
+            </div>}
+            {!locked && <small>{passwordRequirements(sharedPassword).map(r => (r.met ? "✓ " : "○ ") + r.label).join(" · ")}</small>}
+            <small>Bagikan password melalui WhatsApp pribadi saja. Password yang sama dan nomor KTA yang diketahui secara teknis dapat membuka akun Bala lain. Jangan gunakan password sosialisasi lama.</small>
           </div>
         )}
-        {mode === "social" && (
-          <div className="mp-actions">
-            <button
-              className="btn secondary"
-              type="button"
-              disabled={locked}
-              onClick={() => setShowSocial((v) => !v)}
-            >
-              {showSocial ? "Sembunyikan" : "Tampilkan"} password
-            </button>
-            <button
-              className="btn secondary"
-              type="button"
-              disabled={locked}
-              onClick={() => setSocialPassword(generatePassword())}
-            >
-              Buat acak
-            </button>
-          </div>
-        )}
+        <small>Akses sosialisasi lama masih tersedia bagi yang belum beralih. Setelah akun pribadi baru berhasil dibuat, akses bersama anggota tersebut dicabut otomatis. Bagikan password baru secara pribadi, bukan di grup.</small>
       </div>
       <div className="mp-grid bala-bulk-filters">
         <label>
@@ -443,11 +358,10 @@ export function BalaAccountDirectory({
           <select value={account} onChange={(e) => setAccount(e.target.value)}>
             <option value="all">Semua status</option>
             <option value="eligible">
-              {mode === "social"
-                ? "Siap diberi akses sosialisasi"
-                : "Siap dibuat (aktif, bernomor, belum punya akun pribadi)"}
+              Belum punya akun pribadi (aktif, bernomor)
             </option>
             <option value="linked">Sudah memiliki akun pribadi</option>
+            <option value="restricted">Akun lama terbatas (butuh pemulihan)</option>
             <option value="social">Akses sosialisasi aktif</option>
             <option value="social_pending">
               Sosialisasi belum pernah login
@@ -469,9 +383,7 @@ export function BalaAccountDirectory({
           </p>
           <small>
             Pilih sejumlah anggota atau seluruh hasil filter.{" "}
-            {mode === "social"
-              ? "Gunakan password bersama di atas."
-              : "Password pribadi dibuat unik otomatis."}
+            {passwordMode === "shared" ? "Satu password awal seragam untuk anggota terpilih." : "Password pribadi dibuat unik otomatis."}
           </small>
         </div>
         <div className="mp-actions">
@@ -499,9 +411,7 @@ export function BalaAccountDirectory({
             onClick={start}
           >
             {running ? "Sedang memproses akses…" : <>
-              {mode === "social" ? "Buat/perbarui " : "Buat "}
-              {selectedRows.length}{" "}
-              {mode === "social" ? "akses sosialisasi" : "akun pribadi"} sekaligus
+              Buat {selectedRows.length} akun pribadi sekaligus
             </>}
           </button>
         </div>
@@ -638,7 +548,7 @@ export function BalaAccountDirectory({
                       onClick={async () => {
                         if (
                           !confirm(
-                            "Cabut akses sosialisasi " +
+                            "Cabut akses sosialisasi lama " +
                               row.title +
                               "? Akun pribadi, jika ada, tetap tidak berubah.",
                           )
@@ -719,9 +629,7 @@ export function BalaAccountDirectory({
             berhenti dan akun yang berhasil tetap ada. Password hanya ada
             sementara di layar; jangan memuat ulang atau meninggalkan halaman
             sebelum pesan disiapkan.{" "}
-            {mode === "social"
-              ? "Bagikan pesan SOSIALISASI sekali ke grup internal."
-              : "Kirim password pribadi ke masing-masing anggota."}{" "}
+            Kirim password pribadi ke masing-masing anggota.{" "}
             Tidak ada pengiriman WhatsApp otomatis.
           </p>
           {error && (
@@ -768,7 +676,7 @@ export function BalaAccountDirectory({
             )}
             <button
               className="btn secondary"
-              disabled={running || busy}
+              disabled={running || busy || copying}
               onClick={close}
             >
               Tutup hasil & hapus password
@@ -777,45 +685,41 @@ export function BalaAccountDirectory({
           {summary.failed > 0 && (
             <p className="notice">
               Baris gagal tidak dicoba ulang otomatis. Periksa status akun terkini.{" "}
-              {mode === "social"
-                ? "Cek akses sosialisasi pada daftar terbaru sebelum memilih kembali anggota yang belum terkonfirmasi."
-                : "Jika penautan belum terkonfirmasi, cek Auth Users. Jika sudah terhubung tetapi password tidak diketahui, gunakan reset satuan setelah verifikasi identitas."}
+              Jika penautan belum terkonfirmasi, cek Auth Users. Jika sudah terhubung tetapi password tidak diketahui, gunakan reset satuan setelah verifikasi identitas.
             </p>
           )}
-          {mode === "social" && group.count > 0 && (
+          {summary.created > 0 && (
             <div className="mp-request mp-stack">
-              <h3>Bagikan akses sosialisasi kolektif ({group.count} Bala)</h3>
-              <p>
-                Daftar hanya anggota yang berhasil diproses. Setelah antrean
-                selesai, bagikan pesan ini sekali ke grup WhatsApp internal.
-              </p>
-              <label>
-                Pratinjau pesan sosialisasi
-                <textarea rows={9} readOnly value={group.text} />
-              </label>
-              <div className="mp-actions">
-                <button
-                  className="btn primary"
-                  disabled={running || summary.pending > 0}
-                  onClick={() => void shareGroup(true)}
-                >
-                  Bagikan ke WhatsApp
-                </button>
-                <button
-                  className="btn secondary"
-                  disabled={running || summary.pending > 0}
-                  onClick={() => void shareGroup(false)}
-                >
-                  Salin pesan kolektif
-                </button>
+              <h3>Antrean pengiriman password pribadi</h3>
+              <div className="bala-bulk-stats" aria-live="polite">
+                <span><strong>{delivery.ready}</strong> belum ditandai dikirim</span>
+                <span><strong>{delivery.sent}</strong> ditandai sudah dikirim</span>
               </div>
+              <p>Konfirmasi pengiriman dilakukan oleh admin setelah pesan benar-benar dikirim. Status ini hanya untuk sesi ini, bukan bukti pengiriman WhatsApp. Pesan anggota yang ditandai tidak dapat dilihat kembali. Pada mode seragam, password yang sama masih tampil pada anggota lain yang belum dikirim.</p>
+              <div className="mp-actions">
+                {nextDelivery && <button type="button" className="btn primary" disabled={running || copying} onClick={() => {
+                  setDeliveryFilter("ready");
+                  // After changing filter, wait until the selected result is rendered.
+                  requestAnimationFrame(() => document.getElementById("bala-delivery-" + nextDelivery.row.member_id)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+                }}>Kirim anggota berikutnya</button>}
+                <label>Filter hasil
+                  <select value={deliveryFilter} onChange={(e)=>setDeliveryFilter(e.target.value as typeof deliveryFilter)}>
+                    <option value="ready">Perlu dikirim / perlu diperiksa</option>
+                    <option value="sent">Sudah ditandai dikirim</option>
+                    <option value="all">Semua hasil</option>
+                  </select>
+                </label>
+              </div>
+              {nextDelivery && <small>Berikutnya: <strong>{nextDelivery.row.title}</strong> · {nextDelivery.row.number}</small>}
             </div>
           )}
           <div className="bala-bulk-result-list">
-            {results.map((r) => {
-              const phone = whatsappNumber(r.row.contact);
+            {!displayedResults.length && <p className="mp-empty">Tidak ada hasil pada filter ini.</p>}
+            {displayedResults.map((r) => {
+              const target = deliveryContact(r.row, rows);
+              const phone = target.phone;
               return (
-                <article className="mp-request" key={r.row.member_id}>
+                <article className="mp-request" key={r.row.member_id} id={"bala-delivery-" + r.row.member_id}>
                   <div className="mp-split">
                     <div>
                       <strong>{r.row.title}</strong>
@@ -828,7 +732,7 @@ export function BalaAccountDirectory({
                         {
                           pending: "Menunggu",
                           processing: "Sedang dibuat",
-                          created: "Berhasil",
+                          created: r.delivered ? "Ditandai dikirim" : "Akun berhasil dibuat",
                           failed: "Gagal / cek",
                           skipped: "Dilewati",
                         }[r.status]
@@ -836,8 +740,7 @@ export function BalaAccountDirectory({
                     </span>
                   </div>
                   {r.detail && <small>{r.detail}</small>}
-                  {mode === "private" &&
-                    r.status === "created" &&
+                  {r.status === "created" &&
                     (r.password ? (
                       <div className="mp-stack">
                         <small>
@@ -845,21 +748,25 @@ export function BalaAccountDirectory({
                             ? "Kontak WhatsApp: +" +
                               phone +
                               " — pastikan pemiliknya benar."
-                            : "Kontak WhatsApp belum valid. Salin dan kirim sendiri melalui chat pribadi yang terverifikasi."}
+                            : target.reason + " Salin dan kirim sendiri melalui chat pribadi yang terverifikasi."}
                         </small>
                         <div className="mp-actions">
                           <button
                             className="btn primary"
-                            disabled={!phone}
+                            disabled={!phone || copying || running}
                             onClick={() => void copy(r, true)}
                           >
                             Salin & buka WhatsApp
                           </button>
                           <button
                             className="btn secondary"
+                            disabled={copying || running}
                             onClick={() => void copy(r, false)}
                           >
                             Salin pesan privat
+                          </button>
+                          <button type="button" className="btn secondary" disabled={!phone || copying || running} onClick={() => openVerifiedChat(r)}>
+                            Buka chat pribadi
                           </button>
                           <button
                             className="btn secondary"
@@ -875,9 +782,10 @@ export function BalaAccountDirectory({
                           </button>
                           <button
                             className="btn secondary"
-                            onClick={() => forget(r.row.member_id)}
+                            disabled={copying || running}
+                            onClick={() => markSent(r.row.member_id)}
                           >
-                            Hapus password setelah dikirim
+                            Tandai sudah dikirim & hapus password
                           </button>
                         </div>
                         {revealed === r.row.member_id && (
@@ -891,8 +799,7 @@ export function BalaAccountDirectory({
                       </div>
                     ) : (
                       <small>
-                        Password sudah dihapus dari layar. Gunakan reset satuan
-                        jika diperlukan.
+                        {r.delivered ? "Admin menandai pesan sudah dikirim pada sesi ini. " : ""}Password sudah dihapus dari layar. Gunakan reset satuan jika diperlukan.
                       </small>
                     ))}
                 </article>

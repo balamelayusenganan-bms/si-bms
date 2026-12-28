@@ -891,8 +891,7 @@ export function GovernanceGuide() {
         <li>
           Saat ini cukup Admin Utama. Tautkan pengurus dan buat akun Bala aktif
           berdasarkan nomor anggota melalui Akun & layanan Bala, satuan atau
-          kolektif. Pastikan checklist password terpenuhi, periksa kemajuan dan popup hasil sebelum membagikan akses. Password bersama hanya untuk ruang sosialisasi; akun pribadi
-          menggunakan password unik dikirim secara privat. Bagikan daftar KTA
+          kolektif melalui akun layanan pribadi. Periksa popup hasil dan antrean pengiriman; password awal seragam pilihan admin atau password unik otomatis dikirim secara privat dan ditandai setelah dikirim. Password seragam bergantung pada integritas anggota; jangan membuka akun orang lain. Akses sosialisasi lama hanya untuk transisi. Bagikan daftar KTA
           secara internal tanpa kata sandi. Hak akses akun pengurus per bidang
           di Pusat tata kelola disiapkan untuk tahap berikutnya.
         </li>
