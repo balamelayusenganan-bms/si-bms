@@ -242,6 +242,18 @@ export function PublicGuide({
       <p className="muted">
         Panduan SI-BMS {releaseVersion} · Diperbarui {guideUpdated}
       </p>
+      <section className="panel mp-stack">
+        <h2>Layanan akun pribadi Bala 2.2.0</h2>
+        <p>Setelah calon Bala diverifikasi dan akun pribadi dibuat Admin Utama, masuk dengan nomor KTA dan password pribadi pada halaman login yang sama. Akun sosialisasi tidak memberikan akses ini.</p>
+        <ol>
+          <li>Iuran & bukti: lihat penerimaan sukarela dan cetak / simpan PDF; ajukan konfirmasi dengan nominal, tanggal, metode dan referensi bukti. Tunggu verifikasi. Tidak ada pembayaran online atau tagihan otomatis.</li>
+          <li>Notifikasi: buka informasi organisasi dan tandai dibaca; muat ulang untuk informasi terbaru saat online.</li>
+          <li>Partisipasi: pilih rencana Hadir/Tidak hadir/Belum pasti untuk kegiatan terbuka. Riwayat aktual muncul setelah dicatat admin.</li>
+          <li>Usulan program: kirim judul dan uraian, pantau tindak lanjut. Keputusan program melalui forum yang berwenang.</li>
+          <li>Perpustakaan: baca isi/ringkasan dan unduh PDF dokumen resmi yang diterbitkan organisasi.</li>
+        </ol>
+        <p>Menu profil, KTA, koreksi, laporan dan layanan tetap tersedia sesuai hak akses. Kata sandi dapat diubah sukarela. Jangan menggunakan akun Bala lain.</p>
+      </section>
       <div className="public-guide-jumps" aria-label="Langsung ke bagian">
         <button className="btn primary" onClick={() => go("track")}>
           <Search size={17} /> Lacak pengajuan

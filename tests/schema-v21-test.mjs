@@ -382,6 +382,58 @@ if(process.env.BMS_TEST_V216==="1"){
   assert.equal((await db.query('select public.bms_portal_snapshot_v21() as q')).rows[0].q.member.id,member2.id);
   assert.equal((await db.query('select public.bms_bala_password_status_v214() as q')).rows[0].q.must_change,false);
   console.log('PASS 2.1.8 SQL: rerunnable, shared issuance retired, existing social login retained until transition, promotion no forced change, own context restricted to server, private reset revokes old access, stale session denied, KTA unchanged.');
+  if(process.env.BMS_TEST_V220==="1"){
+   await db.exec('reset role');const m220=fs.readFileSync(new URL('../supabase/migration_2_2_0.sql',import.meta.url),'utf8');
+   await db.exec(m220);await db.exec(m220);
+   const action=async(a,p={})=>(await db.query("select public.bms_eng_action_v220($1,$2) as id",[a,p])).rows[0].id;
+   const mine=async()=>(await db.query("select public.bms_eng_member_v220() as result")).rows[0].result;
+   const manage=async()=>(await db.query("select public.bms_eng_admin_v220() as result")).rows[0].result;
+   const deny=async(a,p={})=>mustFail("select public.bms_eng_action_v220($1,$2)",[a,p]);
+   await as('anon');await mustFail('select public.bms_eng_member_v220()');await mustFail('select public.bms_eng_admin_v220()');await mustFail('select * from public.bms_eng_dues');
+   await as('authenticated',ids.editor);await mustFail('select public.bms_eng_admin_v220()');await deny('notice_publish',{title:'X',body:'X'});
+   await as('authenticated',ids.admin);
+   const event220=await add('activity','Kegiatan layanan uji','Terjadwal',{date:'2026-12-30',location:'Sekretariat uji'});
+   await action('event_config',{id:event220.id,open:true});
+   const notice=await action('notice_publish',{title:'Informasi uji',body:'Internal'});
+   const doc=await action('library_draft',{title:'AD ART uji',category:'AD/ART',body:'Isi uji'});
+   const draft=await action('library_draft',{title:'Draf rahasia',category:'Pedoman'});
+   await db.query("insert into storage.objects(bucket_id,name) values('bms-member-library',$1)",[doc+'/document.pdf']);
+   await action('library_publish',{id:doc});
+   await deny('library_publish',{id:draft});
+   await as('authenticated',uid218);
+   await mustFail('select public.bms_eng_admin_v220()');await mustFail('select * from public.bms_eng_dues');await deny('notice_archive',{id:notice});
+   let m=await mine();assert(m.notices.some(n=>n.id===notice&&!n.read));assert(m.library.some(d=>d.id===doc&&d.has_pdf));assert(!m.library.some(d=>d.id===draft));
+   assert.equal((await db.query("select * from storage.objects where bucket_id='bms-member-library'")).rows.length,1);
+   await mustFail("insert into storage.objects(bucket_id,name) values('bms-member-library',$1)",[draft+'/document.pdf']);
+   const req=await action('dues_submit',{amount:'25000',date:'2026-01-01',method:'Tunai',reference:'DUES-UJI-1',body:'Uji saja',member_id:member2.id});
+   await deny('dues_submit',{amount:'25000',date:'2026-01-01',method:'Tunai',reference:'dues-uji-1'});
+   await deny('dues_submit',{amount:'0',date:'2026-01-01',method:'Tunai',reference:'X'});
+   assert.equal((await db.query("select public.bms_eng_unread_v220() as n")).rows[0].n,1);await action('notice_read',{id:notice});assert.equal((await db.query("select public.bms_eng_unread_v220() as n")).rows[0].n,0);await action('rsvp',{id:event220.id,status:'Hadir'});
+   const proposal=await action('proposal_submit',{title:'Usul uji',body:'Isi usulan'});
+   await deny('attendance',{id:event220.id,member_id:t.id,status:'Hadir'});
+   await deny('dues_review',{id:req,status:'Disetujui'});
+   m=await mine();assert(m.dues.some(d=>d.id===req&&d.status==='Menunggu verifikasi'));assert(!m.receipts.some(r=>r.reference==='DUES-UJI-1'));
+   assert(m.notices.find(n=>n.id===notice).read);assert.equal(m.events.find(a=>a.id===event220.id).attendance,null);
+   await as('authenticated',v2ids.bala);let second=await mine();assert(!second.dues.some(d=>d.id===req));assert(!second.proposals.some(p=>p.id===proposal));assert(!second.notices.find(n=>n.id===notice).read);assert.equal(second.events.find(e=>e.id===event220.id).rsvp,null);
+   await as('authenticated',ids.bendahara);let a=await manage();assert(a.dues.some(d=>d.id===req&&d.member_id===t.id));assert(!('members' in a));assert(!('proposals' in a));await deny('notice_publish',{title:'X',body:'X'});
+   await action('dues_review',{id:req,status:'Disetujui',response:'Bukti cocok'});
+   await deny('dues_review',{id:req,status:'Disetujui'});
+   a=await manage();assert.equal(a.receipts.filter(r=>r.reference==='DUES-UJI-1').length,1);
+   await as('authenticated',ids.admin);
+   const old=await add('finance','Iuran tercatat lama','Tercatat',{memberId:t.id,amount:'35000',direction:'Penerimaan',source:'Iuran sukarela',date:'2026-01-02',account:'Bank',reference:'OLD-UJI'});
+   await as('authenticated',uid218);const req2=await action('dues_submit',{amount:'35000',date:'2026-01-02',method:'Bank',reference:'OLD-UJI'});
+   await as('authenticated',ids.admin);await deny('dues_review',{id:req2,status:'Disetujui'});await action('dues_review',{id:req2,status:'Disetujui',finance_id:old.id});
+   await action('event_config',{id:event220.id,open:false});await action('attendance',{id:event220.id,member_id:t.id,status:'Hadir'});
+   await action('proposal_review',{id:proposal,status:'Diteruskan',response:'Dibahas pada forum'});
+   a=await manage();assert.equal(a.notices.find(n=>n.id===notice).read_count,1);assert.equal(a.attendance.find(x=>x.activity_id===event220.id&&x.member_id===t.id).attendance,'Hadir');assert.equal(a.receipts.filter(x=>x.reference==='OLD-UJI').length,1);
+   await action('library_archive',{id:doc});await action('notice_archive',{id:notice});
+   await as('authenticated',uid218);m=await mine();assert(m.receipts.some(r=>r.reference==='DUES-UJI-1'));assert(m.dues.find(d=>d.id===req2).finance_id===old.id);assert.equal(m.events.find(e=>e.id===event220.id).attendance,'Hadir');assert.equal(m.proposals.find(p=>p.id===proposal).status,'Diteruskan');assert(!m.library.some(d=>d.id===doc));assert(!m.notices.some(n=>n.id===notice));
+   await deny('rsvp',{id:event220.id,status:'Tidak hadir'});assert.equal((await db.query("select * from storage.objects where bucket_id='bms-member-library'")).rows.length,0);
+   await as('authenticated',ids.admin);await db.query("update public.records set status='Nonaktif' where id=$1",[t.id]);
+   await as('authenticated',uid218);await mustFail('select public.bms_eng_member_v220()');await deny('proposal_submit',{title:'X',body:'X'});
+   console.log('PASS 2.2.0: additive rerun, private member/role/storage isolation, no double ledger, existing receipt link, notifications, RSVP versus actual attendance, proposal review, published/archived PDF access, inactive denial.');
+  }
+
  }
 
 }

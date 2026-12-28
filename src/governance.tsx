@@ -903,6 +903,13 @@ export function GovernanceGuide() {
           Relasikan program/kegiatan dan transaksi.
         </li>
         <li>
+          Pada Partisipasi & layanan Bala, verifikasi iuran sukarela hanya setelah
+          bukti nyata sesuai; jangan gandakan transaksi. Bendahara dapat memverifikasi
+          iuran; Admin mengelola informasi, konfirmasi kegiatan, kehadiran aktual,
+          usulan dan perpustakaan. Usulan tidak menggantikan forum penetapan program;
+          catatan kehadiran kegiatan bukan daftar hak suara atau kuorum rapat.
+        </li>
+        <li>
           Bendahara ajukan pengeluaran untuk disetujui Ketua. Jika melebihi
           batas, kaitkan keputusan Rapat Pengurus. Catat transaksi setelah
           persetujuan; simpan bukti.

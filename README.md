@@ -1,8 +1,19 @@
-# SI-BMS 2.1.10 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.2.0 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.1.10 | Peningkatan tahap awal: satu Admin Utama dan akun pribadi Bala. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.2.0 | Partisipasi, iuran sukarela dan layanan pribadi Bala terintegrasi. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
 
-## PENTING — upgrade 2.1.9 → 2.1.10 (PWA Auto Update)
+## PENTING — upgrade 2.1.10 → 2.2.0
+1. Cadangkan database Supabase dan catat commit terakhir. Pastikan migration_2_1_8.sql sudah pernah dijalankan. Jalankan **hanya supabase/migration_2_2_0.sql** melalui SQL Editor → New query → Run. Migrasi menambah tabel dan RPC serta bucket privat bms-member-library (PDF maksimal 10 MB). Tidak perlu menjalankan schema.sql, reset database, atau migrasi lama.
+2. Ekstrak ZIP ke root repository SI-BMS (timpa file lama), commit dan push ke GitHub. Tunggu Cloudflare Pages build/deploy sukses. Tidak ada variabel/secret baru. Buka ulang PWA; mekanisme 2.1.10 tetap memeriksa pembaruan. Jika sedang mengisi data, simpan dahulu, baru pilih Perbarui sekarang.
+3. Login Admin Utama → **Partisipasi & layanan Bala**. Tab Konfirmasi iuran: periksa bukti pembayaran nyata, cocokkan nominal, tanggal, metode dan referensi. Pilih Hubungkan transaksi lama yang sesuai atau Catat penerimaan baru jika belum tercatat; persetujuan membuat tepat satu transaksi Tercatat pada Keuangan. Jangan input ganda. Tolak dengan alasan. Bala dapat mencetak bukti digital transaksi yang tercatat saja. Iuran sukarela, tanpa tagihan/tunggakan atau gateway pembayaran. Konfirmasi memakai nomor bukti/keterangan; bukti asli diperiksa di luar sistem.
+4. Informasi Bala → terbitkan judul dan isi, pantau jumlah dibaca, arsipkan jika tidak relevan. Notifikasi hanya di dalam aplikasi (buka/muat ulang saat online), bukan push HP/WhatsApp.
+5. Kehadiran → buat Kegiatan terjadwal terlebih dahulu, buka konfirmasi, anggota memilih Hadir/Tidak hadir/Belum pasti. Tutup konfirmasi dan catat kehadiran aktual per Bala setelah pemeriksaan. Rencana berbeda dari aktual.
+6. Usulan program → tinjau, teruskan ke forum/bidang berwenang atau tolak dengan catatan. Tidak otomatis menjadi program kerja resmi.
+7. Perpustakaan → Buat draf, isi teks/ringkasan atau unggah PDF, Simpan draf/unggah PDF, Terbitkan draf tersimpan. Terbitkan hanya dokumen resmi yang diizinkan untuk seluruh Bala aktif. Arsipkan untuk menarik akses baca baru; salinan yang telah diunduh tidak dapat ditarik kembali.
+8. Login dengan akun pribadi Bala aktif untuk memakai menu Iuran & bukti, Notifikasi, Partisipasi, Usulan program dan Perpustakaan. Menu lama dan akun tetap. Akses sosialisasi lama tidak membuka layanan pribadi. Password awal seragam tetap pilihan lama; penggunaan password sama antarakun berisiko, dianjurkan mengganti secara pribadi. Uji dua akun berbeda dan satu Admin sebelum sosialisasi. Tinjau kebijakan privasi organisasi agar mencakup referensi iuran, konfirmasi/kehadiran, usulan, penanda baca dan akses perpustakaan; jangan publikasikan data pribadi yang tidak diperlukan. Cek versi 2.2.0 dan popup/pesan hasil tindakan.
+9. Uji lokal: npm ci; npm run build; npm run test:v220; npm run test:pwa-update. SQL diuji menggunakan PGlite; pengujian final Supabase/Cloudflare dan perangkat PWA tetap dilakukan setelah deploy.
+
+## RIWAYAT — upgrade 2.1.9 → 2.1.10 (PWA Auto Update)
 1. Tidak perlu menjalankan SQL atau mengubah secret Cloudflare jika 2.1.9 sudah berjalan. Push ZIP 2.1.10 dan tunggu build/deploy Cloudflare Pages sukses. Ikon PWA yang sudah dipasang tidak perlu dihapus/ditambah ulang. Pengguna versi lama mungkin perlu tutup/buka ulang atau refresh **sekali** untuk mendapatkan mekanisme baru.
 2. Build Vite menghasilkan /version.json otomatis dari releaseVersion. package.json, lockfile, panduan, releaseVersion dan versi SW disinkronkan sebelum build. /version.json dan /sw.js dicegah memakai respons lama melalui aturan _headers dan fetch no-store/updateViaCache none. Jangan ubah manifest id, scope, start URL atau domain tanpa rencana migrasi.
 3. Saat aplikasi aktif dan online, cek versi saat awal, fokus/kembali aktif, pageshow, online dan setiap 3 menit (throttle pemeriksaan otomatis 15 detik). SW versi baru segera menjadi aktif setelah aset offline tersedia; tidak cache HTML app/JS/API atau data pribadi. Tidak perlu background push.

@@ -1,6 +1,6 @@
 {
   "name": "si-bms",
-  "version": "2.1.10",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,8 @@
     "test:bala-bulk": "node tests/bala-bulk-test.mjs",
     "test:pwa-update": "node tests/pwa-update-test.mjs",
     "test:v216": "BMS_TEST_V214=1 BMS_TEST_V216=1 node tests/schema-v21-test.mjs",
-    "test:v218": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 node tests/schema-v21-test.mjs"
+    "test:v218": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 node tests/schema-v21-test.mjs",
+    "test:v220": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 node tests/schema-v21-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

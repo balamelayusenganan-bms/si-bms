@@ -1,6 +1,6 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.1.10
+Versi panduan ditinjau: 2.2.0
 Tanggal: 28 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
@@ -12,6 +12,7 @@ Tanggal: 28 Desember 2026
 - [ ] Jalankan npm run check:guides, npm run build dan pengujian relevan. Uji produksi setelah push dengan data yang diizinkan. Catat batasan.
 
 ## Riwayat
+- 2.2.0 — Partisipasi & layanan Bala: konfirmasi iuran sukarela dan bukti penerimaan digital, notifikasi dalam aplikasi, RSVP dan kehadiran aktual, usulan program, perpustakaan teks/PDF privat. Migrasi baru 2.2.0 aditif setelah 2.1.8; tidak mengubah akun, KTA, atau secret. Peran Admin Utama dan Bendahara (konfirmasi iuran saja), program/keputusan tetap sesuai AD/ART. Panduan Admin, Publik, kontekstual dan materi sosialisasi ditinjau; PWA 2.1.10 dipertahankan.
 - 2.1.10 — PWA auto-update: version.json dibuat dari releaseVersion saat build, pemeriksaan online saat buka/kembali aktif dan interval 3 menit, service worker updateViaCache none dan aktivasi otomatis, reload hanya halaman baca aman, pemberitahuan/manual pada halaman kerja, pencegah loop, cache hanya aset offline. Tidak ada SQL baru. Panduan Admin/Publik, tata kelola, README dan sosialisasi ditinjau.
 - 2.1.9 — pilihan default satu password awal seragam ditentukan admin untuk akun pribadi kolektif (opsi unik tetap ada), tanpa wajib ganti atau tautan khusus. Pesan privat satu per anggota, daftar KTA tidak berisi password. Risiko password sama dijelaskan; akun lama tidak direset. Tidak ada SQL tambahan di atas 2.1.8. Panduan Admin/Publik, tata kelola, README dan materi sosialisasi ditinjau dan diperbarui.
 - 2.1.8 — akun layanan pribadi sebagai satu alur aktivasi utama, pilih semua belum berakun, antrean pembagian privat dan penandaan manual selama sesi, pintasan layanan, reset Bala tanpa email. Akses sosialisasi lama tetap terbatas sampai transisi/cabut; tidak ada penerbitan baru. migration_2_1_8.sql menolak penerbitan bersama baru dan memperketat alur password; data dan KTA tidak diubah. Panduan Admin/Publik, tata kelola, README, portal, serta bahan sosialisasi diperbarui.

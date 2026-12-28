@@ -1,3 +1,4 @@
+import { MemberEngagement } from "./engagement";
 import { releaseVersion } from "./release";
 import { requestPwaUpdateCheck } from "./pwa-update";
 import { KTA_MOTTO } from "./kta-brand";
@@ -1114,6 +1115,7 @@ export function BalaPortal({
     [requests, R] = useState<ProfileRequest[]>([]),
     [complaints, CP] = useState<Entry[]>([]),
     [tab, T] = useState("home"),
+    [unread, setUnread] = useState(0),
     [err, ER] = useState(""),
     [ok, O] = useState(""),
     [busy, B] = useState(false),
@@ -1175,6 +1177,16 @@ export function BalaPortal({
       window.removeEventListener("focus", tick);
     };
   }, []);
+  useEffect(() => {
+    if (demo || !snapshot?.active) { setUnread(0); return; }
+    let alive=true;
+    const check=async()=>{if(document.visibilityState!=="visible")return;try{const count=await rpc<number>("bms_eng_unread_v220");if(alive)setUnread(count);}catch{/* keep core portal available if migration missing */}};
+    void check();
+    const timer=setInterval(check,30000);
+    window.addEventListener("focus",check);
+    window.addEventListener("bms-engagement-change",check);
+    return()=>{alive=false;clearInterval(timer);window.removeEventListener("focus",check);window.removeEventListener("bms-engagement-change",check);};
+  },[snapshot?.active]);
   const m = snapshot?.member;
   const pending = requests.some((q) => q.status === "Menunggu");
   const initForm = () => {
@@ -1205,7 +1217,11 @@ export function BalaPortal({
     ["home", "Ringkasan"],
     ["profile", "Profil & koreksi"],
     ["kta", "KTA digital"],
-    ["dues", "Riwayat iuran"],
+    ["dues", "Iuran & bukti"],
+    ["notices", "Notifikasi"],
+    ["participation", "Partisipasi"],
+    ["proposals", "Usulan program"],
+    ["library", "Perpustakaan"],
     ["activities", "Kegiatan"],
     ["reports", "Laporan internal"],
     ["services", "Pengaduan & layanan"],
@@ -1301,7 +1317,7 @@ export function BalaPortal({
                     if (id === "profile") initForm();
                   }}
                 >
-                  {label}
+                  {label}{id === "notices" && unread > 0 ? " ("+unread+")" : ""}
                 </button>
               ))}
             </nav>
@@ -1313,7 +1329,11 @@ export function BalaPortal({
                     {[
                       ["profile", "Profil & koreksi data", "Lihat profil terverifikasi dan ajukan perubahan."],
                       ["kta", "KTA digital", "Lihat dan cetak kartu anggota sendiri."],
-                      ["dues", "Riwayat iuran", "Lihat iuran sukarela yang tercatat atas nama Anda."],
+                      ["dues", "Iuran & bukti penerimaan", "Konfirmasi pembayaran, lihat riwayat dan cetak bukti."],
+                      ["notices","Notifikasi","Baca informasi organisasi."],
+                      ["participation","Partisipasi","Konfirmasi kehadiran dan lihat riwayat aktual."],
+                      ["proposals","Usulan program","Kirim ide dan pantau tindak lanjut."],
+                      ["library","Perpustakaan digital","Baca dan unduh dokumen resmi."],
                       ["reports", "Laporan internal", "Laporan disetujui untuk Bala."],
                       ["services", "Pengaduan & layanan", snapshot.recipients?.length ? "Ajukan pengaduan kepada pihak berwenang." : "Layanan publik aktif; pengaduan internal menunggu penerima berwenang."],
                       ["password", "Kata sandi", "Ubah secara sukarela atau minta reset admin."],
@@ -1512,7 +1532,7 @@ export function BalaPortal({
                 </p>
               </section>
             )}
-            {tab === "dues" && (
+            {tab === "dues" && demo && (
               <section className="panel mp-stack">
                 <h2>Riwayat iuran sukarela</h2>
                 <h1>
@@ -1551,6 +1571,7 @@ export function BalaPortal({
                 )}
               </section>
             )}
+            {(["dues","notices","participation","proposals","library"].includes(tab) && !(demo && tab === "dues")) && <MemberEngagement section={tab} />}
             {tab === "activities" && (
               <section className="panel mp-stack">
                 <h2>Kegiatan organisasi</h2>

@@ -585,6 +585,18 @@ export function AdminGuide({
         </button>
       </div>
       {!demo && <section className="panel mp-stack"><h2>Pembaruan aplikasi</h2><p>Versi {releaseVersion}. Pembaruan otomatis tidak memutus pengisian formulir atau aktivasi akun. Simpan pekerjaan sebelum memuat ulang.</p><div className="mp-actions"><button type="button" className="btn secondary" onClick={requestPwaUpdateCheck}>Periksa pembaruan</button></div></section>}
+      <section className="panel mp-stack">
+        <h2>Partisipasi & layanan Bala (2.2.0)</h2>
+        <ol>
+          <li>Konfirmasi iuran: periksa bukti pembayaran sebenarnya. Hubungkan transaksi Tercatat yang sama bila sudah ada, atau catat penerimaan baru setelah verifikasi. Tolak dengan alasan. Bukti digital dapat dicetak dari transaksi Tercatat. Iuran sukarela, bukan tagihan.</li>
+          <li>Informasi Bala: isi judul dan informasi, terbitkan, pantau jumlah dibaca dan arsipkan. Notifikasi tersedia di aplikasi saat dibuka/muat ulang, bukan pesan WA atau push HP.</li>
+          <li>Kehadiran: buat kegiatan terjadwal dari menu Kegiatan. Buka konfirmasi, tutup bila selesai, lalu pilih Bala dan catat kehadiran aktual. Rencana hadir tidak sama dengan hadir aktual.</li>
+          <li>Usulan program: tinjau, teruskan atau tolak dengan catatan. Pembahasan dan pengesahan program tetap mengikuti AD/ART.</li>
+          <li>Perpustakaan: buat draf, isi teks/ringkasan atau unggah PDF privat maksimal 10 MB, simpan draf lalu terbitkan. Dokumen terbit tersedia bagi Bala aktif; arsip menarik akses baca baru.</li>
+          <li>Periksa pesan berhasil/gagal di bagian atas modul dan klik Muat ulang bila data belum tampil. Akun lama dan PWA tetap berlaku; tidak perlu instal ulang.</li>
+        </ol>
+        <button className="btn primary" onClick={()=>go("admin/engagement")}>Buka Partisipasi & layanan Bala</button>
+      </section>
       <section className="guide-start">
         <h2>Mulai dari sini</h2>
         <div className="guide-start-grid">

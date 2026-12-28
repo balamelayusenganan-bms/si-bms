@@ -1,3 +1,4 @@
+import { AdminEngagement } from "./engagement";
 import { releaseVersion } from "./release";
 import { PwaUpdateMonitor } from "./pwa-update";
 import React, { useEffect, useRef, useState } from "react";
@@ -554,6 +555,7 @@ function App() {
                 <History /> Riwayat aktivitas
               </button>
             )}
+            {["admin","bendahara"].includes(role) && <button className={"side-item "+(current==="engagement"?"active":"")} onClick={()=>go("admin/engagement")}><Users /> Partisipasi & layanan Bala</button>}
             {role === "admin" && (
               <>
                 <button
@@ -615,7 +617,7 @@ function App() {
               <div>
                 <small>SI-BMS {releaseVersion} / Tata kelola AD/ART</small>
                 <strong>
-                  {current === "accounts"
+                  {current === "engagement" ? "Partisipasi & layanan Bala" : current === "accounts"
                     ? "Akun & layanan Bala"
                     : current === "governance"
                       ? "Pusat tata kelola"
@@ -663,7 +665,7 @@ function App() {
                   )}
                 </div>
               )}
-              {current === "accounts" && role === "admin" ? (
+              {current === "engagement" && ["admin","bendahara"].includes(role) ? <AdminEngagement role={role} refresh={()=>reload()} /> : current === "accounts" && role === "admin" ? (
                 <AdminMemberHub
                   records={records}
                   refresh={() => reload()}
@@ -1694,6 +1696,9 @@ function Dashboard({
               onClick={() => go("admin/member/pending")}
             >
               Verifikasi & KTA
+            </button>
+            <button className="btn primary" onClick={() => go("admin/engagement")}>
+              Partisipasi & layanan Bala
             </button>
             <button className="btn secondary" onClick={() => go("admin/guide")}>
               Panduan terbaru
