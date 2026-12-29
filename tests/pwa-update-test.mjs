@@ -7,7 +7,7 @@ const {parseVersion,isSafeUpdatePage,mayAutoReload,PWA_RELOAD_COOLDOWN}=await im
 assert.equal(parseVersion({version:"2.1.10"}),"2.1.10");
 for(const invalid of [null,{}, {version:"<html>"},{version:"2.1"},{version:42},{version:"2.1.10<script>"}])assert.equal(parseVersion(invalid),null);
 for(const page of ["home","guide","news","agenda","privacy"])assert(isSafeUpdatePage(page,null));
-for(const page of ["register","aspiration","login","forgot","reset","track","admin/member","admin/accounts","admin/settings","admin/finance","admin/governance"])assert(!isSafeUpdatePage(page,"admin"),page);
+for(const page of ["register","aspiration","login","forgot","reset","track","admin/member","admin/accounts","admin/staff-accounts","admin/security","admin/settings","admin/finance","admin/governance"])assert(!isSafeUpdatePage(page,"admin"),page);
 assert(isSafeUpdatePage("admin/dashboard","admin"));
 assert(!isSafeUpdatePage("admin/dashboard","bala"));
 assert(!isSafeUpdatePage("admin/guide","bala"));

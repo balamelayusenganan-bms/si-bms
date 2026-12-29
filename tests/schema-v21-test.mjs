@@ -608,6 +608,57 @@ if(process.env.BMS_TEST_V216==="1"){
         await as('anon');await mustFail('select public.bms_cash_snapshot_v226()');
         console.log('PASS 2.2.6: role-separated photo/card, card progression, scoped finance member projection, immutable opening, transfers/reversal, server reconciliation, external approvals, denied unauthorized reads/writes, rerun.');
       }
+      if(process.env.BMS_TEST_V227==='1'){
+        await db.exec('reset role');
+        await db.exec("create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id),created_at timestamptz not null default clock_timestamp());create or replace function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('iat',coalesce(nullif(current_setting('request.jwt.claim.iat',true),''),'0')::bigint,'session_id',nullif(current_setting('request.jwt.claim.session_id',true),'')) $$;");
+        const m=fs.readFileSync(new URL('../supabase/migration_2_2_7.sql',import.meta.url),'utf8');await db.exec(m);await db.exec(m);
+        const staff='00000000-0000-4000-8000-000000000027',orphan='00000000-0000-4000-8000-000000000028';
+        await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'staff227@bms.example',now()),($2,'orphan227@bms.example',now())",[staff,orphan]);
+        const oldsession='00000000-0000-4000-8000-000000000077',newsession='00000000-0000-4000-8000-000000000078',session3='00000000-0000-4000-8000-000000000079',session4='00000000-0000-4000-8000-000000000080';
+        await db.query("insert into auth.sessions(id,user_id,created_at) values($1,$2,clock_timestamp()-interval '1 day')",[oldsession,staff]);
+        const args=[ids.admin,staff,'staff227@bms.example','sekretaris',null,canon.id,'Nama Uji',false];
+        await as('authenticated',ids.admin);
+        const old=(await db.query('select public.bms_staff_list_v227() as v')).rows[0].v;assert(old.some(x=>x.role==='ketua'));assert(old.some(x=>x.protected&&x.user_id===ids.admin));assert(!old.some(x=>x.role==='bala'));
+        await mustFail('select public.bms_staff_register_v227($1,$2,$3,$4,$5,$6,$7,$8)',args);
+        await mustFail("select public.bms_assign_role($1,'admin',null,null)",[staff]);
+        await as('service_role');
+        await mustFail('select public.bms_staff_register_v227($1,$2,$3,$4,$5,$6,$7,$8)',[v2ids.ketua,...args.slice(1)]);
+        await mustFail('select public.bms_staff_register_v227($1,$2,$3,$4,$5,$6,$7,$8)',[...args.slice(0,3),'admin',...args.slice(4)]);
+        await db.query('select public.bms_staff_register_v227($1,$2,$3,$4,$5,$6,$7,$8)',args);
+        const effective=async(uid,sid)=>{await as('authenticated',uid);await db.query("select set_config('request.jwt.claim.session_id',$1,false)",[sid]);return (await db.query('select public.current_bms_role() as r')).rows[0].r;};
+        assert.equal(await effective(staff,oldsession),null);assert.equal((await db.query('select * from public.app_users')).rows.length,0);
+        await mustFail('select public.bms_card_register_v226()');
+        async function newSession(id){await db.exec('reset role');await db.query('insert into auth.sessions(id,user_id,created_at) values($1,$2,clock_timestamp())',[id,staff]);}
+        await newSession(newsession);assert.equal(await effective(staff,newsession),'sekretaris');await db.query('select public.bms_card_register_v226()');
+        await mustFail('select public.bms_staff_list_v227()');await mustFail('select * from public.bms_staff_v227');await mustFail('select public.bms_cash_snapshot_v226()');
+        await as('service_role');
+        const manage=(a,r=null,b=null,mid=null)=>db.query('select public.bms_staff_manage_v227($1,$2,$3,$4,$5,$6,$7)',[ids.admin,staff,a,r,b,mid,"Uji"]);
+        await manage('edit','bendahara',null,canon.id);
+        assert.equal(await effective(staff,newsession),null);await newSession(session3);assert.equal(await effective(staff,session3),'bendahara');await db.query('select public.bms_cash_snapshot_v226()');await mustFail('select public.bms_card_register_v226()');
+        await as('service_role');await manage('disable');assert.equal(await effective(staff,session3),null);
+        await as('service_role');await manage('enable');assert.equal(await effective(staff,session3),null);await newSession(session4);assert.equal(await effective(staff,session4),'bendahara');
+        await as('service_role');
+        let op=(await db.query('select public.bms_staff_begin_reset_v227($1,$2,false) as v',[ids.admin,staff])).rows[0].v;
+        assert.equal(await effective(staff,session4),null);
+        await as('service_role');await db.query('select public.bms_staff_finish_reset_v227($1,$2,$3,false)',[ids.admin,staff,op.operation]);
+        await mustFail('select public.bms_staff_manage_v227($1,$2,$3,$4,$5,$6,$7)',[ids.admin,staff,'enable',null,null,null,null]);
+        op=(await db.query('select public.bms_staff_begin_reset_v227($1,$2,false) as v',[ids.admin,staff])).rows[0].v;
+        await db.query('select public.bms_staff_finish_reset_v227($1,$2,$3,true)',[ids.admin,staff,op.operation]);
+        assert.equal(await effective(staff,session4),null);
+        await as('service_role');await db.query('select public.bms_staff_register_v227($1,$2,$3,$4,$5,$6,$7,$8)',[ids.admin,orphan,'orphan227@bms.example','ketua',null,null,'Uji lama',true]);
+        await mustFail('select public.bms_staff_manage_v227($1,$2,$3,$4,$5,$6,$7)',[ids.admin,orphan,'enable',null,null,null,null]);
+        op=(await db.query('select public.bms_staff_begin_reset_v227($1,$2,false) as v',[ids.admin,orphan])).rows[0].v;
+        await db.query('select public.bms_staff_finish_reset_v227($1,$2,$3,true)',[ids.admin,orphan,op.operation]);
+        await as('authenticated',ids.admin);
+        const after=(await db.query('select public.bms_staff_list_v227() as v')).rows[0].v;
+        assert(after.some(x=>x.user_id===staff&&x.linked_member_id===canon.id&&x.role==='bendahara'));assert(after.some(x=>x.user_id===orphan&&!x.enabled&&x.password_ready));
+        await as('service_role');await mustFail('select public.bms_staff_manage_v227($1,$2,$3,$4,$5,$6,$7)',[ids.admin,ids.admin,'disable',null,null,null,null]);await mustFail('select public.bms_staff_begin_reset_v227($1,$2,false)',[ids.admin,v2ids.bala]);
+        await as('authenticated',v2ids.ketua);assert.equal((await db.query("select * from public.audit_log where kind='staff_account'")).rows.length,0);await as('authenticated',v2ids.bala);assert.equal((await db.query('select public.current_bms_role() as r')).rows[0].r,'bala');await mustFail('select public.bms_staff_list_v227()');
+        await as('anon');await mustFail('select public.bms_staff_list_v227()');
+        await db.exec('reset role');await db.exec(m);
+        await as('authenticated',ids.admin);assert.equal((await db.query('select public.bms_staff_list_v227() as v')).rows[0].v.find(x=>x.user_id===orphan).enabled,false);
+        console.log('PASS 2.2.7: staff backfill, role protection, separate Bala link, session cutoff (including refresh), old session denies, disable/enable, fail-closed reset/retry, adopt inactive, rerun and access isolation.');
+      }
       await as('authenticated',ids.admin);const preserved=(await db.query('select member_number,verification_token from public.records where id=$1',[canon.id])).rows[0];assert.equal(preserved.member_number,canon.member_number);assert.equal(preserved.verification_token,canon.verification_token);await db.query("update public.records set status='Nonaktif' where id=$1",[canon.id]);
       await as('authenticated',v2ids.bala);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);if(process.env.BMS_TEST_V224==='1')await mustFail('select public.bms_own_card_offices_v224()');
       await as('authenticated',ids.admin);assert.deepEqual(await photos(),[p2]);
