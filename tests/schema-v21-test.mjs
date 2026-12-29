@@ -524,6 +524,38 @@ if(process.env.BMS_TEST_V216==="1"){
         await as('authenticated',uid218);await mustFail('select public.bms_own_card_offices_v224()');
         console.log('PASS 2.2.4: rerun, own private linked active offices only, dates, minimal projection, deterministic order, rejects other roles and stale token.');
       }
+      if(process.env.BMS_TEST_V225==="1"){
+        await as('authenticated',ids.admin);
+        // Create linked members in the opposite order to their board presentation.
+        const low=await add('member','Bala KTA Kecil','Aktif',{contact:'PRIVATE-KTA-LOW',domicile:'dummy',memberType:'Bala Kehormatan',approvalRef:'SK Uji'});
+        const high=await add('member','Bala KTA Besar','Aktif',{contact:'PRIVATE-KTA-HIGH',domicile:'dummy',memberType:'Bala Kehormatan',approvalRef:'SK Uji'});
+        assert(Number(low.member_number.split('-').at(-1))<Number(high.member_number.split('-').at(-1)));
+        const lowBoard=await add('board','ZZZ Anggota Uji Kecil','Aktif',{position:'Anggota',bidang:'B02',public:'Ya',unitId:child.id,memberId:low.id,description:'PRIVATE-KTA-NOTE'});
+        const highBoard=await add('board','AAA Anggota Uji Besar','Aktif',{position:'Anggota',bidang:'B02',public:'Ya',unitId:child.id,memberId:high.id});
+        const missing=await add('board','AAA Uji Tanpa Tautan','Aktif',{position:'Anggota',bidang:'B02',public:'Ya',unitId:child.id});
+        const missing2=await add('board','ZZZ Uji Tanpa Tautan','Aktif',{position:'Anggota',bidang:'B02',public:'Ya',unitId:child.id});
+        const secretBoard=await add('board','Uji Tidak Dipublikasikan','Aktif',{position:'Koordinator',bidang:'B02',public:'Tidak',memberId:low.id});
+        const inactiveBoard=await add('board','Uji Pengurus Nonaktif','Nonaktif',{position:'Koordinator',bidang:'B02',public:'Ya',memberId:high.id});
+        const readPublic=()=>db.query('select public.public_feed() as v').then(r=>r.rows[0].v);
+        await as('anon');const before=await readPublic();assert(before.some(x=>x.id===lowBoard.id));
+        await db.exec('reset role');const m225=fs.readFileSync(new URL('../supabase/migration_2_2_5.sql',import.meta.url),'utf8');await db.exec(m225);await db.exec(m225);
+        await as('anon');const after=await readPublic();const idsExpected=[lowBoard.id,highBoard.id,missing.id,missing2.id];
+        const extract=(feed)=>feed.filter(x=>idsExpected.includes(x.id)).map(x=>x.id);
+        assert.deepEqual(extract(after),idsExpected);
+        // Same public content and field whitelist; no KTA, member linkage, secret or new metadata.
+        const keyed=(arr)=>Object.fromEntries(arr.map(x=>[x.id,x]));
+        assert.deepEqual(keyed(after),keyed(before));
+        assert.deepEqual(after.filter(x=>x.kind!=='board').map(x=>x.id),before.filter(x=>x.kind!=='board').map(x=>x.id));
+        assert(!after.some(x=>[secretBoard.id,inactiveBoard.id].includes(x.id)));
+        const payload=JSON.stringify(after);
+        for(const secret of [low.id,high.id,low.member_number,high.member_number,low.verification_token,high.verification_token,'PRIVATE-KTA-NOTE','PRIVATE-KTA-LOW','PRIVATE-KTA-HIGH','kta_seq','kta_year'])assert(!payload.includes(secret));
+        await mustFail('select * from public.records');
+        await as('authenticated',ids.admin);
+        assert.equal((await db.query('select member_number from public.records where id=$1',[low.id])).rows[0].member_number,low.member_number);
+        await db.query("update public.records set status='Nonaktif' where id=$1",[low.id]);
+        await as('anon');assert.deepEqual(extract(await readPublic()),[highBoard.id,missing.id,lowBoard.id,missing2.id]);
+        console.log('PASS 2.2.5: public feed ordered by numeric active KTA, missing/inactive last by name, migration rerunnable, identical public projection and access, no KTA number leaked.');
+      }
       await as('authenticated',ids.admin);const preserved=(await db.query('select member_number,verification_token from public.records where id=$1',[canon.id])).rows[0];assert.equal(preserved.member_number,canon.member_number);assert.equal(preserved.verification_token,canon.verification_token);await db.query("update public.records set status='Nonaktif' where id=$1",[canon.id]);
       await as('authenticated',v2ids.bala);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);if(process.env.BMS_TEST_V224==='1')await mustFail('select public.bms_own_card_offices_v224()');
       await as('authenticated',ids.admin);assert.deepEqual(await photos(),[p2]);

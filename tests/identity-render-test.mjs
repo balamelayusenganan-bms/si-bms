@@ -11,6 +11,12 @@ const fixture=`
  globalThis.location={href:"https://example.invalid/"};
  const m={id:"m",kind:"member",title:"Bala Fiktif Uji",status:"Aktif",member_number:"BMS-DEMO",verification_token:"fake",data:{memberType:"Bala Biasa",contact:"PRIVATE-CONTACT",email:"PRIVATE-EMAIL"}};
  const rows=[{id:"a",kind:"board",status:"Aktif",title:"Ketua Contoh",data:{position:"Ketua Umum",unitName:"MABES",memberId:"PRIVATE-MEMBER"}},{id:"b",kind:"board",status:"Aktif",title:"Bidang Contoh",data:{position:"Koordinator",bidang:"B03",unitName:"MABES"}},{id:"c",kind:"board",status:"Nonaktif",title:"Nama Nonaktif",data:{position:"Sekretaris",unitName:"MABES"}},{id:"d",kind:"board",status:"Aktif",title:"Jabatan Lain",data:{position:"Juru Adat",unitName:"MABES"}}];
+ // Reverse the coordinator/member sequence intentionally in all 12 bidang.
+ for(let i=1;i<=12;i++){
+  const code="B"+String(i).padStart(2,"0");
+  rows.push({id:code+"-a",kind:"board",status:"Aktif",title:code+" Anggota Uji",data:{position:"Anggota",bidang:code,unitName:"MABES"}});
+  rows.push({id:code+"-c",kind:"board",status:"Aktif",title:code+" Koordinator Uji",data:{position:"Koordinator",bidang:code,unitName:"MABES"}});
+ }
  export const hierarchy=renderToStaticMarkup(<PublicHierarchy rows={rows}/>);
  export const id=renderToStaticMarkup(<IdentityCardModal member={m} profile={{logo:""}} unit="MABES" onClose={()=>{}}/>);
  export const admin=renderToStaticMarkup(<DuplicatePanel records={[m]} refresh={async()=>{}} onArchives={()=>{}}/>);
@@ -22,6 +28,13 @@ try{
  const {hierarchy,id,admin}=await import(pathToFileURL(out).href);
  assert(hierarchy.includes("Ketua Contoh")&&hierarchy.includes("Bidang Contoh")&&hierarchy.includes("Jabatan lainnya")&&hierarchy.includes("Jabatan Lain"));
  assert(!hierarchy.includes("Nama Nonaktif")&&!hierarchy.includes("PRIVATE-MEMBER"));
+ for(let i=1;i<=12;i++){
+  const code="B"+String(i).padStart(2,"0");
+  const coordinator=hierarchy.indexOf("<strong>"+code+" Koordinator Uji</strong>");
+  const member=hierarchy.indexOf("<strong>"+code+" Anggota Uji</strong>");
+  assert(coordinator>=0&&member>coordinator,code+" coordinator must precede member in DOM");
+ }
+
  assert(id.includes("Bala Fiktif Uji")&&id.includes("BMS-DEMO")&&id.includes("DEPAN")&&id.includes("BELAKANG")&&id.includes("Satu Tanah"));
  assert(!id.includes("PRIVATE-CONTACT")&&!id.includes("PRIVATE-EMAIL"));
  assert(admin.includes("Manajemen duplikasi anggota"));
