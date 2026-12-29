@@ -665,7 +665,7 @@ export function PublicHierarchy({ rows }: { rows: Entry[] }) {
             </div>
           )}
           <p className="muted hier-foot">
-            Diagram pengelompokan jabatan sesuai nomenklatur SI-BMS. Nama hanya
+            Diagram pengelompokan jabatan sesuai nomenklatur SI-BMS. Koordinator ditampilkan sebelum anggota dalam setiap bidang. Dalam jabatan setara, urutan mengikuti nomor KTA (nomor tidak ditampilkan). Nama hanya
             muncul jika pengurus aktif dan diizinkan tampil publik. Garis
             menjelaskan kelompok koordinasi; bukan penetapan kewenangan baru.
           </p>

@@ -1,6 +1,6 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.2.4
+Versi panduan ditinjau: 2.2.5
 Tanggal: 29 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
@@ -12,6 +12,7 @@ Tanggal: 29 Desember 2026
 - [ ] Jalankan npm run check:guides, npm run build dan pengujian relevan. Uji produksi setelah push dengan data yang diizinkan. Catat batasan.
 
 ## Riwayat
+- 2.2.5 — Urutan kepengurusan publik diperbaiki: per unit, kelompok jabatan, kode bidang, Koordinator, Wakil Koordinator (jika tercatat), Anggota, label lainnya. Diagram dan Daftar konsisten; nomor urut KTA aktif terkecil dahulu dalam jabatan setara; pengurus tanpa KTA aktif setelahnya menurut nama. Migrasi read-only public_feed menjaga whitelist dan batas hasil; nomor KTA, member ID dan token tidak dikirim. Filter publikasi dan data tidak berubah. Panduan Admin/Publik, tata kelola, konteks diagram dan README diperbarui. Materi sosialisasi 2.2.4 tetap berlaku karena alur dan ID card tidak berubah. SQL 2.2.5 diperlukan untuk pengurutan KTA.
 - 2.2.4 — Kartu Bala menampilkan jabatan dan bidang aktif tertaut, atau Anggota. Pemilihan jabatan untuk kartu satuan; default deterministik untuk kolektif. RPC baca privat hanya untuk Bala pemilik, migrasi aditif. Panduan Admin/Publik, tata kelola, konteks kartu, README dan tambahan sosialisasi diperbarui. Jenis Bala, foto, KTA, nomor dan hak akses lama tidak diubah.
 - 2.2.3 — Nama lengkap beserta gelar pada ID card Bala/pengurus otomatis satu baris, ukuran huruf menyesuaikan lebar aktual. Berlaku pada pratinjau, PNG dan cetak/PDF satuan maupun kolektif. Panduan Admin/Publik, tata kelola, konteks kartu, README ditinjau dan diperbarui; bahan sosialisasi 2.2.2 tetap berlaku karena alur, peran dan ukuran cetak tidak berubah. Tanpa SQL baru.
 - 2.2.2 — Editor foto identitas, penyimpanan hasil crop JPEG privat per Bala aktif bernomor, profil dan kartu, pengaturan Admin/Bala pemilik, PNG depan/belakang, cetak kolektif A4 tiga pasang per lembar (filter unit/bidang). Migration 2.2.2 menambah bucket privat dan RLS; tidak mengubah nomor, akun, data publik, KTA atau hak pengurus. Panduan Admin/Publik, modul kontekstual, tata kelola, README dan sosialisasi diperbarui.

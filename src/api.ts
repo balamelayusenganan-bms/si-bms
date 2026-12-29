@@ -1,3 +1,4 @@
+import { demoPublicBoardFeed } from "./identity-model";
 import { createClient } from "@supabase/supabase-js";
 import type {
   ServiceReceipt,
@@ -43,7 +44,7 @@ const check = (err: { message: string } | null) => {
 export async function getPublic(): Promise<Entry[]> {
   if (!supabase) {
     const rows = readLocal<Entry[]>("records", []);
-    return rows.filter(isPublic).map((e) =>
+    return demoPublicBoardFeed(rows.filter(isPublic), rows).map((e) =>
       publicFields({
         ...e,
         data: {

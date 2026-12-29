@@ -1,8 +1,15 @@
-# SI-BMS 2.2.4 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.2.5 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.2.4 | Digital Identity & Card Management — jabatan dan bidang pada ID card. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.2.5 | Perbaikan urutan kepengurusan publik — Koordinator di atas Anggota setiap bidang; jabatan setara mengikuti nomor urut KTA. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
 
-## PENTING — upgrade 2.2.3 → 2.2.4
+## PENTING — upgrade 2.2.4 → 2.2.5
+1. Pastikan migration_2_2_4.sql sudah diterapkan, cadangkan database. Jalankan **hanya supabase/migration_2_2_5.sql** di SQL Editor. Migrasi mengganti urutan hasil fungsi public_feed dan tetap memakai daftar kolom publik yang sama; tidak mengubah data, nomor KTA, token atau hak akses.
+2. Ekstrak ZIP ke root repository, timpa file, commit/push, tunggu deploy Cloudflare berhasil. Buka ulang aplikasi/PWA, pastikan versi 2.2.5.
+3. Portal publik → Profil → Struktur kepengurusan. Pilih unit, cek Diagram dan Daftar. Di setiap bidang, Koordinator tampil dahulu, Wakil Koordinator jika tercatat, lalu Anggota; label lainnya setelahnya. Dalam jabatan yang sama, nomor urut KTA aktif terkecil tampil dahulu. Pengurus tanpa tautan KTA aktif atau format nomor valid ditempatkan setelah yang bernomor, diurutkan berdasarkan nama. Nomor KTA, ID anggota dan token tidak dikirimkan ke portal publik. Pemisahan unit dan 12 bidang tetap; nama/jabatan dan status publikasi tidak diubah.
+4. Jika jabatan belum benar, admin hanya perlu memperiksa label jabatan dan kode bidang sesuai dokumen resmi. Tidak perlu mengimpor ulang atau mengubah urutan data di database.
+5. Lihat docs/UJI_RILIS_2_2_5.md untuk hasil uji dan verifikasi produksi.
+
+## Riwayat — upgrade 2.2.3 → 2.2.4
 1. Pastikan migrasi 2.2.2 sudah diterapkan (2.2.3 tidak memiliki SQL). Cadangkan database. Jalankan **hanya supabase/migration_2_2_4.sql** melalui Supabase SQL Editor. Fungsi baca privat menampilkan jabatan milik akun sendiri; tidak mengubah data, jenis Bala, nomor, akun, foto atau QR.
 2. Ekstrak ZIP ke root repository, timpa file, commit/push, tunggu deploy Cloudflare sukses. Buka ulang aplikasi/PWA, pastikan versi 2.2.4.
 3. Admin → Kepengurusan → edit pengurus: pastikan Bala terkait sudah tertaut, status Aktif, jabatan, bidang, unit dan masa bakti benar. ID card Bala kini menampilkan jabatan dan nama bidang dari data tersebut. Tanpa jabatan aktif: Anggota. Jabatan kosong/tidak tertaut/belum mulai/kedaluwarsa tidak diterapkan ke kartu Bala. Jenis Bala tetap tersimpan di data keanggotaan, bukan pada kartu.
