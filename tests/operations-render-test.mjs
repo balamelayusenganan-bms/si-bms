@@ -1,0 +1,13 @@
+import {build} from 'esbuild';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bms226-render-'));
+try{
+ const fixture=`import React from "react";import{renderToStaticMarkup}from"react-dom/server";import{RoleGuide,RoleWork,CardRegister,ExecutiveDesk,BulkKtaModal}from"./src/operations";import{CashWorkspace}from"./src/cash-workspace";const go=()=>{},records=[],profile={logo:""};export const pages=Object.fromEntries(["admin","sekretaris","bendahara","ketua"].map(role=>[role,renderToStaticMarkup(<><RoleGuide role={role} go={go}/><RoleWork role={role} go={go} records={records}/></>)]));export const card=renderToStaticMarkup(<CardRegister records={records} profile={profile} go={go}/>);export const cash=renderToStaticMarkup(<CashWorkspace role="ketua" records={records} refresh={async()=>{}} go={go}/>);export const approval=renderToStaticMarkup(<ExecutiveDesk role="admin" records={records} refresh={async()=>{}} go={go}/>);export const kta=renderToStaticMarkup(<BulkKtaModal records={[]} profile={profile} onClose={go}/>);`;
+ const out=path.join(dir,'render.mjs');await build({stdin:{contents:fixture,resolveDir:process.cwd(),loader:'tsx'},bundle:true,platform:'node',format:'esm',outfile:out,jsx:'automatic',define:{'import.meta.env.VITE_SUPABASE_URL':'undefined','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':'undefined','import.meta.env.VITE_SUPABASE_ANON_KEY':'undefined','import.meta.env.VITE_TURNSTILE_SITE_KEY':'undefined'},banner:{js:"import { createRequire } from 'node:module'; const require=createRequire(import.meta.url);"}});
+ const {pages,card,cash,approval,kta}=await import(pathToFileURL(out).href);
+ assert(pages.admin.includes('Register &amp; cetak kartu')&&pages.admin.includes('Hak akses akun')&&pages.admin.includes('Rekonsiliasi rekening')&&pages.admin.includes('Pengesahan laporan'));
+ assert(pages.sekretaris.includes('Siapkan dan cetak identitas')&&!pages.sekretaris.includes('Tetapkan saldo awal'));
+ assert(pages.bendahara.includes('Tetapkan saldo awal')&&!pages.bendahara.includes('Siapkan dan cetak identitas'));
+ assert(pages.ketua.includes('Pengesahan laporan')&&!pages.ketua.includes('Tetapkan saldo awal'));
+ assert(card.includes('Register penerbitan fisik')&&card.includes('Cetak KTA kolektif'));assert(cash.includes('Buku kas &amp; bank')&&!cash.includes('Tetapkan saldo awal'));assert(approval.includes('Riwayat keputusan eksternal'));assert(kta.includes('Siapkan kartu'));
+ console.log('PASS rendered role-specific operational guides, role dashboard links, register, executive desk and cash workspace');
+}finally{fs.rmSync(dir,{recursive:true,force:true});}

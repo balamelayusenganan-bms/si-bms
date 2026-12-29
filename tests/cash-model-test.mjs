@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {cashLedger} from '../src/cash-model.ts';
+const config={start_on:'2026-01-01',bank_name:'Bank uji',holder:'',last4:'',opening_cash:1000,opening_bank:2000,reference:'Awal'};
+const finance=(id,date,account,direction,amount,status='Tercatat')=>({id,kind:'finance',title:id,status,data:{date,account,direction,amount}});
+const records=[finance('1','2025-12-31','Bank','Penerimaan','999'),finance('2','2026-01-01','Bank','Penerimaan','900'),finance('3','2026-01-02','Tunai','Pengeluaran','100'),finance('4','2026-01-02','Bank','Penerimaan','500','Draf'),finance('5','','','Penerimaan','500')];
+const transfers=[{id:'t',date:'2026-01-02',from_account:'Tunai',amount:500,reference:'T',note:''}];
+const l=cashLedger(config,records,transfers,'2026-01-31');
+assert.equal(l.cash,400);assert.equal(l.bank,3400);assert.equal(l.cash+l.bank,3800);assert.equal(l.excluded,1);assert.equal(l.balance('Bank','2026-01-02'),2900);
+assert.equal(cashLedger(config,records,transfers,'2026-01-01').bank,2900);
+console.log('PASS opening, date cutoff, transfer net-zero, draft/legacy exclusion, opening of filtered period');
