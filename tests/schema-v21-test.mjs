@@ -475,6 +475,40 @@ if(process.env.BMS_TEST_V216==="1"){
     assert(pub.some(x=>x.id===publishedBoard.id));assert(!pub.some(x=>x.id===hiddenBoard.id));assert(!JSON.stringify(pub).includes('PRIVATE-DO-NOT-EXPOSE'));assert(!JSON.stringify(pub).includes(canon.member_number));assert(!JSON.stringify(pub).includes(canon.verification_token));
     await as('authenticated',v2ids.bala);assert.equal((await db.query('select public.bms_portal_snapshot_v21() as v')).rows[0].v.member.member_number,canon.member_number);
     console.log('PASS 2.2.1: rerun, admin-only archive/history, active canonical unchanged, linked/active source blocked, archive prevents reactivation/ref, restore, audit, counter unchanged, public board whitelist.');
+    if(process.env.BMS_TEST_V222==="1"){
+      await db.exec('reset role');await db.exec('grant update on storage.objects to authenticated');
+      const m222=fs.readFileSync(new URL('../supabase/migration_2_2_2.sql',import.meta.url),'utf8');await db.exec(m222);await db.exec(m222);
+      await as("authenticated",ids.admin);const photoSecond=await add("member","Bala Uji Foto Kedua","Aktif",{contact:"dummy",domicile:"dummy",memberType:"Bala Kehormatan",approvalRef:"SK Uji"});
+      const bucket="bms-identity-photos",p1=canon.id+"/photo.jpg",p2=photoSecond.id+"/photo.jpg",inactive=t.id+"/photo.jpg";
+      const photoExists=mid=>db.query('select public.bms_photo_exists_v222($1) as ok',[mid]).then(r=>r.rows[0].ok);
+      const addPhoto=path=>db.query('insert into storage.objects(bucket_id,name) values($1,$2)',[bucket,path]);
+      const photos=()=>db.query('select name from storage.objects where bucket_id=$1 order by name',[bucket]).then(r=>r.rows.map(x=>x.name));
+      await db.exec('reset role');const bucketRow=(await db.query('select * from storage.buckets where id=$1',[bucket])).rows[0];assert.equal(bucketRow.public,false);assert.equal(Number(bucketRow.file_size_limit),1048576);
+      await as('authenticated',ids.admin);assert.equal(await photoExists(canon.id),false);
+      await addPhoto(p1);await addPhoto(p2);assert.equal(await photoExists(canon.id),true);
+      await mustFail('insert into storage.objects(bucket_id,name) values($1,$2)',[bucket,canon.id+'/original.jpg']);
+      await mustFail('insert into storage.objects(bucket_id,name) values($1,$2)',[bucket,inactive]);
+      assert.equal((await photos()).length,2);
+      await as('authenticated',v2ids.bala);assert.deepEqual(await photos(),[p1]);assert.equal(await photoExists(canon.id),true);
+      await mustFail('select public.bms_photo_exists_v222($1)',[photoSecond.id]);await mustFail('insert into storage.objects(bucket_id,name) values($1,$2)',[bucket,p2]);
+      assert.equal((await db.query('update storage.objects set name=name where bucket_id=$1 and name=$2 returning name',[bucket,p2])).rows.length,0);
+      await mustFail('update storage.objects set name=$1 where bucket_id=$2 and name=$3',[p2,bucket,p1]);
+      assert.equal((await db.query('update storage.objects set name=name where bucket_id=$1 and name=$2 returning name',[bucket,p1])).rows.length,1);
+      assert.equal((await db.query('delete from storage.objects where bucket_id=$1 and name=$2 returning name',[bucket,p2])).rows.length,0);
+      assert.equal((await db.query('delete from storage.objects where bucket_id=$1 and name=$2 returning name',[bucket,p1])).rows.length,1);
+      assert.equal(await photoExists(canon.id),false);await addPhoto(p1);
+      await db.query("select set_config('request.jwt.claim.iat','0',false)");assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);await db.query("select set_config('request.jwt.claim.iat',$1,false)",[String(Math.floor(Date.now()/1000)+5)]);
+      await as('authenticated',ids.editor);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);
+      await as('authenticated',uid218);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[t.id]);
+      await as('anon');await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);
+      const pf=(await db.query('select public.public_feed() as v')).rows[0].v;assert(!JSON.stringify(pf).includes('photo.jpg'));
+      await as('authenticated',ids.admin);const preserved=(await db.query('select member_number,verification_token from public.records where id=$1',[canon.id])).rows[0];assert.equal(preserved.member_number,canon.member_number);assert.equal(preserved.verification_token,canon.verification_token);await db.query("update public.records set status='Nonaktif' where id=$1",[canon.id]);
+      await as('authenticated',v2ids.bala);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);
+      await as('authenticated',ids.admin);assert.deepEqual(await photos(),[p2]);
+      const still=(await db.query('select member_number,verification_token from public.records where id=$1',[canon.id])).rows[0];assert.equal(still.member_number,canon.member_number);assert.equal(still.verification_token,null);
+      console.log('PASS 2.2.2: private JPEG bucket, rerun, admin/own Bala only, fixed path, update and delete RLS, unrelated and inactive denied, no public photo, KTA remains unchanged.');
+    }
+
    }
 
   }

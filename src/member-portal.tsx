@@ -1,4 +1,5 @@
 import { IdentityCardModal } from "./identity";
+import { IdentityPhotoProfile } from "./identity-card";
 import { MemberEngagement } from "./engagement";
 import { releaseVersion } from "./release";
 import { requestPwaUpdateCheck } from "./pwa-update";
@@ -1418,6 +1419,7 @@ export function BalaPortal({
               <>
                 <section className="panel mp-stack">
                   <h2>Profil terverifikasi</h2>
+                  <IdentityPhotoProfile member={m} refreshKey={idCard} onEdit={()=>setIdCard(true)}/>
                   <div className="mp-grid">
                     {Object.entries(labels).map(([k, label]) => (
                       <div key={k}>
@@ -1529,8 +1531,8 @@ export function BalaPortal({
                 </div>
                 <div className="mp-stack">
                   <h3>ID card Bala</h3>
-                  <p>Kartu pengenal vertikal 54 × 86 mm dua sisi untuk kegiatan organisasi. KTA asli tetap berlaku.</p>
-                  <button className="btn secondary" disabled={!m.verification_token||!m.member_number} onClick={()=>setIdCard(true)}>Lihat / cetak ID card</button>
+                  <p>Kartu pengenal vertikal 54 × 86 mm dua sisi. Atur foto identitas, simpan privat, unduh PNG atau cetak PDF. KTA asli tetap berlaku.</p>
+                  <button className="btn secondary" disabled={!m.verification_token||!m.member_number} onClick={()=>setIdCard(true)}>Atur foto / cetak ID card</button>
                 </div>
                 <p>
                   KTA cetak/PDF dan PNG memuat semboyan Satu Tanah, Satu Darah,

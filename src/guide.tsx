@@ -586,11 +586,13 @@ export function AdminGuide({
       </div>
       {!demo && <section className="panel mp-stack"><h2>Pembaruan aplikasi</h2><p>Versi {releaseVersion}. Pembaruan otomatis tidak memutus pengisian formulir atau aktivasi akun. Simpan pekerjaan sebelum memuat ulang.</p><div className="mp-actions"><button type="button" className="btn secondary" onClick={requestPwaUpdateCheck}>Periksa pembaruan</button></div></section>}
       <section className="panel mp-stack">
-        <h2>Identitas Bala & struktur (2.2.1)</h2>
+        <h2>Identitas Bala & pengelolaan kartu (2.2.2)</h2>
         <ol>
           <li>Keanggotaan → Manajemen duplikasi anggota → Kelola duplikasi. Cocokkan nama, HP dan email; kesamaan bukan bukti identitas. Pilih pengajuan belum bernomor dan Bala aktif utama, tulis alasan lalu Arsipkan duplikat. Status pengajuan Ditolak, data utama tetap. Jika salah, Pulihkan pengajuan dengan alasan; riwayat tercatat.</li>
-          <li>Keanggotaan → ikon ID pada Bala aktif. Cetak / Simpan PDF ID card dua sisi 54 × 86 mm. Foto opsional hanya pada perangkat; QR memeriksa status keanggotaan, bukan foto.</li>
-          <li>Kepengurusan → ikon ID pengurus aktif tertaut ke Bala aktif. Periksa masa bakti dan SK. ID card pengurus menampilkan jabatan yang tercatat; bukan penetapan jabatan baru. Cetak skala 100%, aktifkan latar belakang cetak bila perlu.</li>
+          <li>Keanggotaan → ikon ID pada Bala aktif. Pilih foto JPG/PNG/WebP maksimal 5 MB, seret atau geser slider, perbesar dan putar 90°, lalu Simpan foto. Foto hasil crop JPEG disimpan privat per Bala, tidak tampil publik. Admin dapat mengganti atau menghapus foto; Bala dapat mengatur foto sendiri. Foto opsional; tanpa foto tampil inisial. QR memeriksa status keanggotaan, bukan foto.</li>
+          <li>Kepengurusan → ikon ID pengurus aktif tertaut ke Bala aktif. Periksa masa bakti dan SK. ID card pengurus menampilkan jabatan yang tercatat; bukan penetapan jabatan baru. Unduh PNG depan/belakang atau Cetak / Simpan PDF skala 100%, tanpa header/footer.</li>
+          <li>Keanggotaan atau Kepengurusan → Cetak ID card kolektif. Filter unit dan bidang (pengurus), centang atau pilih semua hasil filter, klik Siapkan kartu. Tinjau hasil dan kegagalan; ulangi bila perlu. Cetak kolektif / Simpan PDF A4, 3 pasang per lembar, potong/pasangkan secara manual, bukan duplex otomatis.</li>
+          <li>Jaga akses akun dan foto; gunakan password pribadi yang berbeda, jangan bagikan foto di grup. Jika perlu mengatur bagian di luar crop tersimpan, pilih file foto asli kembali.</li>
           <li>Profil publik → Struktur kepengurusan. Diagram dikelompokkan per unit, Dewan, Ketua, pengurus harian dan 12 bidang. Isi jabatan dan kode bidang, aktifkan dan pilih Ya untuk publikasi nama/jabatan yang boleh tampil. Jabatan tidak dikenali masuk Jabatan lainnya. KTA asli dan nomor tidak berubah.</li>
         </ol>
         <div className="mp-actions"><button className="btn primary" onClick={()=>go("admin/member")}>Kelola keanggotaan</button><button className="btn secondary" onClick={()=>go("admin/board")}>Kelola kepengurusan</button></div>

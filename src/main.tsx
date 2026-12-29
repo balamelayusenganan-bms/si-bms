@@ -1,4 +1,4 @@
-import { DuplicatePanel, IdentityCardModal, PublicHierarchy } from "./identity";
+import { DuplicatePanel, IdentityCardModal, PublicHierarchy, BulkIdentityModal } from "./identity";
 import { duplicateReasons, linkedBoardMember, eligibleMain } from "./identity-model";
 import { AdminEngagement } from "./engagement";
 import { releaseVersion } from "./release";
@@ -1891,6 +1891,7 @@ function ModuleView({
   const [attachment, SA] = useState<Entry | null>(null),
     [kta, SK] = useState<Entry | null>(null),
     [identityCard, setIdentityCard] = useState<{member:Entry;board?:Entry}|null>(null),
+    [bulkIdCard, setBulkIdCard] = useState(false),
     [output, SO] = useState<Output | null>(null);
   const makeDoc = async (e: Entry) => {
     const t = templateFor(e, role);
@@ -1945,9 +1946,10 @@ function ModuleView({
           <p>
             {kind === "board"
               ? "Impor CSV tersedia di Pusat tata kelola. Tautkan jabatan dengan data Bala tanpa mendaftar ulang."
-              : "Verifikasi calon sebelum mengaktifkan. Pada anggota aktif, gunakan ikon Cetak KTA. Penerbitan kartu terpisah dari aktivasi akun. Gunakan ikon ID untuk ID card tambahan. Jika ada pengajuan berulang, gunakan Manajemen duplikasi."}
+              : "Verifikasi calon sebelum mengaktifkan. Pada anggota aktif, gunakan ikon Cetak KTA. Penerbitan kartu terpisah dari aktivasi akun. Gunakan ikon ID untuk mengatur foto dan mencetak ID card, atau cetak kolektif. Jika ada pengajuan berulang, gunakan Manajemen duplikasi."}
           </p>
           <div className="guide-actions">
+            <button className="btn primary" onClick={()=>setBulkIdCard(true)}><CreditCard size={17}/> Cetak ID card kolektif</button>
             {kind === "board" && (
               <button
                 className="btn secondary"
@@ -2330,7 +2332,8 @@ function ModuleView({
           onClose={() => SK(null)}
         />
       )}
-      {identityCard && <IdentityCardModal member={identityCard.member} board={identityCard.board} profile={profile} unit={units.find(u=>u.id===(identityCard.board?.data.unitId||identityCard.member.data.unitId))?.title||""} onClose={()=>setIdentityCard(null)}/>}
+      {role==="admin" && identityCard && (()=>{const member=records.find(r=>r.id===identityCard.member.id);const board=identityCard.board?records.find(r=>r.id===identityCard.board!.id):undefined;if(!member||!eligibleMain(member)||(identityCard.board&&(!board||linkedBoardMember(board,records)?.id!==member.id)))return <div className="notice">Data identitas berubah atau tidak aktif. <button className="btn secondary" onClick={()=>setIdentityCard(null)}>Tutup</button></div>;return <IdentityCardModal key={member.id+":"+(board?.id||"")} member={member} board={board} profile={profile} unit={units.find(u=>u.id===(board?.data.unitId||member.data.unitId))?.title||""} onClose={()=>setIdentityCard(null)}/>;})()}
+      {role==="admin" && bulkIdCard && (kind==="member"||kind==="board") && <BulkIdentityModal records={records} kind={kind} profile={profile} onClose={()=>setBulkIdCard(false)}/>}
       {output && <OutputModal output={output} onClose={() => SO(null)} />}
       {editing && (
         <div className="modal-backdrop">

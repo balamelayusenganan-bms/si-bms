@@ -1,6 +1,6 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.2.1
+Versi panduan ditinjau: 2.2.2
 Tanggal: 28 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
@@ -12,6 +12,7 @@ Tanggal: 28 Desember 2026
 - [ ] Jalankan npm run check:guides, npm run build dan pengujian relevan. Uji produksi setelah push dengan data yang diizinkan. Catat batasan.
 
 ## Riwayat
+- 2.2.2 — Editor foto identitas, penyimpanan hasil crop JPEG privat per Bala aktif bernomor, profil dan kartu, pengaturan Admin/Bala pemilik, PNG depan/belakang, cetak kolektif A4 tiga pasang per lembar (filter unit/bidang). Migration 2.2.2 menambah bucket privat dan RLS; tidak mengubah nomor, akun, data publik, KTA atau hak pengurus. Panduan Admin/Publik, modul kontekstual, tata kelola, README dan sosialisasi diperbarui.
 - 2.2.1 — Arsip duplikasi (indikasi, pilih data utama, penolakan tercatat, pemulihan dan riwayat), ID card tambahan 54 × 86 mm dua sisi tanpa menyimpan foto, diagram kepengurusan per unit dengan klasifikasi jabatan dan 12 bidang. Migration 2.2.1 aditif. KTA, akun, kewenangan, PWA dan data lama tetap. Panduan Admin/Publik, tata kelola, README dan sosialisasi ditinjau/perbarui.
 - 2.2.0 — Partisipasi & layanan Bala: konfirmasi iuran sukarela dan bukti penerimaan digital, notifikasi dalam aplikasi, RSVP dan kehadiran aktual, usulan program, perpustakaan teks/PDF privat. Migrasi baru 2.2.0 aditif setelah 2.1.8; tidak mengubah akun, KTA, atau secret. Peran Admin Utama dan Bendahara (konfirmasi iuran saja), program/keputusan tetap sesuai AD/ART. Panduan Admin, Publik, kontekstual dan materi sosialisasi ditinjau; PWA 2.1.10 dipertahankan.
 - 2.1.10 — PWA auto-update: version.json dibuat dari releaseVersion saat build, pemeriksaan online saat buka/kembali aktif dan interval 3 menit, service worker updateViaCache none dan aktivasi otomatis, reload hanya halaman baca aman, pemberitahuan/manual pada halaman kerja, pencegah loop, cache hanya aset offline. Tidak ada SQL baru. Panduan Admin/Publik, tata kelola, README dan sosialisasi ditinjau.
