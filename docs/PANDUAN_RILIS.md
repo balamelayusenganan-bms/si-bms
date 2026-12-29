@@ -1,6 +1,6 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.2.6
+Versi panduan ditinjau: 2.2.7
 Tanggal: 29 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
@@ -37,3 +37,9 @@ Tanggal: 29 Desember 2026
 - Bendahara: transaksi, bukti, iuran, saldo awal satu kas dan satu bank, transfer/pembalikan, rekonsiliasi, CSV dan draf laporan. Saldo awal sebelum transaksi pada tanggal mulai; jangan hitung saldo lama dua kali.
 - Ketua: antrean dan monitoring; pengeluaran di atas batas tetap perlu keputusan rapat; LPJ tahunan diperiksa Dewan Pakar. Admin hanya mencatat keputusan eksternal sah dengan nama, referensi dan tanggal; bukan menggantikan pejabat. Pengaduan rahasia tetap hanya penerima dan pelapor.
 - Panduan operasional tiap peran tersedia di menu; Admin dapat membaca semuanya. Portal publik tidak berganti alur, panduan publik ditinjau dan keterangan petugas identitas diperbarui.
+
+## 2.2.7 — User & Access Management
+- Admin → Manajemen Akun Pengurus. Buat akun, tautkan Auth lama belum berperan (nonaktif, reset, aktifkan), ubah peran/bidang, tautkan referensi identitas, reset, nonaktifkan/aktifkan. Akun lama berperan diadopsi otomatis. Admin Utama dan Bala dilindungi. Jalur UUID lama ditutup agar tidak melewati kontrol baru.
+- Pengurus → Keamanan akun, ubah password dengan verifikasi password lama dan login ulang. Reset gagal mengunci akses, password tidak disimpan di aplikasi. Sesi lama diblokir dengan session_id dan waktu pembuatan sesi, termasuk refresh lama.
+- PWA tetap tidak memuat ulang formulir pengelolaan akun. Publik: alur tetap, panduan membedakan login Bala dan pengurus. Panduan Admin, operasional, tata kelola, README serta materi sosialisasi ditinjau dan diperbarui.
+- Migrasi 2.2.7 wajib, endpoint baru memakai konfigurasi server yang sudah ada. Uji produksi sebelum memberikan akun.

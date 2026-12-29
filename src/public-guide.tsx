@@ -302,7 +302,7 @@ export function PublicGuide({
           <h2>Menjadi anggota BMS</h2>
           <p>
             Calon anggota dapat mengajukan pendaftaran sendiri melalui website,
-            tanpa akun pengurus. Jika kesulitan, hubungi sekretariat agar
+            tanpa akun pengurus. Akun pengurus menggunakan email terpisah; penautan identitas tidak mengganti akun pribadi Bala. Jika kesulitan, hubungi sekretariat agar
             pendataan dapat dibantu.
           </p>
           <ol className="public-steps">

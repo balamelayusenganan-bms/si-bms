@@ -1,6 +1,6 @@
 {
   "name": "si-bms",
-  "version": "2.2.6",
+  "version": "2.2.7",
   "private": true,
   "type": "module",
   "scripts": {
@@ -28,7 +28,9 @@
     "test:v224": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 BMS_TEST_V221=1 BMS_TEST_V222=1 BMS_TEST_V224=1 node tests/schema-v21-test.mjs",
     "test:v225": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 BMS_TEST_V221=1 BMS_TEST_V222=1 BMS_TEST_V224=1 BMS_TEST_V225=1 node tests/schema-v21-test.mjs",
     "test:v226": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 BMS_TEST_V221=1 BMS_TEST_V222=1 BMS_TEST_V224=1 BMS_TEST_V225=1 BMS_TEST_V226=1 node tests/schema-v21-test.mjs",
-    "test:cash": "node --experimental-strip-types tests/cash-model-test.mjs"
+    "test:cash": "node --experimental-strip-types tests/cash-model-test.mjs",
+    "test:v227": "BMS_TEST_V214=1 BMS_TEST_V216=1 BMS_TEST_V218=1 BMS_TEST_V220=1 BMS_TEST_V221=1 BMS_TEST_V222=1 BMS_TEST_V224=1 BMS_TEST_V225=1 BMS_TEST_V226=1 BMS_TEST_V227=1 node tests/schema-v21-test.mjs",
+    "test:staff-account": "node --experimental-strip-types tests/staff-account-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

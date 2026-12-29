@@ -4,7 +4,6 @@ import { CheckCircle2, FileText, Upload, ShieldCheck } from "lucide-react";
 import {
   bidang,
   bidangName,
-  roleLabels,
   quorum,
   localDate,
   workdayDeadline,
@@ -19,11 +18,8 @@ import {
   modules,
 } from "./model";
 import {
-  assignRole,
   approveRecord,
   importBoard,
-  listAssignments,
-  UserAssignment,
   demo,
   saveRecord,
 } from "./api";
@@ -139,21 +135,6 @@ export function GovernanceView({
   const [month, M] = useState("");
   const [err, E] = useState("");
   const [busy, B] = useState(false);
-  const [assignments, A] = useState<UserAssignment[]>([]);
-  const [uid, U] = useState("");
-  const [selectedRole, R] = useState<Role>("koordinator");
-  const [code, C] = useState("B01");
-  const [member, S] = useState("");
-  async function load() {
-    try {
-      A(await listAssignments());
-    } catch (e) {
-      E((e as Error).message);
-    }
-  }
-  useEffect(() => {
-    if (role === "admin") void load();
-  }, [role]);
   const dated = records.filter(
     (e) =>
       e.kind === "finance" &&
@@ -436,131 +417,8 @@ export function GovernanceView({
         <>
           <section className="panel">
             <h2>Hak akses akun</h2>
-            <p>
-              Buat akun di Supabase Authentication → Users dahulu. Salin UUID
-              akun, pilih peran, dan kaitkan ke bidang atau Bala aktif. Jangan
-              masukkan kata sandi ke sistem ini.
-            </p>
-            <form
-              className="gov-form"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                E("");
-                B(true);
-                try {
-                  await assignRole({
-                    user_id: uid.trim(),
-                    role: selectedRole,
-                    bidang_code: selectedRole === "koordinator" ? code : null,
-                    member_id: selectedRole === "bala" ? member : null,
-                  });
-                  await load();
-                  U("");
-                } catch (e) {
-                  E((e as Error).message);
-                } finally {
-                  B(false);
-                }
-              }}
-            >
-              <label>
-                UUID akun Auth
-                <input
-                  required
-                  value={uid}
-                  onChange={(e) => U(e.target.value)}
-                  placeholder="UUID dari Supabase"
-                />
-              </label>
-              <label>
-                Peran
-                <select
-                  value={selectedRole}
-                  onChange={(e) => R(e.target.value as Role)}
-                >
-                  {Object.entries(roleLabels).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {selectedRole === "koordinator" && (
-                <label>
-                  Bidang
-                  <select value={code} onChange={(e) => C(e.target.value)}>
-                    {bidang.map(([k, n]) => (
-                      <option key={k} value={k}>
-                        {k} · {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {selectedRole === "bala" && (
-                <label>
-                  Bala aktif
-                  <select
-                    required
-                    value={member}
-                    onChange={(e) => S(e.target.value)}
-                  >
-                    <option value="">Pilih anggota</option>
-                    {records
-                      .filter(
-                        (e) => e.kind === "member" && e.status === "Aktif",
-                      )
-                      .map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.title} · {e.member_number}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              )}
-              <button className="btn primary" disabled={busy}>
-                Simpan hak akses
-              </button>
-            </form>
-            {err && <p className="error">{err}</p>}
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>UUID</th>
-                    <th>Peran</th>
-                    <th>Bidang / Bala</th>
-                    <th>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {assignments.map((a) => (
-                    <tr key={a.user_id}>
-                      <td>{a.user_id}</td>
-                      <td>{roleLabels[a.role]}</td>
-                      <td>
-                        {a.bidang_code ||
-                          records.find((x) => x.id === a.member_id)?.title ||
-                          "—"}
-                      </td>
-                      <td>
-                        <button
-                          className="text-btn"
-                          onClick={() => {
-                            U(a.user_id);
-                            R(a.role);
-                            C(a.bidang_code || "B01");
-                            S(a.member_id || "");
-                          }}
-                        >
-                          Ubah
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <p>Manajemen Akun Pengurus kini tersedia langsung di SI-BMS. Akun lama yang sudah memiliki peran muncul otomatis. Buat, ubah, reset, nonaktifkan/aktifkan dan tautkan referensi Bala di menu tersebut.</p>
+            <div className="guide-actions"><button className="btn primary" onClick={()=>go("admin/staff-accounts")}>Buka Manajemen Akun Pengurus</button><button className="btn secondary" onClick={()=>go("admin/accounts")}>Akun & layanan Bala</button></div>
           </section>
           <BoardImport records={records} refresh={refresh} />
         </>
@@ -893,7 +751,7 @@ export function GovernanceGuide() {
           Saat ini cukup Admin Utama. Tautkan pengurus dan buat akun Bala aktif
           berdasarkan nomor anggota melalui Akun & layanan Bala, satuan atau
           kolektif melalui akun layanan pribadi. Periksa popup hasil dan antrean pengiriman; password awal seragam pilihan admin atau password unik otomatis dikirim secara privat dan ditandai setelah dikirim. Password seragam bergantung pada integritas anggota; jangan membuka akun orang lain. Akses sosialisasi lama hanya untuk transisi. Bagikan daftar KTA
-          secara internal tanpa kata sandi. Aktifkan akun Sekretaris, Bendahara dan Ketua Umum melalui Hak akses akun. Koordinator bidang menyusul.
+          secara internal tanpa kata sandi. Aktifkan akun Sekretaris, Bendahara dan Ketua Umum melalui Manajemen Akun Pengurus. Koordinator bidang menyusul.
         </li>
         <li>
           Catat forum, daftar hadir, kuorum, berita acara dan keputusan.

@@ -442,7 +442,7 @@ export async function signIn(
   }
   if (!r) {
     await supabase.auth.signOut();
-    throw Error("Akun belum memiliki peran pengurus. Hubungi admin.");
+    throw Error("Akun belum memiliki akses aktif atau sesi lama sudah dicabut. Hubungi Admin Utama.");
   }
   return r;
 }

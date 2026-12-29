@@ -148,7 +148,7 @@ const roleSteps: Partial<
       [
         "Riwayat keputusan",
         "audit",
-        "Periksa audit dan dokumentasi. Jangan berbagi password akun pengurus.",
+        "Periksa audit dan dokumentasi. Jangan berbagi password akun pengurus. Ganti password sendiri melalui Keamanan akun.",
       ],
     ],
   },
@@ -169,13 +169,12 @@ export function RoleGuide({ role, go }: { role: Role; go: Go }) {
           <p>Alur pekerjaan harian, pemeriksaan, dan pertanggungjawaban.</p>
         </div>
       </div>
+      <section className="panel"><h2>Login dan keamanan akun</h2><p>Masuk melalui halaman login yang sama menggunakan email pengurus dan password pribadi. Jika password lupa, hubungi Admin Utama untuk reset. Jika peran/bidang berubah atau akun diaktifkan kembali, login ulang. Ganti password sendiri melalui menu Keamanan akun; Admin Utama dilindungi dan menggunakan jalur Supabase.</p>{link(go,"security","Keamanan akun")}</section>
       {role === "admin" && (
         <section className="panel">
           <h2>Pengelolaan akun pengurus</h2>
           <p>
-            Buat akun email dan password tersendiri di Supabase Authentication →
-            Users, salin UUID, buka Pusat tata kelola → Hak akses akun, tetapkan
-            Sekretaris, Bendahara atau Ketua Umum. Akun pribadi Bala tetap
+            Buka Manajemen Akun Pengurus → Buat akun pengurus. Isi email login, password awal, peran dan relasi Bala opsional. Akun Auth lama yang sudah berperan tampil otomatis. Untuk akun lama belum berperan, tautkan nonaktif, reset, lalu aktifkan. Akun pribadi Bala tetap
             terpisah. Login pengurus pada halaman yang sama menggunakan email.
             Jangan gunakan password bersama. Admin dapat melakukan seluruh input
             operasional, pengelolaan kartu dan kas; untuk keputusan yang sudah
@@ -184,7 +183,7 @@ export function RoleGuide({ role, go }: { role: Role; go: Go }) {
             dan penerima. Perbarui kebijakan privasi organisasi untuk
             mencantumkan akses foto oleh Sekretaris yang berwenang.
           </p>
-          {link(go, "governance", "Hak akses akun")}
+          {link(go, "staff-accounts", "Manajemen Akun Pengurus")}
         </section>
       )}
       {roles.map((r) => {

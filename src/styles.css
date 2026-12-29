@@ -3550,3 +3550,6 @@ td strong {
  body:has(.bulk-kta-modal) .bulk-kta-page{page:bms-kta;display:grid!important;grid-template-columns:repeat(2,85.6mm)!important;gap:3mm!important;justify-content:center!important;justify-items:center!important;break-inside:avoid!important;break-after:page!important}
  body:has(.bulk-kta-modal) .bulk-kta-page:last-child{break-after:auto!important}
 }
+
+/* 2.2.7 staff account management */
+.staff-password{display:flex;gap:8px;align-items:center}.staff-password input{min-width:0;flex:1}.staff-password .btn{flex-shrink:0;padding:10px}.staff-row-actions{gap:6px;min-width:210px}.staff-row-actions .btn{padding:6px 10px;font-size:12px}.staff-row-actions svg{flex-shrink:0}

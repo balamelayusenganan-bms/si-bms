@@ -1,3 +1,4 @@
+import {StaffAccounts,StaffSecurity} from "./staff-accounts";
 import {rpc} from "./member-api";
 import {RoleGuide,RoleWork,CardRegister,ExecutiveDesk} from "./operations";
 import {CashWorkspace} from "./cash-workspace";
@@ -262,7 +263,24 @@ function App() {
     });
     return () => subscription.unsubscribe();
   }, []);
-  const admin = page.startsWith("admin"),
+  // Recheck effective privileges on focus and every 30 seconds for staff.
+  // RLS already denies a revoked session immediately; clear downloaded view on detection.
+  useEffect(()=>{
+    if(!supabase||!role||role==="admin"||role==="bala")return;
+    const client=supabase;let cancelled=false,checking=false;
+    const checkAccess=async()=>{
+      if(cancelled||checking||document.visibilityState==="hidden")return;
+      checking=true;
+      try{const effective=await currentRole();if(!cancelled&&effective!==role){
+        recordsEpoch.current++;SR(null);SD([]);ST("Hak akses berubah atau akun tidak aktif. Silakan masuk kembali.");
+        go("login");await client.auth.signOut({scope:"local"});
+      }}catch{/* network error is not a confirmed revocation */}finally{checking=false}
+    };
+    const timer=setInterval(()=>void checkAccess(),30000);
+    window.addEventListener("focus",checkAccess);document.addEventListener("visibilitychange",checkAccess);
+    return ()=>{cancelled=true;clearInterval(timer);window.removeEventListener("focus",checkAccess);document.removeEventListener("visibilitychange",checkAccess)};
+  },[role]);
+    const admin = page.startsWith("admin"),
     current = page.split("/")[1] || "dashboard";
   const allowed = (k: Kind) => !!role && canReadKind(k, role);
   const incomingKinds: Kind[] =
@@ -568,8 +586,10 @@ function App() {
               </button>
             )}
             {["admin","bendahara"].includes(role) && <button className={"side-item "+(current==="engagement"?"active":"")} onClick={()=>go("admin/engagement")}><Users /> Partisipasi & layanan Bala</button>}
+            <button className={"side-item "+(current==="security"?"active":"")} onClick={()=>go("admin/security")}><ShieldCheck/> Keamanan akun</button>
             {role === "admin" && (
               <>
+                <button className={"side-item "+(current==="staff-accounts"?"active":"")} onClick={()=>go("admin/staff-accounts")}><Users/> Manajemen Akun Pengurus</button>
                 <button
                   className={
                     "side-item " + (current === "accounts" ? "active" : "")
@@ -629,7 +649,7 @@ function App() {
               <div>
                 <small>SI-BMS {releaseVersion} / Tata kelola AD/ART</small>
                 <strong>
-                  {current==="cards"?"Register & cetak identitas":current==="cash"?"Buku kas & bank":current==="approvals"?"Antrean persetujuan":current==="role-guide"?"Panduan operasional kerja":current === "engagement" ? "Partisipasi & layanan Bala" : current === "accounts"
+                  {current==="staff-accounts"?"Manajemen Akun Pengurus":current==="security"?"Keamanan akun":current==="cards"?"Register & cetak identitas":current==="cash"?"Buku kas & bank":current==="approvals"?"Antrean persetujuan":current==="role-guide"?"Panduan operasional kerja":current === "engagement" ? "Partisipasi & layanan Bala" : current === "accounts"
                     ? "Akun & layanan Bala"
                     : current === "governance"
                       ? "Pusat tata kelola"
@@ -677,7 +697,7 @@ function App() {
                   )}
                 </div>
               )}
-              {current==="cards"&&["admin","sekretaris"].includes(role)?<CardRegister records={records} profile={profile} go={go}/>:current==="cash"&&["admin","bendahara","ketua"].includes(role)?<CashWorkspace records={records} role={role} refresh={()=>reload()} go={go}/>:current==="approvals"&&["admin","ketua"].includes(role)?<ExecutiveDesk role={role} records={records} refresh={()=>reload()} go={go}/>:current==="role-guide"&&["admin","sekretaris","bendahara","ketua"].includes(role)?<RoleGuide role={role} go={go}/>:current === "engagement" && ["admin","bendahara"].includes(role) ? <AdminEngagement role={role} refresh={()=>reload()} /> : current === "accounts" && role === "admin" ? (
+              {current==="staff-accounts"&&role==="admin"?<StaffAccounts records={records} go={go}/>:current==="security"&&role!=="bala"?<StaffSecurity role={role} onDone={()=>{void logout()}}/>:current==="cards"&&["admin","sekretaris"].includes(role)?<CardRegister records={records} profile={profile} go={go}/>:current==="cash"&&["admin","bendahara","ketua"].includes(role)?<CashWorkspace records={records} role={role} refresh={()=>reload()} go={go}/>:current==="approvals"&&["admin","ketua"].includes(role)?<ExecutiveDesk role={role} records={records} refresh={()=>reload()} go={go}/>:current==="role-guide"&&["admin","sekretaris","bendahara","ketua"].includes(role)?<RoleGuide role={role} go={go}/>:current === "engagement" && ["admin","bendahara"].includes(role) ? <AdminEngagement role={role} refresh={()=>reload()} /> : current === "accounts" && role === "admin" ? (
                 <AdminMemberHub
                   records={records}
                   refresh={() => reload()}
@@ -1688,6 +1708,7 @@ function Dashboard({
           </div>
         </section>
       )}
+      {role==="admin"&&<section className="panel"><h2>Manajemen Akun Pengurus</h2><p>Buat akun Ketua Umum, Sekretaris dan Bendahara langsung dari SI-BMS.</p><button className="btn primary" onClick={()=>go("admin/staff-accounts")}><Users size={17}/> Kelola akun pengurus</button></section>}
       <RoleWork records={records} role={role} go={go} />
       <GovernanceSummary records={records} role={role} go={go} />
       <div className="metric-grid">
