@@ -903,7 +903,7 @@ export function GovernanceGuide() {
           Relasikan program/kegiatan dan transaksi.
         </li>
         <li>
-          Verifikasi duplikasi dengan identitas nyata; arsipkan hanya pengajuan belum bernomor, pertahankan anggota utama. Pemulihan kembali ke antrean verifikasi, bukan otomatis aktif. ID card pengurus memerlukan jabatan aktif yang tertaut ke Bala aktif; QR hanya menguji keanggotaan. Foto hasil crop tersimpan privat per Bala, dipakai untuk profil dan kartu. Admin mengoreksi foto atas izin Bala; cetak kolektif dari Keanggotaan/Kepengurusan dengan filter, tinjau hasil serta periksa ukuran fisik. Diagram publik mengelompokkan jabatan sesuai data aktif, unit dan kode bidang tanpa menetapkan kewenangan baru.
+          Verifikasi duplikasi dengan identitas nyata; arsipkan hanya pengajuan belum bernomor, pertahankan anggota utama. Pemulihan kembali ke antrean verifikasi, bukan otomatis aktif. ID card pengurus memerlukan jabatan aktif yang tertaut ke Bala aktif; QR hanya menguji keanggotaan. Foto hasil crop tersimpan privat per Bala, dipakai untuk profil dan kartu. Admin mengoreksi foto atas izin Bala; cetak kolektif dari Keanggotaan/Kepengurusan dengan filter, tinjau hasil serta periksa ukuran fisik. Nama lengkap dan gelar pada ID card otomatis satu baris dengan ukuran huruf menyesuaikan. Diagram publik mengelompokkan jabatan sesuai data aktif, unit dan kode bidang tanpa menetapkan kewenangan baru.
         </li>
         <li>
           Pada Partisipasi & layanan Bala, verifikasi iuran sukarela hanya setelah

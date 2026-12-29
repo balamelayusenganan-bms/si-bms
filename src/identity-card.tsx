@@ -277,7 +277,7 @@ export function IdentityCardModal({
           <p className="notice no-print">
             Foto bersifat privat. Gunakan foto yang benar dan milik Bala
             terkait. QR memeriksa keanggotaan, bukan foto atau jabatan. Cetak 54
-            × 86 mm, skala 100%.
+            × 86 mm, skala 100%. Nama lengkap dan gelar otomatis satu baris.
           </p>
           {isDemo && (
             <p className="notice no-print">
@@ -686,7 +686,7 @@ export function BulkIdentityModal({
             <p>
               Hanya Bala aktif bernomor atau pengurus aktif tertaut yang
               memenuhi syarat. Foto privat tersimpan digunakan otomatis; tanpa
-              foto tampil inisial.
+              foto tampil inisial. Nama lengkap dan gelar otomatis satu baris.
             </p>
             <div className="card-filters">
               <label>

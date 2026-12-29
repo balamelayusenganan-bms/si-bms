@@ -9,7 +9,18 @@ import path from "node:path";
 import os from "node:os";
 import {pathToFileURL} from "node:url";
 globalThis.Image=Image;
-globalThis.document={createElement:(name)=>{assert.equal(name,"canvas");return createCanvas(300,150);}};
+const textDraws=[];let canvasCount=0;
+globalThis.document={createElement:(name)=>{
+ assert.equal(name,"canvas");
+ const canvas=createCanvas(300,150), ctx=canvas.getContext("2d"), canvasId=++canvasCount;
+ const original=ctx.fillText.bind(ctx);
+ ctx.fillText=(text,x,y,maxWidth)=>{
+  const m=ctx.measureText(text);
+  textDraws.push({canvasId,text,x,y,maxWidth,font:ctx.font,width:m.width,inkWidth:2*Math.max(m.actualBoundingBoxLeft||0,m.actualBoundingBoxRight||0)});
+  return maxWidth===undefined?original(text,x,y):original(text,x,y,maxWidth);
+ };
+ return canvas;
+}};
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"bms-canvas-"));
 const output=process.env.BMS_CARD_OUTPUT||dir;
 fs.mkdirSync(output,{recursive:true});
@@ -30,10 +41,34 @@ try{
  const subject={id:"m",member:m,unit:"MABES"};
  const single=await renderCardArtwork(subject,cropped,{image:logo,warning:""},"https://example.invalid/",true);
  const board=await renderCardArtwork({...subject,id:"b",board:b},cropped,{image:logo,warning:""},"https://example.invalid/",true);
+ const nameSamples=[
+ "Bala Contoh A",
+ "BALA CONTOH PANJANG, S. Kep., Ners., M.A.P",
+ "Bala Contoh Dengan Nama Lengkap yang Panjang Sekali, S.Pd., S.H., M.Si., M.Kn., Ph.D.",
+ "Bala "+"W".repeat(180)
+ ];
+ let longName;
+ for(const subjectBoard of [undefined,b]){
+  for(const name of nameSamples){
+   textDraws.length=0;
+   const result=await renderCardArtwork({...subject,board:subjectBoard,member:{...m,title:name}},cropped,{image:logo,warning:""},"https://example.invalid/",true);
+   const inNameRow=textDraws.filter(d=>d.canvasId===canvasCount-1&&d.x===102&&d.y>=169&&d.y<187);
+   assert.equal(inNameRow.length,1,"Nama hanya satu panggilan render");
+   assert.equal(inNameRow[0].text,name,"Nama dan gelar utuh");
+   assert(inNameRow[0].width<=183.1&&inNameRow[0].inkWidth<=183.1,"Nama masuk batas 183 unit");
+   const size=Number.parseFloat(inNameRow[0].font.match(/([0-9.]+)px/)[1]);
+   assert(size<=13.01);
+   if(name===nameSamples[0])assert.equal(size,13);
+   else assert(size<13,"Nama panjang harus mengecil");
+   if(name===nameSamples[1]&&!subjectBoard)longName=result;
+   console.log("PASS one line",subjectBoard?"pengurus":"bala","font",size.toFixed(2),"actual width",inNameRow[0].width.toFixed(2));
+  }
+ }
+ assert.equal(longName.back,single.back,"Nama tidak mengubah QR dan kartu belakang");
  const noPhoto=await renderCardArtwork({...subject,member:{...m,title:"Bala Contoh Beta",member_number:"BMS-DEMO-000002"}},"",{image:logo,warning:""},"https://example.invalid/",true);
- for(const [label,a] of Object.entries({single,board,noPhoto})){
+ for(const [label,a] of Object.entries({single,board,noPhoto,longName})){
    for(const side of ["front","back"]){const data=a[side];assert(data.startsWith("data:image/png;base64,"));const file=Buffer.from(data.split(",")[1],"base64");assert.equal(file.readUInt32BE(16),638);assert.equal(file.readUInt32BE(20),1016);fs.writeFileSync(path.join(output,label+"-"+side+".png"),file);}
  }
  fs.writeFileSync(path.join(output,"crop.png"),Buffer.from(crop.toDataURL().split(",")[1],"base64"));
- console.log("PASS actual canvas rendering, cropped photo transform, PNG 638x1016, three front/back sets; outputs:",output);
+ console.log("PASS actual canvas rendering, cropped photo transform, PNG 638x1016, four front/back sets, single-line name sizing; outputs:",output);
 }finally{fs.rmSync(dir,{recursive:true,force:true});}

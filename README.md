@@ -1,8 +1,14 @@
-# SI-BMS 2.2.2 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.2.3 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.2.2 | Digital Identity & Card Management. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.2.3 | Digital Identity & Card Management — auto-fit nama lengkap. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
 
-## PENTING — upgrade 2.2.1 → 2.2.2
+## PENTING — upgrade 2.2.2 → 2.2.3
+1. Tidak perlu SQL baru, migrasi, Secret, ataupun upload ulang foto. Pastikan 2.2.2 sebelumnya sudah berfungsi.
+2. Ekstrak ZIP ke root repo, timpa source lama, commit/push, tunggu Cloudflare berhasil. Buka kembali aplikasi dan periksa versi 2.2.3.
+3. Buka atau siapkan ulang ID card (satuan dan kolektif). Nama lengkap dan gelar otomatis mengecil berdasarkan lebar teks aktual, tetap satu baris utuh, tanpa titik-titik atau pemotongan. Nama sangat panjang memakai huruf lebih kecil. QR, ukuran fisik, foto, jabatan, data dan nomor KTA tidak diubah.
+4. Unduh ulang PNG atau cetak/simpan PDF; file lama yang sudah diunduh tidak berubah.
+
+## Riwayat — upgrade 2.2.1 → 2.2.2
 1. Cadangkan database dan catat commit. Pastikan migration_2_2_1.sql sudah diterapkan. Jalankan **hanya supabase/migration_2_2_2.sql** di SQL Editor. Bucket private bms-identity-photos dibuat otomatis (JPEG maksimal 1 MB). Jangan ubah menjadi public. Tidak perlu menambah secret atau mengulang migrasi sebelumnya.
 2. Ekstrak ZIP ke root repo, commit/push, tunggu deploy sukses. PWA memeriksa versi secara otomatis; simpan pekerjaan sebelum update.
 3. Admin → Keanggotaan → ikon ID pada Bala aktif; Kepengurusan → ikon ID pada pengurus aktif tertaut. Bala → Profil → Atur foto / ID card atau KTA & ID card → Atur foto / cetak ID card.

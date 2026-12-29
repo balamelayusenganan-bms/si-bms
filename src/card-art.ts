@@ -81,6 +81,41 @@ function block(
   ctx.textAlign = align;
   lines.forEach((line, i) => ctx.fillText(line, x, y + i * size * 1.13));
 }
+// Name and titles share one line; measure the actual font, not character count.
+function nameLine(ctx: CanvasRenderingContext2D, name: string) {
+  const text = name.replace(/\s+/g, " ").trim();
+  if (!text) return;
+  const maxSize = 13,
+    maxWidth = W - 20,
+    target = maxWidth - 1;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.fillStyle = LIGHT;
+  const measuredWidth = (size: number) => {
+    font(ctx, size, true);
+    const m = ctx.measureText(text);
+    // Include overhanging glyphs while keeping the name centred.
+    return Math.max(
+      m.width,
+      2 * Math.max(m.actualBoundingBoxLeft || 0, m.actualBoundingBoxRight || 0),
+    );
+  };
+  let size = maxSize;
+  if (measuredWidth(size) > target) {
+    let low = 0.1,
+      high = maxSize;
+    for (let i = 0; i < 24; i++) {
+      const mid = (low + high) / 2;
+      if (measuredWidth(mid) <= target) low = mid;
+      else high = mid;
+    }
+    size = low;
+  }
+  font(ctx, size, true);
+  // A single draw call, without wrapping or ellipsis. Keep the original row.
+  ctx.fillText(text, W / 2, 169 + (maxSize - size) / 2, target);
+  ctx.restore();
+}
 function base(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, W, H);
@@ -230,7 +265,7 @@ export async function renderCardArtwork(
       GOLD,
       true,
     );
-  block(ctx, member.title, W / 2, 169, W - 20, 38, 13, LIGHT, true);
+  nameLine(ctx, member.title);
   block(
     ctx,
     board?.data.position || member.data.memberType || "Bala aktif",
