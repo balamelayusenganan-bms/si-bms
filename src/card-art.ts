@@ -1,9 +1,8 @@
 import QRCode from "qrcode";
 import { safeUrl, type Profile } from "./model";
-import { bidangName } from "./adart";
 import { KTA_MOTTO } from "./kta-brand";
 import { loadPhotoImage } from "./identity-photo";
-import type { CardSubject } from "./card-model";
+import { cardOfficeLabel, type CardSubject } from "./card-model";
 export type CardArtwork = { front: string; back: string; warning: string };
 const W = 204,
   H = 325,
@@ -266,9 +265,10 @@ export async function renderCardArtwork(
       true,
     );
   nameLine(ctx, member.title);
+  const officeLabel = cardOfficeLabel(subject);
   block(
     ctx,
-    board?.data.position || member.data.memberType || "Bala aktif",
+    officeLabel.position,
     W / 2,
     209,
     W - 18,
@@ -277,10 +277,10 @@ export async function renderCardArtwork(
     GOLD,
     true,
   );
-  if (board?.data.bidang)
+  if (officeLabel.bidang)
     block(
       ctx,
-      bidangName(board.data.bidang),
+      officeLabel.bidang,
       W / 2,
       233,
       W - 18,

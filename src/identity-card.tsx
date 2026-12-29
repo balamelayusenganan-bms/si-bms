@@ -11,10 +11,14 @@ import {
 import { demo } from "./api";
 import { type Entry, type Profile } from "./model";
 import { bidang } from "./adart";
+import { ownCardOffices } from "./member-api";
 import { KTA_MOTTO } from "./kta-brand";
 import { eligibleMain } from "./identity-model";
 import {
   cardSubjects,
+  cardOfficeLabel,
+  selectedOffice,
+  type CardOffice,
   filterSubjects,
   pagesOfCards,
   dragCrop,
@@ -80,12 +84,16 @@ export function IdentityCardModal({
   profile,
   unit,
   board,
+  offices,
+  own = false,
   onClose,
 }: {
   member: Entry;
   profile: Profile;
   unit: string;
   board?: Entry;
+  offices?: CardOffice[];
+  own?: boolean;
   onClose: () => void;
 }) {
   const [saved, setSaved] = useState(""),
@@ -97,17 +105,58 @@ export function IdentityCardModal({
     [error, E] = useState(""),
     [art, A] = useState<CardArtwork>(),
     [artError, AE] = useState(""),
-    [reload, R] = useState(0);
+    [reload, R] = useState(0),
+    [ownOffices, setOwnOffices] = useState<CardOffice[]>([]),
+    [officeReady, setOfficeReady] = useState(!own),
+    [officeError, setOfficeError] = useState(""),
+    [officeChoice, setOfficeChoice] = useState(""),
+    [officeReload, setOfficeReload] = useState(0),
+    [renderedKey, setRenderedKey] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null),
     drag = useRef<{ x: number; y: number } | null>(null),
     locked = useRef(false);
+  const available = own ? ownOffices : offices || [];
+  const office = board ? undefined : selectedOffice(available, officeChoice);
   const subject: CardSubject = {
     id: board?.id || member.id,
     member,
     board,
-    unit,
+    office,
+    unit: office?.unitName || unit,
   };
   const valid = eligibleMain(member);
+  const artKey = JSON.stringify([member.id, member.title, member.member_number,
+    member.verification_token, subject.unit, board?.id, board?.data.position,
+    board?.data.bidang, board?.data.start, board?.data.end, office, profile.logo, saved]);
+  const currentArt = officeReady && renderedKey === artKey ? art : undefined;
+  useEffect(() => {
+    if (!own) return;
+    let active = true, inFlight = false;
+    setOfficeReady(false);
+    setOfficeError("");
+    const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const rows = await ownCardOffices(member);
+        if (!Array.isArray(rows)) throw Error("Data jabatan tidak valid.");
+        if (active) {
+          setOwnOffices(rows);
+          setOfficeReady(true);
+          setOfficeError("");
+        }
+      } catch (e) {
+        if (active) {
+          setOfficeReady(false);
+          setOfficeError("Jabatan belum dapat dimuat. Hubungi admin atau coba lagi. " + err(e));
+        }
+      } finally { inFlight = false; }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [own, member.id, officeReload]);
   useEffect(() => {
     let active = true;
     setLoaded(false);
@@ -134,11 +183,11 @@ export function IdentityCardModal({
     let active = true;
     A(undefined);
     AE("");
-    if (loaded && valid)
+    if (loaded && valid && officeReady)
       makeCardLogo(profile)
         .then((logo) => renderCardArtwork(subject, saved, logo, base(), isDemo))
         .then((v) => {
-          if (active) A(v);
+          if (active) { A(v); setRenderedKey(artKey); }
         })
         .catch((e) => {
           if (active) AE(err(e));
@@ -146,23 +195,7 @@ export function IdentityCardModal({
     return () => {
       active = false;
     };
-  }, [
-    loaded,
-    saved,
-    valid,
-    member.id,
-    member.title,
-    member.member_number,
-    member.verification_token,
-    member.data.memberType,
-    board?.id,
-    board?.data.position,
-    board?.data.bidang,
-    board?.data.start,
-    board?.data.end,
-    unit,
-    profile.logo,
-  ]);
+  }, [loaded, valid, officeReady, artKey]);
   useEffect(() => {
     const c = canvas.current?.getContext("2d");
     if (c && source) drawCrop(c, source, crop);
@@ -253,7 +286,7 @@ export function IdentityCardModal({
     if (!source || confirm("Tutup tanpa menyimpan penyesuaian foto?"))
       onClose();
   };
-  const printable = !!art && valid && loaded && !source && !busy;
+  const printable = !!currentArt && valid && loaded && !source && !busy;
   return (
     <div className="modal-backdrop print-modal id-print-modal">
       <div
@@ -285,6 +318,24 @@ export function IdentityCardModal({
               Supabase.
             </p>
           )}
+          <section className="photo-editor no-print">
+            <h3>Jabatan & bidang pada ID card</h3>
+            {!officeReady ? (
+              <p role={officeError ? "alert" : "status"} className={officeError ? "error" : "muted"}>{officeError || "Memeriksa kepengurusan…"}</p>
+            ) : (
+              <>
+                <p><strong>{cardOfficeLabel(subject).position}</strong>{cardOfficeLabel(subject).bidang ? " · " + cardOfficeLabel(subject).bidang : ""} · {subject.unit || "Unit belum ditentukan"}</p>
+                {!board && available.length > 1 && <label className="eng-field">
+                  <strong>Pilih jabatan yang tercatat</strong>
+                  <select value={office?.id || ""} disabled={busy} onChange={e => setOfficeChoice(e.target.value)}>
+                    {available.map(o => <option key={o.id} value={o.id}>{o.position}{o.bidang ? " · " + cardOfficeLabel({...subject,office:o}).bidang : ""}{o.unitName ? " · " + o.unitName : ""}</option>)}
+                  </select>
+                </label>}
+                <p className="muted">Diambil dari kepengurusan aktif yang tertaut. Jika tidak ada jabatan aktif, kartu menampilkan Anggota. Perubahan data melalui admin.</p>
+              </>
+            )}
+            {officeError && <button type="button" className="btn secondary" onClick={() => setOfficeReload(n => n+1)}>Muat ulang jabatan</button>}
+          </section>
           <section className="photo-editor no-print">
             <div className="identity-head">
               <div>
@@ -496,13 +547,13 @@ export function IdentityCardModal({
               {artError}
             </p>
           )}
-          {art?.warning && <p className="notice no-print">{art.warning}</p>}
+          {currentArt?.warning && <p className="notice no-print">{currentArt.warning}</p>}
           <div
             className={
               "print-sheet identity-sheet " + (!printable ? "id-not-ready" : "")
             }
           >
-            <Artwork subject={subject} art={art} />
+            <Artwork subject={subject} art={currentArt} />
           </div>
         </div>
         <footer className="no-print identity-footer">
@@ -654,7 +705,7 @@ export function BulkIdentityModal({
       now.member.title !== s.member.title ||
       now.member.member_number !== s.member.member_number ||
       now.member.verification_token !== s.member.verification_token ||
-      now.member.data.memberType !== s.member.data.memberType ||
+      JSON.stringify(now.office) !== JSON.stringify(s.office) ||
       now.unit !== s.unit ||
       JSON.stringify(now.board?.data) !== JSON.stringify(s.board?.data)
     );
@@ -686,7 +737,7 @@ export function BulkIdentityModal({
             <p>
               Hanya Bala aktif bernomor atau pengurus aktif tertaut yang
               memenuhi syarat. Foto privat tersimpan digunakan otomatis; tanpa
-              foto tampil inisial. Nama lengkap dan gelar otomatis satu baris.
+              foto tampil inisial. Nama lengkap dan gelar otomatis satu baris. ID Bala menggunakan satu jabatan aktif (unit anggota dahulu, masa bakti terbaru); pilih jabatan lain melalui cetak satuan.
             </p>
             <div className="card-filters">
               <label>
@@ -710,8 +761,7 @@ export function BulkIdentityModal({
                   ))}
                 </select>
               </label>
-              {kind === "board" && (
-                <label>
+              {(<label>
                   Bidang
                   <select
                     value={field}
@@ -764,7 +814,8 @@ export function BulkIdentityModal({
                       <strong>{r.member.title}</strong>
                       <small>
                         {r.member.member_number} · {r.unit}
-                        {r.board ? " · " + r.board.data.position : ""}
+                        {" · " + cardOfficeLabel(r).position}
+                        {cardOfficeLabel(r).bidang ? " · " + cardOfficeLabel(r).bidang : ""}
                       </small>
                     </span>
                   </label>

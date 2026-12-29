@@ -502,8 +502,30 @@ if(process.env.BMS_TEST_V216==="1"){
       await as('authenticated',uid218);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[t.id]);
       await as('anon');await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);
       const pf=(await db.query('select public.public_feed() as v')).rows[0].v;assert(!JSON.stringify(pf).includes('photo.jpg'));
+      if(process.env.BMS_TEST_V224==="1"){
+        await db.exec('reset role');const m224=fs.readFileSync(new URL('../supabase/migration_2_2_4.sql',import.meta.url),'utf8');await db.exec(m224);await db.exec(m224);
+        await as('authenticated',ids.admin);
+        const year=new Date().getFullYear();const currentStart=(year-1)+'-01-01',previousStart=(year-2)+'-01-01',termEnd=(year+1)+'-12-31';
+        const current=await add('board','Jabatan Aktif Uji','Aktif',{position:'Wakil Ketua',bidang:'B12',unitId:child.id,memberId:canon.id,start:currentStart,end:termEnd,public:'Tidak',description:'RAHASIA'});
+        const previous=await add('board','Jabatan Lama Uji','Aktif',{position:'Sekretaris',unitId:child.id,memberId:canon.id,start:previousStart,end:termEnd});
+        await add('board','Jabatan Kedaluwarsa Uji','Aktif',{position:'Jabatan kedaluwarsa',memberId:canon.id,end:'2000-01-01'});
+        await add('board','Jabatan Mendatang Uji','Aktif',{position:'Jabatan mendatang',memberId:canon.id,start:'2999-01-01'});
+        await add('board','Jabatan Nonaktif Uji','Nonaktif',{position:'Jabatan nonaktif',memberId:canon.id});
+        await add('board','Jabatan Orang Lain Uji','Aktif',{position:'Jabatan orang lain',memberId:photoSecond.id});
+        const readOffices=()=>db.query('select public.bms_own_card_offices_v224() as v').then(r=>r.rows[0].v);
+        await mustFail('select public.bms_own_card_offices_v224()');
+        await as('authenticated',ids.editor);await mustFail('select public.bms_own_card_offices_v224()');
+        await as('anon');await mustFail('select public.bms_own_card_offices_v224()');
+        await as('authenticated',v2ids.bala);const offices=await readOffices();
+        assert.deepEqual(offices.map(x=>x.id),[current.id,previous.id,publishedBoard.id]);
+        assert.deepEqual(offices[0],{id:current.id,position:'Wakil Ketua',bidang:'B12',unitName:'Cabang',start:currentStart,end:termEnd});
+        assert(!JSON.stringify(offices).includes('RAHASIA'));assert(!JSON.stringify(offices).includes('PRIVATE-DO-NOT-EXPOSE'));
+        await db.query("select set_config('request.jwt.claim.iat','0',false)");await mustFail('select public.bms_own_card_offices_v224()');await db.query("select set_config('request.jwt.claim.iat',$1,false)",[String(Math.floor(Date.now()/1000)+5)]);
+        await as('authenticated',uid218);await mustFail('select public.bms_own_card_offices_v224()');
+        console.log('PASS 2.2.4: rerun, own private linked active offices only, dates, minimal projection, deterministic order, rejects other roles and stale token.');
+      }
       await as('authenticated',ids.admin);const preserved=(await db.query('select member_number,verification_token from public.records where id=$1',[canon.id])).rows[0];assert.equal(preserved.member_number,canon.member_number);assert.equal(preserved.verification_token,canon.verification_token);await db.query("update public.records set status='Nonaktif' where id=$1",[canon.id]);
-      await as('authenticated',v2ids.bala);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);
+      await as('authenticated',v2ids.bala);assert.equal((await photos()).length,0);await mustFail('select public.bms_photo_exists_v222($1)',[canon.id]);if(process.env.BMS_TEST_V224==='1')await mustFail('select public.bms_own_card_offices_v224()');
       await as('authenticated',ids.admin);assert.deepEqual(await photos(),[p2]);
       const still=(await db.query('select member_number,verification_token from public.records where id=$1',[canon.id])).rows[0];assert.equal(still.member_number,canon.member_number);assert.equal(still.verification_token,null);
       console.log('PASS 2.2.2: private JPEG bucket, rerun, admin/own Bala only, fixed path, update and delete RLS, unrelated and inactive denied, no public photo, KTA remains unchanged.');

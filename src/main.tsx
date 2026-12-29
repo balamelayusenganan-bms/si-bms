@@ -1,3 +1,4 @@
+import { cardOffices } from "./card-model";
 import { DuplicatePanel, IdentityCardModal, PublicHierarchy, BulkIdentityModal } from "./identity";
 import { duplicateReasons, linkedBoardMember, eligibleMain } from "./identity-model";
 import { AdminEngagement } from "./engagement";
@@ -2332,7 +2333,7 @@ function ModuleView({
           onClose={() => SK(null)}
         />
       )}
-      {role==="admin" && identityCard && (()=>{const member=records.find(r=>r.id===identityCard.member.id);const board=identityCard.board?records.find(r=>r.id===identityCard.board!.id):undefined;if(!member||!eligibleMain(member)||(identityCard.board&&(!board||linkedBoardMember(board,records)?.id!==member.id)))return <div className="notice">Data identitas berubah atau tidak aktif. <button className="btn secondary" onClick={()=>setIdentityCard(null)}>Tutup</button></div>;return <IdentityCardModal key={member.id+":"+(board?.id||"")} member={member} board={board} profile={profile} unit={units.find(u=>u.id===(board?.data.unitId||member.data.unitId))?.title||""} onClose={()=>setIdentityCard(null)}/>;})()}
+      {role==="admin" && identityCard && (()=>{const member=records.find(r=>r.id===identityCard.member.id);const board=identityCard.board?records.find(r=>r.id===identityCard.board!.id):undefined;if(!member||!eligibleMain(member)||(identityCard.board&&(!board||linkedBoardMember(board,records)?.id!==member.id)))return <div className="notice">Data identitas berubah atau tidak aktif. <button className="btn secondary" onClick={()=>setIdentityCard(null)}>Tutup</button></div>;return <IdentityCardModal key={member.id+":"+(board?.id||"")} member={member} board={board} offices={cardOffices(member,records)} profile={profile} unit={units.find(u=>u.id===(board?.data.unitId||member.data.unitId))?.title||""} onClose={()=>setIdentityCard(null)}/>;})()}
       {role==="admin" && bulkIdCard && (kind==="member"||kind==="board") && <BulkIdentityModal records={records} kind={kind} profile={profile} onClose={()=>setBulkIdCard(false)}/>}
       {output && <OutputModal output={output} onClose={() => SO(null)} />}
       {editing && (

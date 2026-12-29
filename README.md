@@ -1,8 +1,15 @@
-# SI-BMS 2.2.3 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.2.4 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.2.3 | Digital Identity & Card Management — auto-fit nama lengkap. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.2.4 | Digital Identity & Card Management — jabatan dan bidang pada ID card. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
 
-## PENTING — upgrade 2.2.2 → 2.2.3
+## PENTING — upgrade 2.2.3 → 2.2.4
+1. Pastikan migrasi 2.2.2 sudah diterapkan (2.2.3 tidak memiliki SQL). Cadangkan database. Jalankan **hanya supabase/migration_2_2_4.sql** melalui Supabase SQL Editor. Fungsi baca privat menampilkan jabatan milik akun sendiri; tidak mengubah data, jenis Bala, nomor, akun, foto atau QR.
+2. Ekstrak ZIP ke root repository, timpa file, commit/push, tunggu deploy Cloudflare sukses. Buka ulang aplikasi/PWA, pastikan versi 2.2.4.
+3. Admin → Kepengurusan → edit pengurus: pastikan Bala terkait sudah tertaut, status Aktif, jabatan, bidang, unit dan masa bakti benar. ID card Bala kini menampilkan jabatan dan nama bidang dari data tersebut. Tanpa jabatan aktif: Anggota. Jabatan kosong/tidak tertaut/belum mulai/kedaluwarsa tidak diterapkan ke kartu Bala. Jenis Bala tetap tersimpan di data keanggotaan, bukan pada kartu.
+4. Admin → Keanggotaan → ikon ID; Bala → Profil → Atur foto / ID card atau KTA & ID card → Atur foto / cetak ID card. Bila ada beberapa jabatan aktif, pilih dari daftar; default dan cetak kolektif memakai jabatan di unit anggota dahulu, tanggal mulai terbaru, lalu ID stabil. Menu Kepengurusan tetap dapat mencetak kartu pengurus untuk jabatan tertentu. Jika data belum dapat dimuat, muat ulang atau hubungi admin; tombol cetak/unduh dinonaktifkan.
+5. Siapkan ulang kartu kolektif atau buka ulang kartu satuan. Cetak/unduh ulang; file lama tidak berubah. Ukuran 54 × 86 mm dan nama satu baris tetap. QR hanya memeriksa keanggotaan; kartu tidak menetapkan jabatan baru. Lihat docs/UJI_RILIS_2_2_4.md.
+
+## Riwayat — upgrade 2.2.2 → 2.2.3
 1. Tidak perlu SQL baru, migrasi, Secret, ataupun upload ulang foto. Pastikan 2.2.2 sebelumnya sudah berfungsi.
 2. Ekstrak ZIP ke root repo, timpa source lama, commit/push, tunggu Cloudflare berhasil. Buka kembali aplikasi dan periksa versi 2.2.3.
 3. Buka atau siapkan ulang ID card (satuan dan kolektif). Nama lengkap dan gelar otomatis mengecil berdasarkan lebar teks aktual, tetap satu baris utuh, tanpa titik-titik atau pemotongan. Nama sangat panjang memakai huruf lebih kecil. QR, ukuran fisik, foto, jabatan, data dan nomor KTA tidak diubah.

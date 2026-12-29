@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {build} from "esbuild";
 const bundle=await build({entryPoints:["src/card-model.ts"],bundle:true,platform:"node",format:"esm",write:false});
-const {cropGeometry,dragCrop,initialCrop,pagesOfCards,cardSubjects,filterSubjects}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const {cropGeometry,dragCrop,initialCrop,pagesOfCards,cardSubjects,filterSubjects,cardOffices,cardOfficeLabel,selectedOffice}=await import("data:text/javascript;base64,"+Buffer.from(bundle.outputFiles[0].text).toString("base64"));
 const G=(w,h,c)=>cropGeometry(w,h,c,285,330);
 for(const [w,h] of [[1200,800],[800,1200],[570,660]]){
  for(const rotation of [0,90,180,270]){
@@ -20,3 +20,16 @@ const records=[unit,m("1"),m("2","Nonaktif"),m("3"),board("a","1"),board("b","2"
 assert.equal(cardSubjects(records,"member").length,2);
 const b=cardSubjects(records,"board");assert.equal(b.length,1);assert.equal(b[0].id,"a");assert.equal(b[0].unit,"MABES");assert.equal(filterSubjects(b,"BMS-1","MABES","B01").length,1);assert.equal(filterSubjects(b,"","MABES","B02").length,0);
 console.log("PASS crop geometry/rotation/drag bounds, active subject selection, unit/field filter, 3-pair A4 grouping");
+
+const members=cardSubjects(records,"member");
+assert.deepEqual(cardOfficeLabel(members.find(r=>r.id==="1")),{position:"Ketua bidang",bidang:"Sosial dan Kemasyarakatan"});
+assert.deepEqual(cardOfficeLabel(members.find(r=>r.id==="3")),{position:"Anggota",bidang:""});
+const roleA={...board("x","1"),data:{...board("x","1").data,position:"Sekretaris",unitId:"u",start:"2020-01-01"}};
+const roleB={...board("y","1"),data:{...board("y","1").data,position:"Bendahara",unitId:"u",start:"2021-01-01"}};
+const pending={...board("z","1"),data:{...board("z","1").data,start:"2999-01-01"}};
+const all=cardOffices(m("1"),[...records,roleB,roleA,pending]);
+assert.deepEqual(all.map(x=>x.id),["y","x","a"]);
+assert.equal(selectedOffice(all,"x").position,"Sekretaris");
+assert.equal(selectedOffice(all,"missing").id,"y");
+assert.equal(filterSubjects(members,"Sosial","MABES","B01").length,1);
+console.log("PASS ID Bala uses actual current linked job and bidang; no active role => Anggota; multi-role default and selection; member field filter.");

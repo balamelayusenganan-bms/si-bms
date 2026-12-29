@@ -1718,7 +1718,7 @@ export function BalaPortal({
       <footer className="admin-footer">
         <Tagline />
       </footer>
-      {idCard && snapshot?.active && m && <IdentityCardModal member={m} profile={profile} unit={snapshot.unit||""} onClose={()=>setIdCard(false)}/>}
+      {idCard && snapshot?.active && m && <IdentityCardModal key={m.id} own member={m} profile={profile} unit={snapshot.unit||""} onClose={()=>setIdCard(false)}/>}
       {kta && m && (
         <KtaModal
           entry={m}

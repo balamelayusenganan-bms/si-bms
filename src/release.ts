@@ -1,5 +1,5 @@
 // Satu penanda rilis untuk panduan admin dan publik.
-export const releaseVersion = "2.2.3";
+export const releaseVersion = "2.2.4";
 export const guideUpdated = "29 Desember 2026";
 export const guideChanges =
-  "Penyempurnaan ID card: nama lengkap dan gelar otomatis menyesuaikan ukuran huruf agar tetap satu baris. Editor foto privat, cetak satuan/kolektif, PNG, PDF A4, KTA dan PWA tetap tersedia; tanpa migrasi baru.";
+  "ID card Bala menampilkan jabatan dan bidang kepengurusan aktif yang tertaut, bukan jenis Bala. Nama tetap satu baris; foto, KTA, QR, cetak kolektif dan PWA tetap tersedia. Jalankan migration_2_2_4.sql untuk akses jabatan akun pribadi.";

@@ -1,5 +1,6 @@
 import { supabase, demo, saveRecord } from "./api";
 import { Entry, entry, readLocal, writeLocal } from "./model";
+import { cardOffices, type CardOffice } from "./card-model";
 export type InviteRow = {
   member_id: string;
   title: string;
@@ -48,6 +49,10 @@ export async function rpc<T>(
   const { data, error } = await supabase.rpc(name, args);
   if (error) throw Error(error.message);
   return data as T;
+}
+export async function ownCardOffices(member: Entry): Promise<CardOffice[]> {
+  if (!demo) return rpc("bms_own_card_offices_v224");
+  return cardOffices(member, readLocal<Entry[]>("records", []));
 }
 export async function portalSnapshot(): Promise<PortalSnapshot> {
   if (!demo) return rpc("bms_portal_snapshot_v21");

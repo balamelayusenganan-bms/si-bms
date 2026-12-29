@@ -39,7 +39,12 @@ try{
  const m={id:"m",title:"Bala Contoh Alfa",kind:"member",status:"Aktif",member_number:"BMS-DEMO-000001",verification_token:"contoh-tidak-sah",data:{memberType:"Bala Biasa",contact:"PRIVATE-CONTACT"}};
  const b={id:"b",kind:"board",status:"Aktif",data:{position:"Koordinator Teknologi dan Informasi",bidang:"B12",start:"2026-01-01",end:"2030-01-01"}};
  const subject={id:"m",member:m,unit:"MABES"};
+ textDraws.length=0;
  const single=await renderCardArtwork(subject,cropped,{image:logo,warning:""},"https://example.invalid/",true);
+ assert(textDraws.some(d=>d.text==="Anggota"));assert(!textDraws.some(d=>d.text==="Bala Biasa"));
+ textDraws.length=0;
+ const linked=await renderCardArtwork({...subject,office:{id:"b",position:"Koordinator",bidang:"B12",unitName:"MABES",start:"2020-01-01",end:"2999-01-01"}},cropped,{image:logo,warning:""},"https://example.invalid/",true);
+ assert(textDraws.some(d=>d.text==="Koordinator"));assert(textDraws.some(d=>d.text==="Teknologi dan Informasi"));assert(!textDraws.some(d=>d.text==="Bala Biasa"));assert.equal(linked.back,single.back);
  const board=await renderCardArtwork({...subject,id:"b",board:b},cropped,{image:logo,warning:""},"https://example.invalid/",true);
  const nameSamples=[
  "Bala Contoh A",
@@ -66,7 +71,7 @@ try{
  }
  assert.equal(longName.back,single.back,"Nama tidak mengubah QR dan kartu belakang");
  const noPhoto=await renderCardArtwork({...subject,member:{...m,title:"Bala Contoh Beta",member_number:"BMS-DEMO-000002"}},"",{image:logo,warning:""},"https://example.invalid/",true);
- for(const [label,a] of Object.entries({single,board,noPhoto,longName})){
+ for(const [label,a] of Object.entries({single,linked,board,noPhoto,longName})){
    for(const side of ["front","back"]){const data=a[side];assert(data.startsWith("data:image/png;base64,"));const file=Buffer.from(data.split(",")[1],"base64");assert.equal(file.readUInt32BE(16),638);assert.equal(file.readUInt32BE(20),1016);fs.writeFileSync(path.join(output,label+"-"+side+".png"),file);}
  }
  fs.writeFileSync(path.join(output,"crop.png"),Buffer.from(crop.toDataURL().split(",")[1],"base64"));

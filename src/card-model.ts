@@ -1,5 +1,6 @@
 import type { Entry } from "./model";
 import { eligibleMain, linkedBoardMember } from "./identity-model";
+import { bidangName } from "./adart";
 export const PHOTO_WIDTH = 570,
   PHOTO_HEIGHT = 660;
 export const MAX_SOURCE_BYTES = 5 * 1024 * 1024,
@@ -51,10 +52,50 @@ export function dragCrop(
     y: g.maxY ? clamp((g.dy + dy) / g.maxY, -1, 1) : 0,
   };
 }
+// Minimal position projection used by both admin and the private Bala RPC.
+export type CardOffice = {
+  id: string;
+  position: string;
+  bidang: string;
+  unitName: string;
+  start: string;
+  end: string;
+};
+const unitTitle = (records: Entry[], id?: string) =>
+  records.find(r => r.kind === "unit" && r.id === id)?.title || "";
+export function cardOffice(board: Entry, records: Entry[]): CardOffice {
+  return {
+    id: board.id,
+    position: (board.data.position || "").trim(),
+    bidang: (board.data.bidang || "").trim(),
+    unitName: unitTitle(records, board.data.unitId),
+    start: board.data.start || "",
+    end: board.data.end || "",
+  };
+}
+export function cardOffices(member: Entry, records: Entry[]): CardOffice[] {
+  // Default for bulk/single: same unit first, most recent start next, stable ID.
+  return records.filter(b =>
+    !!b.data.position?.trim() && linkedBoardMember(b, [member])?.id === member.id
+  ).sort((a,b) => {
+    const priority = (r: Entry) => r.data.unitId && r.data.unitId === member.data.unitId ? 0 : 1;
+    return priority(a)-priority(b) || (b.data.start||"").localeCompare(a.data.start||"") || a.id.localeCompare(b.id);
+  }).map(b => cardOffice(b, records));
+}
+export function selectedOffice(offices: CardOffice[], id?: string): CardOffice | undefined {
+  return offices.find(o => o.id === id) || offices[0];
+}
+export function cardOfficeLabel(subject: CardSubject) {
+  const office = subject.office;
+  const position = (subject.board?.data.position || office?.position || "").trim() || "Anggota";
+  const code = (subject.board?.data.bidang || office?.bidang || "").trim();
+  return { position, bidang: code ? bidangName(code) : "" };
+}
 export type CardSubject = {
   id: string;
   member: Entry;
   board?: Entry;
+  office?: CardOffice;
   unit: string;
 };
 export function cardSubjects(
@@ -66,8 +107,10 @@ export function cardSubjects(
     "Unit belum ditentukan";
   return records
     .flatMap((r) => {
-      if (kind === "member" && eligibleMain(r))
-        return [{ id: r.id, member: r, unit: unit(r.data.unitId) }];
+      if (kind === "member" && eligibleMain(r)) {
+        const office = selectedOffice(cardOffices(r, records));
+        return [{ id: r.id, member: r, office, unit: office?.unitName || unit(r.data.unitId) }];
+      }
       if (kind === "board") {
         const member = linkedBoardMember(r, records);
         if (member)
@@ -76,6 +119,7 @@ export function cardSubjects(
               id: r.id,
               member,
               board: r,
+              office: cardOffice(r, records),
               unit: unit(r.data.unitId || member.data.unitId),
             },
           ];
@@ -100,9 +144,9 @@ export function filterSubjects(
   return rows.filter(
     (r) =>
       (!unit || r.unit === unit) &&
-      (!field || r.board?.data.bidang === field) &&
+      (!field || (r.board?.data.bidang || r.office?.bidang) === field) &&
       (!q ||
-        [r.member.title, r.member.member_number, r.board?.data.position]
+        [r.member.title, r.member.member_number, cardOfficeLabel(r).position, cardOfficeLabel(r).bidang]
           .filter(Boolean)
           .join(" ")
           .toLocaleLowerCase("id-ID")
