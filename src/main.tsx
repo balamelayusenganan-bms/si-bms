@@ -1,3 +1,6 @@
+import {rpc} from "./member-api";
+import {RoleGuide,RoleWork,CardRegister,ExecutiveDesk} from "./operations";
+import {CashWorkspace} from "./cash-workspace";
 import { cardOffices } from "./card-model";
 import { DuplicatePanel, IdentityCardModal, PublicHierarchy, BulkIdentityModal } from "./identity";
 import { duplicateReasons, linkedBoardMember, eligibleMain } from "./identity-model";
@@ -533,6 +536,12 @@ function App() {
             <div className="section-label">
               SISTEM · SI-BMS {releaseVersion}
             </div>
+            {([
+              ["cards","Register & cetak identitas",CreditCard,["admin","sekretaris"]],
+              ["cash","Buku kas & bank",Wallet,["admin","bendahara","ketua"]],
+              ["approvals","Antrean persetujuan",ShieldCheck,["admin","ketua"]],
+              ["role-guide","Panduan operasional kerja",BookOpenCheck,["admin","sekretaris","bendahara","ketua"]],
+            ] as [string,string,LucideIcon,string[]][]).filter(x=>x[3].includes(role)).map(([path,label,I])=><button key={path} className={"side-item "+(current===path?"active":"")} onClick={()=>go("admin/"+path)}><I/> {label}</button>)}
             {role !== "bala" && (
               <button
                 className={
@@ -620,7 +629,7 @@ function App() {
               <div>
                 <small>SI-BMS {releaseVersion} / Tata kelola AD/ART</small>
                 <strong>
-                  {current === "engagement" ? "Partisipasi & layanan Bala" : current === "accounts"
+                  {current==="cards"?"Register & cetak identitas":current==="cash"?"Buku kas & bank":current==="approvals"?"Antrean persetujuan":current==="role-guide"?"Panduan operasional kerja":current === "engagement" ? "Partisipasi & layanan Bala" : current === "accounts"
                     ? "Akun & layanan Bala"
                     : current === "governance"
                       ? "Pusat tata kelola"
@@ -668,7 +677,7 @@ function App() {
                   )}
                 </div>
               )}
-              {current === "engagement" && ["admin","bendahara"].includes(role) ? <AdminEngagement role={role} refresh={()=>reload()} /> : current === "accounts" && role === "admin" ? (
+              {current==="cards"&&["admin","sekretaris"].includes(role)?<CardRegister records={records} profile={profile} go={go}/>:current==="cash"&&["admin","bendahara","ketua"].includes(role)?<CashWorkspace records={records} role={role} refresh={()=>reload()} go={go}/>:current==="approvals"&&["admin","ketua"].includes(role)?<ExecutiveDesk role={role} records={records} refresh={()=>reload()} go={go}/>:current==="role-guide"&&["admin","sekretaris","bendahara","ketua"].includes(role)?<RoleGuide role={role} go={go}/>:current === "engagement" && ["admin","bendahara"].includes(role) ? <AdminEngagement role={role} refresh={()=>reload()} /> : current === "accounts" && role === "admin" ? (
                 <AdminMemberHub
                   records={records}
                   refresh={() => reload()}
@@ -1679,6 +1688,7 @@ function Dashboard({
           </div>
         </section>
       )}
+      <RoleWork records={records} role={role} go={go} />
       <GovernanceSummary records={records} role={role} go={go} />
       <div className="metric-grid">
         {permitted.slice(0, 4).map((k) => {
@@ -1849,6 +1859,10 @@ function ModuleView({
     ? serviceById.get(selectedService)
     : undefined;
   const memberRows = records.filter((e) => e.kind === "member");
+  const [financeMembers,setFinanceMembers]=useState<{id:string;title:string;number:string}[]>([]);
+  const [financeMembersError,setFinanceMembersError]=useState("");
+  useEffect(()=>{if(kind==="finance"&&role==="bendahara"&&!demo){rpc<{id:string;title:string;number:string}[]>("bms_finance_members_v226").then(setFinanceMembers).catch(e=>setFinanceMembersError(e.message));}},[kind,role,records]);
+
   const potentialDuplicates = kind === "member" && editing ? memberRows.filter(e => ["Aktif","Menunggu verifikasi"].includes(e.status) && duplicateReasons(editing,e).length>0) : [];
   const rows = records.filter(
     (e) =>
@@ -1937,7 +1951,9 @@ function ModuleView({
         )}
       </div>
       {err && !editing && <div className="error">{err}</div>}
-      {role === "admin" && (kind === "board" || kind === "member") && (
+      {financeMembersError&&<div className="error">Daftar Bala untuk iuran tidak tersedia: {financeMembersError}</div>}
+      {kind==="finance"&&["admin","bendahara","ketua"].includes(role)&&<section className="panel"><p>Kelola saldo awal, transfer internal, rekonsiliasi dan rekap di Buku kas & bank. Catat penerimaan/pengeluaran hanya sekali di Keuangan.</p><div className="guide-actions"><button className="btn primary" onClick={()=>go("admin/cash")}>Buku kas & bank</button>{["admin","ketua"].includes(role)&&<button className="btn secondary" onClick={()=>go("admin/approvals")}>Antrean persetujuan</button>}</div></section>}
+      {["admin","sekretaris"].includes(role) && (kind === "board" || kind === "member") && (
         <div className="panel">
           <h2>
             {kind === "board"
@@ -1946,12 +1962,12 @@ function ModuleView({
           </h2>
           <p>
             {kind === "board"
-              ? "Impor CSV tersedia di Pusat tata kelola. Tautkan jabatan dengan data Bala tanpa mendaftar ulang."
-              : "Verifikasi calon sebelum mengaktifkan. Pada anggota aktif, gunakan ikon Cetak KTA. Penerbitan kartu terpisah dari aktivasi akun. Gunakan ikon ID untuk mengatur foto dan mencetak ID card, atau cetak kolektif. Jika ada pengajuan berulang, gunakan Manajemen duplikasi."}
+              ? "Impor CSV oleh Admin Utama tersedia di Pusat tata kelola. Tautkan jabatan dengan data Bala tanpa mendaftar ulang."
+              : "Verifikasi calon sebelum mengaktifkan. Pada anggota aktif, gunakan ikon Cetak KTA. Penerbitan kartu terpisah dari aktivasi akun. Gunakan ikon ID untuk mengatur foto dan mencetak ID card, atau cetak kolektif. Jika ada pengajuan berulang, Admin Utama menanganinya melalui Manajemen duplikasi."}
           </p>
           <div className="guide-actions">
             <button className="btn primary" onClick={()=>setBulkIdCard(true)}><CreditCard size={17}/> Cetak ID card kolektif</button>
-            {kind === "board" && (
+            {role==="admin" && kind === "board" && (
               <button
                 className="btn secondary"
                 onClick={() => go("admin/governance")}
@@ -1959,15 +1975,16 @@ function ModuleView({
                 Impor susunan pengurus
               </button>
             )}
-            <button
+            <button className="btn secondary" onClick={()=>go("admin/cards")}>Register & cetak KTA kolektif</button>
+            {role==="admin"&&<button
               className="btn primary"
               onClick={() => go("admin/accounts")}
             >
               {kind === "member"
                 ? "Kelola akun & bagikan nomor KTA"
                 : "Hubungkan pengurus & akun Bala"}
-            </button>
-            <button className="btn secondary" onClick={() => go("admin/guide")}>
+            </button>}
+            <button className="btn secondary" onClick={() => go(role==="admin"?"admin/guide":"admin/role-guide")}>
               Panduan terbaru
             </button>
           </div>
@@ -2207,8 +2224,8 @@ function ModuleView({
                               <CreditCard size={16} />
                             </button>
                           )}
-                        {role==="admin"&&kind==="member"&&eligibleMain(e)&&<button className="icon-btn" title="Cetak ID card Bala" aria-label="Cetak ID card Bala" onClick={()=>setIdentityCard({member:e})}><CreditCard size={16}/><small>ID</small></button>}
-                        {role==="admin"&&kind==="board"&&e.status==="Aktif"&&<button className="icon-btn" title={linkedBoardMember(e,records)?"Cetak ID card pengurus":"ID card pengurus: tautkan Bala aktif dan periksa masa bakti"} aria-label="Cetak ID card pengurus" disabled={!linkedBoardMember(e,records)} onClick={()=>{const member=linkedBoardMember(e,records);if(member)setIdentityCard({member,board:e});}}><CreditCard size={16}/><small>ID</small></button>}
+                        {["admin","sekretaris"].includes(role)&&kind==="member"&&eligibleMain(e)&&<button className="icon-btn" title="Cetak ID card Bala" aria-label="Cetak ID card Bala" onClick={()=>setIdentityCard({member:e})}><CreditCard size={16}/><small>ID</small></button>}
+                        {["admin","sekretaris"].includes(role)&&kind==="board"&&e.status==="Aktif"&&<button className="icon-btn" title={linkedBoardMember(e,records)?"Cetak ID card pengurus":"ID card pengurus: tautkan Bala aktif dan periksa masa bakti"} aria-label="Cetak ID card pengurus" disabled={!linkedBoardMember(e,records)} onClick={()=>{const member=linkedBoardMember(e,records);if(member)setIdentityCard({member,board:e});}}><CreditCard size={16}/><small>ID</small></button>}
                         {templateFor(e, role) && (
                           <button
                             className="icon-btn"
@@ -2333,8 +2350,8 @@ function ModuleView({
           onClose={() => SK(null)}
         />
       )}
-      {role==="admin" && identityCard && (()=>{const member=records.find(r=>r.id===identityCard.member.id);const board=identityCard.board?records.find(r=>r.id===identityCard.board!.id):undefined;if(!member||!eligibleMain(member)||(identityCard.board&&(!board||linkedBoardMember(board,records)?.id!==member.id)))return <div className="notice">Data identitas berubah atau tidak aktif. <button className="btn secondary" onClick={()=>setIdentityCard(null)}>Tutup</button></div>;return <IdentityCardModal key={member.id+":"+(board?.id||"")} member={member} board={board} offices={cardOffices(member,records)} profile={profile} unit={units.find(u=>u.id===(board?.data.unitId||member.data.unitId))?.title||""} onClose={()=>setIdentityCard(null)}/>;})()}
-      {role==="admin" && bulkIdCard && (kind==="member"||kind==="board") && <BulkIdentityModal records={records} kind={kind} profile={profile} onClose={()=>setBulkIdCard(false)}/>}
+      {["admin","sekretaris"].includes(role) && identityCard && (()=>{const member=records.find(r=>r.id===identityCard.member.id);const board=identityCard.board?records.find(r=>r.id===identityCard.board!.id):undefined;if(!member||!eligibleMain(member)||(identityCard.board&&(!board||linkedBoardMember(board,records)?.id!==member.id)))return <div className="notice">Data identitas berubah atau tidak aktif. <button className="btn secondary" onClick={()=>setIdentityCard(null)}>Tutup</button></div>;return <IdentityCardModal key={member.id+":"+(board?.id||"")} member={member} board={board} offices={cardOffices(member,records)} profile={profile} unit={units.find(u=>u.id===(board?.data.unitId||member.data.unitId))?.title||""} onClose={()=>setIdentityCard(null)}/>;})()}
+      {["admin","sekretaris"].includes(role) && bulkIdCard && (kind==="member"||kind==="board") && <BulkIdentityModal records={records} kind={kind} profile={profile} onClose={()=>setBulkIdCard(false)}/>}
       {output && <OutputModal output={output} onClose={() => SO(null)} />}
       {editing && (
         <div className="modal-backdrop">
@@ -2574,7 +2591,7 @@ function ModuleView({
                             "meeting",
                             "decision",
                           ].includes(f.type || "")
-                            ? records
+                            ? (kind==="finance"&&role==="bendahara"&&f.type==="member"&&!demo?<>{val&&!financeMembers.some(p=>p.id===val)&&<option value={val}>Bala terkait (tidak aktif/tidak tersedia)</option>}{financeMembers.map(p=><option key={p.id} value={p.id}>{p.number} · {p.title}</option>)}</>:records
                                 .filter(
                                   (r) =>
                                     r.kind === f.type && r.id !== editing.id,
@@ -2583,7 +2600,7 @@ function ModuleView({
                                   <option key={p.id} value={p.id}>
                                     {p.title}
                                   </option>
-                                ))
+                                )))
                             : f.options?.map((o) => (
                                 <option key={o} value={o}>
                                   {f.name === "bidang"
@@ -2752,7 +2769,7 @@ function Report({ records, role }: { records: Entry[]; role: Role }) {
           {[
             ["Penerimaan", sum("Penerimaan")],
             ["Pengeluaran", sum("Pengeluaran")],
-            ["Saldo tercatat", sum("Penerimaan") - sum("Pengeluaran")],
+            ["Selisih transaksi (bukan saldo awal + kas/bank)", sum("Penerimaan") - sum("Pengeluaran")],
           ].map(([s, n]) => (
             <div className="metric" key={s}>
               <span>{s}</span>

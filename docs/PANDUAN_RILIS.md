@@ -1,6 +1,6 @@
 # Pengendalian panduan SI-BMS
 
-Versi panduan ditinjau: 2.2.5
+Versi panduan ditinjau: 2.2.6
 Tanggal: 29 Desember 2026
 
 ## Daftar pemeriksaan sebelum setiap push
@@ -29,3 +29,11 @@ Tanggal: 29 Desember 2026
 - 2.1.2 — penghitung anggota transaksional serta koreksi awal dengan pemeriksaan kondisi aktual; panduan KTA, admin, publik dan rilis ditinjau serta materi sosialisasi diselaraskan.
 - 2.1.1 — panduan rinci admin/publik, navigasi cepat, impor melalui Pusat tata kelola, penautan, KTA, akun, koreksi, layanan. Tidak ada perubahan migrasi, hak akses, atau logika data. Bahan sosialisasi versi 2.1.1 diterbitkan sebagai PDF terpisah.
 - 2.1.0 — portal pribadi Bala, undangan privat dan koreksi profil; penautan jabatan; migrasi 2.1.0.
+
+## 2.2.6 — Sekretariat, Keuangan dan Pimpinan
+- Jalankan migration_2_2_6.sql setelah 2.2.5. Tidak menghapus data, nomor KTA, akun, foto, maupun publikasi terdahulu.
+- Admin Utama tetap mengelola operasi. Buat tiga akun pengurus berbeda melalui Supabase Authentication, lalu tetapkan UUID dan peran di Pusat tata kelola → Hak akses akun. Jangan mengganti peran akun pribadi Bala.
+- Sekretaris: foto privat, cetak KTA/ID kolektif, register siap cetak/dicetak/diserahkan/cetak ulang. Register mencatat tindakan nyata, bukan sekadar membuka preview.
+- Bendahara: transaksi, bukti, iuran, saldo awal satu kas dan satu bank, transfer/pembalikan, rekonsiliasi, CSV dan draf laporan. Saldo awal sebelum transaksi pada tanggal mulai; jangan hitung saldo lama dua kali.
+- Ketua: antrean dan monitoring; pengeluaran di atas batas tetap perlu keputusan rapat; LPJ tahunan diperiksa Dewan Pakar. Admin hanya mencatat keputusan eksternal sah dengan nama, referensi dan tanggal; bukan menggantikan pejabat. Pengaduan rahasia tetap hanya penerima dan pelapor.
+- Panduan operasional tiap peran tersedia di menu; Admin dapat membaca semuanya. Portal publik tidak berganti alur, panduan publik ditinjau dan keterangan petugas identitas diperbarui.

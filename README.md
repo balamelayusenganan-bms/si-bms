@@ -1,8 +1,20 @@
-# SI-BMS 2.2.5 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
+# SI-BMS 2.2.6 — Sistem Informasi Manajemen Organisasi Bala Melayu Senganan Terintegrasi Berbasis AD/ART
 
-Rilis 2.2.5 | Perbaikan urutan kepengurusan publik — Koordinator di atas Anggota setiap bidang; jabatan setara mengikuti nomor urut KTA. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+Rilis 2.2.6 | Sekretariat, Keuangan dan Pimpinan — Admin Utama tetap memegang akses operasional.
 
-## PENTING — upgrade 2.2.4 → 2.2.5
+## PENTING — upgrade 2.2.5 → 2.2.6
+1. Cadangkan database. Jalankan hanya **supabase/migration_2_2_6.sql** pada proyek Supabase yang sudah menjalankan 2.2.5; jangan jalankan schema.sql ulang. Tidak diperlukan Secret atau proyek baru.
+2. Ekstrak ZIP, timpa source di root repo, commit/push GitHub dan pastikan Cloudflare Pages selesai build. Login ulang atau buka kembali PWA bila masih versi lama.
+3. Admin → Profil website: tetapkan batas nominal pengeluaran berikut referensi keputusan sesuai kebijakan organisasi yang sah. Jangan mengarang angka batas.
+4. Supabase → Authentication → Users: buat akun khusus masing-masing pengurus dengan email login dan password berbeda, konfirmasi akun sesuai mekanisme yang digunakan, salin UUID. Admin → Pusat tata kelola → Hak akses akun: tetapkan Sekretaris, Bendahara, Ketua Umum dengan UUID yang sesuai. Akun pengurus terpisah dari akun pribadi Bala; jangan mengubah role akun Admin Utama. Uji logout/login untuk setiap peran.
+5. Sekretaris → Register & cetak identitas. Periksa anggota aktif, foto dan tautan pengurus; cetak satuan atau kolektif. Status register Siap cetak → Dicetak → Diserahkan hanya dicatat setelah tindakan nyata. Cetak ulang dengan alasan. Uji satu lembar printer/PDF ukuran aktual sebelum mencetak seluruh anggota.
+6. Bendahara → Buku kas & bank: tetapkan sekali saldo awal organisasi (satu kas tunai, satu rekening bank), tanggal awal dan bukti. Saldo awal adalah saldo sebelum transaksi tanggal mulai; transaksi sebelum tanggal itu tidak masuk perhitungan. Penerimaan/pengeluaran dan iuran ditarik dari Keuangan dengan status Tercatat; jangan input kembali transaksi yang sama. Transfer internal dan pembalikannya bukan pendapatan/belanja. Rekonsiliasi mencatat saldo rekening koran dan saldo buku saat disimpan, tanpa koreksi otomatis. Simpan bukti transaksi/rekening koran di arsip atau dokumen transaksi yang terkait; jangan memasukkan PIN atau password perbankan.
+7. Ketua → Antrean persetujuan. Periksa transaksi, kerja sama, laporan dan bukti. LPJ tahunan harus diperiksa Dewan Pakar lebih dahulu; pengeluaran melebihi batas perlu keputusan Rapat Pengurus. Admin dapat mencatat keputusan sah yang sudah dibuat di luar sistem, dengan nama pejabat, tanggal dan referensi dokumen. Admin tidak memberikan keputusan atas nama sendiri. Pengaduan rahasia tetap hanya penerima dan pelapor.
+8. Buka **Panduan operasional kerja** pada setiap akun; Admin dapat membaca ketiganya. Lihat docs/PANDUAN_OPERASIONAL_2_2_6.md dan docs/UJI_RILIS_2_2_6.md. Uji produksi sebelum sosialisasi. Pengelolaan Koordinator Bidang tidak diaktifkan sebagai tahap baru.
+
+Riwayat 2.2.5 | Perbaikan urutan kepengurusan publik — Koordinator di atas Anggota setiap bidang; jabatan setara mengikuti nomor urut KTA. Editor foto privat, ID card satuan dan kolektif. Identitas hitam–kuning emas, PWA, layanan publik, dan data 2.0 tetap dipertahankan.
+
+## Riwayat — upgrade 2.2.4 → 2.2.5
 1. Pastikan migration_2_2_4.sql sudah diterapkan, cadangkan database. Jalankan **hanya supabase/migration_2_2_5.sql** di SQL Editor. Migrasi mengganti urutan hasil fungsi public_feed dan tetap memakai daftar kolom publik yang sama; tidak mengubah data, nomor KTA, token atau hak akses.
 2. Ekstrak ZIP ke root repository, timpa file, commit/push, tunggu deploy Cloudflare berhasil. Buka ulang aplikasi/PWA, pastikan versi 2.2.5.
 3. Portal publik → Profil → Struktur kepengurusan. Pilih unit, cek Diagram dan Daftar. Di setiap bidang, Koordinator tampil dahulu, Wakil Koordinator jika tercatat, lalu Anggota; label lainnya setelahnya. Dalam jabatan yang sama, nomor urut KTA aktif terkecil tampil dahulu. Pengurus tanpa tautan KTA aktif atau format nomor valid ditempatkan setelah yang bernomor, diurutkan berdasarkan nama. Nomor KTA, ID anggota dan token tidak dikirimkan ke portal publik. Pemisahan unit dan 12 bidang tetap; nama/jabatan dan status publikasi tidak diubah.

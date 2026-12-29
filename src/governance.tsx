@@ -267,7 +267,7 @@ export function GovernanceView({
       ].includes(role) && (
         <section className="panel">
           <div className="heading-row">
-            <h2>Buku kas & laporan periode</h2>
+            <h2>Ringkasan transaksi (di luar saldo awal dan transfer)</h2>
             {["admin", "bendahara"].includes(role) && (
               <button
                 className="btn secondary"
@@ -284,10 +284,10 @@ export function GovernanceView({
                   try {
                     const draft = [
                       "Periode: " + year + (month ? "-" + month : ""),
-                      "Saldo awal tercatat: " + rupiah(opening),
+                      "Akumulasi transaksi sebelumnya: " + rupiah(opening),
                       "Penerimaan: " + rupiah(income),
                       "Pengeluaran: " + rupiah(expense),
-                      "Saldo akhir tercatat: " +
+                      "Akumulasi selisih transaksi: " +
                         rupiah(opening + income - expense),
                       "Jumlah transaksi: " + period.length,
                       "Iuran sukarela: " +
@@ -355,10 +355,10 @@ export function GovernanceView({
           </div>
           <div className="gov-cards">
             {[
-              ["Saldo awal tercatat", opening],
+              ["Akumulasi transaksi sebelumnya", opening],
               ["Penerimaan", income],
               ["Pengeluaran", expense],
-              ["Saldo akhir tercatat", opening + income - expense],
+              ["Akumulasi selisih transaksi", opening + income - expense],
             ].map(([l, n]) => (
               <div key={l}>
                 <small>{l}</small>
@@ -367,9 +367,7 @@ export function GovernanceView({
             ))}
           </div>
           <p className="muted">
-            Hanya transaksi berstatus Tercatat dan bertanggal. Saldo awal
-            dihitung dari transaksi sebelumnya; cocokkan dengan buku kas dan
-            rekonsiliasi bank.{" "}
+            Hanya transaksi berstatus Tercatat dan bertanggal. Ringkasan transaksi bukan saldo awal resmi atau saldo rekening. Untuk saldo sebenarnya gunakan menu Buku kas & bank, tetapkan saldo awal dan lakukan rekonsiliasi.{" "}
             {
               records.filter(
                 (e) =>
@@ -871,7 +869,7 @@ export function ApprovalActions({
 export function GovernanceGuide() {
   return (
     <section className="panel">
-      <h2>Panduan SI-BMS {releaseVersion} berbasis AD/ART</h2>
+      <h2>Panduan SI-BMS {releaseVersion} berbasis AD/ART</h2><p>Menu Panduan operasional kerja memuat alur menurut peran. Admin Utama dapat membaca semua panduan, mengelola kartu, buku kas & bank, dan mencatat keputusan eksternal dengan referensi sah. Ketua tetap memiliki wewenang formal; LPJ tahunan diperiksa Dewan Pakar terlebih dahulu.</p>
       <ol>
         <li>
           Konfirmasi profil, nomenklatur, keputusan dan batas nominal
@@ -895,15 +893,14 @@ export function GovernanceGuide() {
           Saat ini cukup Admin Utama. Tautkan pengurus dan buat akun Bala aktif
           berdasarkan nomor anggota melalui Akun & layanan Bala, satuan atau
           kolektif melalui akun layanan pribadi. Periksa popup hasil dan antrean pengiriman; password awal seragam pilihan admin atau password unik otomatis dikirim secara privat dan ditandai setelah dikirim. Password seragam bergantung pada integritas anggota; jangan membuka akun orang lain. Akses sosialisasi lama hanya untuk transisi. Bagikan daftar KTA
-          secara internal tanpa kata sandi. Hak akses akun pengurus per bidang
-          di Pusat tata kelola disiapkan untuk tahap berikutnya.
+          secara internal tanpa kata sandi. Aktifkan akun Sekretaris, Bendahara dan Ketua Umum melalui Hak akses akun. Koordinator bidang menyusul.
         </li>
         <li>
           Catat forum, daftar hadir, kuorum, berita acara dan keputusan.
           Relasikan program/kegiatan dan transaksi.
         </li>
         <li>
-          Verifikasi duplikasi dengan identitas nyata; arsipkan hanya pengajuan belum bernomor, pertahankan anggota utama. Pemulihan kembali ke antrean verifikasi, bukan otomatis aktif. ID card pengurus memerlukan jabatan aktif yang tertaut ke Bala aktif; QR hanya menguji keanggotaan. Foto hasil crop tersimpan privat per Bala, dipakai untuk profil dan kartu. Admin mengoreksi foto atas izin Bala; cetak kolektif dari Keanggotaan/Kepengurusan dengan filter, tinjau hasil serta periksa ukuran fisik. Nama lengkap dan gelar pada ID card otomatis satu baris dengan ukuran huruf menyesuaikan. Kartu Bala mengambil jabatan dan bidang dari pengurus aktif tertaut sesuai masa bakti (tanpa jabatan: Anggota). Pilihan jabatan lain tersedia pada kartu satuan; kolektif menggunakan jabatan unit anggota dahulu, tanggal mulai terbaru. Penautan tidak memberikan peran sistem atau jabatan baru. Diagram dan daftar publik mengurutkan Koordinator di atas Anggota dalam setiap bidang sesuai data aktif, unit dan kode bidang; sesama jabatan diurutkan menurut nomor KTA aktif tertaut tanpa menampilkan nomor. Pengurutan tidak menetapkan kewenangan baru.
+          Verifikasi duplikasi dengan identitas nyata; arsipkan hanya pengajuan belum bernomor, pertahankan anggota utama. Pemulihan kembali ke antrean verifikasi, bukan otomatis aktif. ID card pengurus memerlukan jabatan aktif yang tertaut ke Bala aktif; QR hanya menguji keanggotaan. Foto hasil crop tersimpan privat per Bala, dipakai untuk profil dan kartu. Admin Utama atau Sekretaris mengoreksi foto atas izin Bala; cetak kolektif dari Keanggotaan/Kepengurusan dengan filter, tinjau hasil serta periksa ukuran fisik. Nama lengkap dan gelar pada ID card otomatis satu baris dengan ukuran huruf menyesuaikan. Kartu Bala mengambil jabatan dan bidang dari pengurus aktif tertaut sesuai masa bakti (tanpa jabatan: Anggota). Pilihan jabatan lain tersedia pada kartu satuan; kolektif menggunakan jabatan unit anggota dahulu, tanggal mulai terbaru. Penautan tidak memberikan peran sistem atau jabatan baru. Diagram dan daftar publik mengurutkan Koordinator di atas Anggota dalam setiap bidang sesuai data aktif, unit dan kode bidang; sesama jabatan diurutkan menurut nomor KTA aktif tertaut tanpa menampilkan nomor. Pengurutan tidak menetapkan kewenangan baru.
         </li>
         <li>
           Pada Partisipasi & layanan Bala, verifikasi iuran sukarela hanya setelah

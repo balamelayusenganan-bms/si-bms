@@ -12,7 +12,7 @@ export function parseVersion(value: unknown): string | null {
 // Never reload there, nor on any editor, account issuance or service form.
 export function isSafeUpdatePage(page: string, role: string | null) {
   return publicReadOnly.has(page) ||
-    (!!role && role !== "bala" && ["admin/dashboard", "admin/guide"].includes(page));
+    (!!role && role !== "bala" && ["admin/dashboard", "admin/guide", "admin/role-guide"].includes(page));
 }
 export type ReloadAttempt = { from: string; to: string; at: number };
 export function mayAutoReload(previous: string | null, from: string, to: string, now: number) {

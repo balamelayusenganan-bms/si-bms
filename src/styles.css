@@ -3515,3 +3515,38 @@ td strong {
  body:has(.id-print-modal) .workspace,body:has(.id-print-modal) .desk,body:has(.id-print-modal) .desk-content{min-height:0!important;margin:0!important;padding:0!important}
  body:has(.id-print-modal) .id-print-modal .print-container{margin:0!important;padding:0!important;max-width:none!important;box-shadow:none!important}
 }
+
+/* 2.2.6 operational workspaces */
+.ops-steps{padding-left:1.5rem;display:grid;gap:1rem}.ops-steps li{padding:.75rem;border-bottom:1px solid #e4dfd2}.ops-steps h3{margin:0 0 .35rem}.ops-steps p{margin:.25rem 0 .7rem}.bulk-kta-modal .modal{max-width:850px}.bulk-kta-sheet{display:grid;gap:12px;justify-items:center}.bulk-kta-sheet .kta{max-width:100%}.bulk-kta-modal .bulk-id-list{max-height:240px;overflow:auto}.bulk-kta-modal .bulk-id-list label{display:flex;gap:.6rem;align-items:center;padding:.4rem}.bulk-kta-modal input[type=checkbox]{width:auto}
+@page bms-kta{size:A4;margin:10mm}
+@media print{
+ body:has(.bulk-kta-modal) .bulk-kta-sheet{page:bms-kta;display:grid!important;grid-template-columns:repeat(2,85.6mm)!important;gap:3mm!important;position:static!important;width:auto!important;padding:0!important;margin:0!important;justify-content:center!important}
+ body:has(.bulk-kta-modal) .bulk-kta-sheet .kta{box-sizing:border-box!important;width:85.6mm!important;height:54mm!important;border-radius:2mm!important;margin:0!important;padding:3.3mm!important;break-inside:avoid!important;box-shadow:none!important;font-size:8px!important;display:flex!important;flex-direction:column!important;justify-content:space-between}
+ body:has(.bulk-kta-modal) .kta-top{gap:2mm;padding-bottom:2mm;margin:0}
+ body:has(.bulk-kta-modal) .kta-top img,body:has(.bulk-kta-modal) .kta-mark{width:9mm!important;height:9mm!important}
+ body:has(.bulk-kta-modal) .kta-top strong{font-size:9px!important}
+ body:has(.bulk-kta-modal) .kta-top span{font-size:7px!important;line-height:1.1}
+ body:has(.bulk-kta-modal) .kta-body{gap:2mm!important;padding:0!important;align-items:center}
+ body:has(.bulk-kta-modal) .kta-body h2{font-size:10px!important;margin:1px 0 2px!important;line-height:1.1}
+ body:has(.bulk-kta-modal) .kta-body strong{font-size:10px!important}
+ body:has(.bulk-kta-modal) .kta-body .id-label{font-size:6.5px!important;margin:2px 0!important}
+ body:has(.bulk-kta-modal) .kta-body .qr{width:21mm!important;height:21mm!important;padding:1mm!important}
+ body:has(.bulk-kta-modal) .kta-foot{font-size:6.5px!important;margin:0!important;padding-top:1.5mm!important}
+ body:has(.bulk-kta-modal) .kta,body:has(.bulk-kta-modal) .kta *{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+}
+@media print{
+ body:has(.bulk-kta-modal) .workspace,body:has(.bulk-kta-modal) .desk,body:has(.bulk-kta-modal) .desk-content{min-height:0!important;margin:0!important;padding:0!important}
+ body:has(.bulk-kta-modal) .bulk-kta-modal .print-container{margin:0!important;padding:0!important;max-width:none!important}
+ body:has(.bulk-kta-modal) .bulk-kta-sheet .kta{gap:1mm!important}
+ body:has(.bulk-kta-modal) .kta-body > div{min-width:0}
+ body:has(.bulk-kta-modal) .kta-body .qr{flex-shrink:0}
+ body:has(.bulk-kta-modal) .kta-body > div > div:last-child{font-size:8px!important}
+}
+.bulk-kta-page{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;justify-items:center;width:100%}
+@media print{
+ body:has(.bulk-kta-modal) .bulk-kta-modal{position:static!important;inset:auto!important}
+ body:has(.bulk-kta-modal) .desk-content > :not(.bulk-kta-modal),body:has(.bulk-kta-modal) .workspace > :not(.desk),body:has(.bulk-kta-modal) .desk > :not(.desk-content){display:none!important}
+ body:has(.bulk-kta-modal) .bulk-kta-sheet{display:block!important;page:bms-kta!important}
+ body:has(.bulk-kta-modal) .bulk-kta-page{page:bms-kta;display:grid!important;grid-template-columns:repeat(2,85.6mm)!important;gap:3mm!important;justify-content:center!important;justify-items:center!important;break-inside:avoid!important;break-after:page!important}
+ body:has(.bulk-kta-modal) .bulk-kta-page:last-child{break-after:auto!important}
+}

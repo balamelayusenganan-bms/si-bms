@@ -566,6 +566,7 @@ export function AdminGuide({
   );
   return (
     <div className="admin-guide">
+      <section className="panel"><h2>Operasional pengurus 2.2.6</h2><p>Admin Utama tetap mengelola seluruh operasi. Sekretaris menangani sekretariat serta register dan cetak KTA/ID card; Bendahara mencatat transaksi, saldo awal, kas, bank dan rekonsiliasi; Ketua Umum memeriksa dan memberikan persetujuan sesuai AD/ART. Buat akun terpisah melalui Supabase, tetapkan UUID dan peran di Pusat tata kelola. Admin dapat mencatat keputusan eksternal yang sah dengan bukti, bukan menyetujui atas nama sendiri. Pengaduan rahasia tetap hanya pelapor dan penerima.</p><div className="guide-actions"><button className="btn primary" onClick={()=>go("admin/role-guide")}>Panduan operasional ketiga peran</button><button className="btn secondary" onClick={()=>go("admin/cards")}>Register kartu</button><button className="btn secondary" onClick={()=>go("admin/cash")}>Buku kas & bank</button><button className="btn secondary" onClick={()=>go("admin/approvals")}>Antrean persetujuan</button></div></section>
       <div className="guide-hero">
         <div>
           <span className="kicker">
@@ -586,10 +587,10 @@ export function AdminGuide({
       </div>
       {!demo && <section className="panel mp-stack"><h2>Pembaruan aplikasi</h2><p>Versi {releaseVersion}. Pembaruan otomatis tidak memutus pengisian formulir atau aktivasi akun. Simpan pekerjaan sebelum memuat ulang.</p><div className="mp-actions"><button type="button" className="btn secondary" onClick={requestPwaUpdateCheck}>Periksa pembaruan</button></div></section>}
       <section className="panel mp-stack">
-        <h2>Identitas Bala & pengelolaan kartu (2.2.5)</h2>
+        <h2>Identitas Bala & pengelolaan kartu (2.2.6)</h2>
         <ol>
           <li>Keanggotaan → Manajemen duplikasi anggota → Kelola duplikasi. Cocokkan nama, HP dan email; kesamaan bukan bukti identitas. Pilih pengajuan belum bernomor dan Bala aktif utama, tulis alasan lalu Arsipkan duplikat. Status pengajuan Ditolak, data utama tetap. Jika salah, Pulihkan pengajuan dengan alasan; riwayat tercatat.</li>
-          <li>Keanggotaan → ikon ID pada Bala aktif. Pilih foto JPG/PNG/WebP maksimal 5 MB, seret atau geser slider, perbesar dan putar 90°, lalu Simpan foto. Foto hasil crop JPEG disimpan privat per Bala, tidak tampil publik. Admin dapat mengganti atau menghapus foto; Bala dapat mengatur foto sendiri. Foto opsional; tanpa foto tampil inisial. QR memeriksa status keanggotaan, bukan foto.</li>
+          <li>Keanggotaan → ikon ID pada Bala aktif. Pilih foto JPG/PNG/WebP maksimal 5 MB, seret atau geser slider, perbesar dan putar 90°, lalu Simpan foto. Foto hasil crop JPEG disimpan privat per Bala, tidak tampil publik. Admin Utama dan Sekretaris dapat mengganti atau menghapus foto atas izin Bala; Bala dapat mengatur foto sendiri. Foto opsional; tanpa foto tampil inisial. QR memeriksa status keanggotaan, bukan foto.</li>
           <li>Kepengurusan → edit pengurus: tautkan Bala aktif, pastikan jabatan, bidang, unit dan masa bakti benar. Kartu Bala memakai jabatan dan bidang aktif tertaut (bukan jenis Bala); tanpa jabatan aktif tampil Anggota. Jika beberapa jabatan aktif, pilih pada kartu satuan. Cetak kolektif memakai jabatan dalam unit anggota dahulu, lalu tanggal mulai terbaru. Jika data jabatan gagal dimuat, coba muat ulang sebelum mencetak.</li>
           <li>Kepengurusan → ikon ID pengurus aktif tertaut ke Bala aktif. Periksa masa bakti dan SK. ID card pengurus menampilkan jabatan yang tercatat; bukan penetapan jabatan baru. Nama lengkap beserta gelar otomatis menyesuaikan ukuran huruf agar satu baris pada kartu Bala dan pengurus. Unduh PNG depan/belakang atau Cetak / Simpan PDF skala 100%, tanpa header/footer.</li>
           <li>Keanggotaan atau Kepengurusan → Cetak ID card kolektif. Filter unit dan bidang, centang atau pilih semua hasil filter, klik Siapkan kartu. Tinjau hasil dan kegagalan; ulangi bila perlu. Cetak kolektif / Simpan PDF A4, 3 pasang per lembar, potong/pasangkan secara manual, bukan duplex otomatis.</li>
